@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerPedido } from "@/lib/pedidos";
+import { obtenerOrdenTallerDePedido } from "@/lib/taller";
 import EstadoBadge from "@/components/EstadoBadge";
 import Timeline from "@/components/Timeline";
 import PagoInfo from "@/components/PagoInfo";
@@ -14,6 +15,7 @@ type Params = { params: { id: string } };
 export default async function PedidoAdminPage({ params }: Params) {
   const pedido = await obtenerPedido(params.id);
   if (!pedido) notFound();
+  const ordenTaller = await obtenerOrdenTallerDePedido(pedido.id);
 
   return (
     <div>
@@ -30,6 +32,15 @@ export default async function PedidoAdminPage({ params }: Params) {
         </div>
         <EstadoBadge estado={pedido.estado} />
       </div>
+
+      {ordenTaller && (
+        <p className="mt-3 text-sm text-neutral-500">
+          Orden de taller:{" "}
+          <Link href={`/admin/taller/${ordenTaller.id}`} className="font-semibold text-sky-600 hover:underline">
+            ver en Taller →
+          </Link>
+        </p>
+      )}
 
       <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-neutral-200 p-4 text-sm sm:grid-cols-4 dark:border-neutral-800">
         <div>

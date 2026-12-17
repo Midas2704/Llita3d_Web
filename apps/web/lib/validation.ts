@@ -92,6 +92,40 @@ export const moverEtapaOportunidadSchema = z.object({
 });
 export type MoverEtapaOportunidadInput = z.infer<typeof moverEtapaOportunidadSchema>;
 
+// Panel Taller/Inventario (/admin/taller, /admin/inventario): E04.
+export const crearOrdenTallerSchema = z.object({
+  pedidoId: z.string().trim().max(60).optional().or(z.literal("")),
+  productoNombre: z.string().trim().min(2, "Ingresa el nombre del producto.").max(150),
+  cantidad: z.coerce
+    .number({ message: "Ingresa una cantidad válida." })
+    .int("La cantidad debe ser un número entero.")
+    .min(1, "La cantidad mínima es 1 unidad."),
+});
+export type CrearOrdenTallerInput = z.infer<typeof crearOrdenTallerSchema>;
+
+export const actualizarOrdenTallerSchema = z.object({
+  estado: z.enum(["EN_COLA", "IMPRIMIENDO", "TERMINADO", "FALLIDO"]).optional(),
+  impresora: z.enum(["Bambu Lab A1 · #1", "Bambu Lab A1 · #2"]).nullable().optional(),
+  materialUsado: z.string().trim().max(120).optional().or(z.literal("")),
+  gramosUsados: z.coerce.number().min(0).optional(),
+  nota: z.string().trim().max(500).optional().or(z.literal("")),
+});
+export type ActualizarOrdenTallerInput = z.infer<typeof actualizarOrdenTallerSchema>;
+
+export const crearItemInventarioSchema = z.object({
+  nombre: z.string().trim().min(2, "Ingresa el nombre del filamento.").max(120),
+  color: z.string().trim().min(2, "Ingresa el color.").max(60),
+  material: z.enum(["PLA", "PETG", "TPU", "ABS", "OTRO"]),
+  cantidadGramos: z.coerce.number({ message: "Ingresa una cantidad válida." }).min(0),
+  stockMinimoGramos: z.coerce.number({ message: "Ingresa un mínimo válido." }).min(0),
+});
+export type CrearItemInventarioInput = z.infer<typeof crearItemInventarioSchema>;
+
+export const ajustarStockInventarioSchema = z.object({
+  deltaGramos: z.coerce.number({ message: "Ingresa una cantidad válida." }),
+});
+export type AjustarStockInventarioInput = z.infer<typeof ajustarStockInventarioSchema>;
+
 export const actualizarEstadoPedidoSchema = z.object({
   estado: z.enum([
     "SOLICITADO",

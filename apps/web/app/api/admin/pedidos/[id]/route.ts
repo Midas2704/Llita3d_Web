@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { actualizarEstadoPedidoSchema } from "@/lib/validation";
 import { actualizarEstadoPedido } from "@/lib/pedidos";
+import { crearOrdenTallerDesdePedidoSiNoExiste } from "@/lib/taller";
 import { obtenerSesionStaff } from "@/lib/session";
 
 type Params = { params: { id: string } };
@@ -33,5 +34,12 @@ export async function PATCH(request: Request, { params }: Params) {
   if (!pedido) {
     return NextResponse.json({ error: "Pedido no encontrado." }, { status: 404 });
   }
+
+  // E04: integración básica con Taller — al pasar a EN_PRODUCCION se crea la
+  // orden de taller correspondiente si todavía no existe.
+  if (pedido.estado === "EN_PRODUCCION") {
+    await crearOrdenTallerDesdePedidoSiNoExiste(pedido);
+  }
+
   return NextResponse.json({ pedido });
 }
