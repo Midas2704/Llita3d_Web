@@ -8,7 +8,7 @@ import { cookies } from "next/headers";
 const SECRET = process.env.SESSION_SECRET ?? "llita3d-dev-secret-cambiar-en-produccion";
 
 export type ClienteSession = { tipo: "cliente"; email: string; nombre: string };
-export type StaffSession = { tipo: "staff"; email: string; nombre: string; rol: "SUPERADMIN" | "COMERCIAL" };
+export type StaffSession = { tipo: "staff"; email: string; nombre: string; rol: "SUPERADMIN" | "COMERCIAL" | "CRM" };
 export type SessionPayload = ClienteSession | StaffSession;
 
 const COOKIE_CLIENTE = "llita3d_cliente_session";
