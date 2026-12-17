@@ -7,15 +7,22 @@ import { motion } from "framer-motion";
 // E03 CRM: "Clientes" y "Oportunidades" son visibles para SUPERADMIN, COMERCIAL y CRM.
 // "Catálogo" y "Pedidos" (E02/E06) quedan reservados a SUPERADMIN/COMERCIAL.
 // E04 Taller/Inventario: "Taller" para SUPERADMIN/PRODUCCION, "Inventario" para
-// SUPERADMIN/PRODUCCION/INVENTARIO.
+// SUPERADMIN/PRODUCCION/INVENTARIO. E07 Finanzas/Logística: "Finanzas" para
+// SUPERADMIN/COMERCIAL/FINANZAS, "Logística" para SUPERADMIN/COMERCIAL/LOGISTICA.
 const links = [
-  { href: "/admin", label: "Resumen", roles: ["SUPERADMIN", "COMERCIAL", "CRM", "PRODUCCION", "INVENTARIO"] },
+  {
+    href: "/admin",
+    label: "Resumen",
+    roles: ["SUPERADMIN", "COMERCIAL", "CRM", "PRODUCCION", "INVENTARIO", "FINANZAS", "LOGISTICA"],
+  },
   { href: "/admin/catalogo", label: "Catálogo", roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/pedidos", label: "Pedidos", roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/clientes", label: "Clientes", roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
   { href: "/admin/oportunidades", label: "Oportunidades", roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
   { href: "/admin/taller", label: "Taller", roles: ["SUPERADMIN", "PRODUCCION"] },
   { href: "/admin/inventario", label: "Inventario", roles: ["SUPERADMIN", "PRODUCCION", "INVENTARIO"] },
+  { href: "/admin/finanzas", label: "Finanzas", roles: ["SUPERADMIN", "COMERCIAL", "FINANZAS"] },
+  { href: "/admin/logistica", label: "Logística", roles: ["SUPERADMIN", "COMERCIAL", "LOGISTICA"] },
 ];
 
 export default function AdminNav({ nombre, rol }: { nombre: string; rol: string }) {

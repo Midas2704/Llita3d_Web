@@ -5,12 +5,13 @@ import bcrypt from "bcryptjs";
 // (ver apps/api/app/models/rbac.py), pero el panel web aún no está integrado con
 // ese servicio. Mientras tanto se usa esta lista fija en memoria, limitada a los
 // roles que la especificación pide para este panel: SUPERADMIN, COMERCIAL (E02/E06),
-// CRM (E03, gestión de clientes/oportunidades) y PRODUCCION/INVENTARIO (E04, taller
-// e inventario de filamentos). Password demo para todos: "Llita123".
+// CRM (E03, gestión de clientes/oportunidades), PRODUCCION/INVENTARIO (E04, taller
+// e inventario de filamentos) y FINANZAS/LOGISTICA (E07, finanzas y logística).
+// Password demo para todos: "Llita123".
 export type StaffUser = {
   email: string;
   nombre: string;
-  rol: "SUPERADMIN" | "COMERCIAL" | "CRM" | "PRODUCCION" | "INVENTARIO";
+  rol: "SUPERADMIN" | "COMERCIAL" | "CRM" | "PRODUCCION" | "INVENTARIO" | "FINANZAS" | "LOGISTICA";
   passwordHash: string;
 };
 
@@ -43,6 +44,18 @@ const STAFF: StaffUser[] = [
     email: "inventario@llita3d.cl",
     nombre: "Equipo Inventario",
     rol: "INVENTARIO",
+    passwordHash: bcrypt.hashSync("Llita123", 10),
+  },
+  {
+    email: "finanzas@llita3d.cl",
+    nombre: "Equipo Finanzas",
+    rol: "FINANZAS",
+    passwordHash: bcrypt.hashSync("Llita123", 10),
+  },
+  {
+    email: "logistica@llita3d.cl",
+    nombre: "Equipo Logística",
+    rol: "LOGISTICA",
     passwordHash: bcrypt.hashSync("Llita123", 10),
   },
 ];

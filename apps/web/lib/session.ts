@@ -12,7 +12,7 @@ export type StaffSession = {
   tipo: "staff";
   email: string;
   nombre: string;
-  rol: "SUPERADMIN" | "COMERCIAL" | "CRM" | "PRODUCCION" | "INVENTARIO";
+  rol: "SUPERADMIN" | "COMERCIAL" | "CRM" | "PRODUCCION" | "INVENTARIO" | "FINANZAS" | "LOGISTICA";
 };
 export type SessionPayload = ClienteSession | StaffSession;
 
