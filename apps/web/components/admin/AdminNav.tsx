@@ -9,11 +9,12 @@ import { motion } from "framer-motion";
 // E04 Taller/Inventario: "Taller" para SUPERADMIN/PRODUCCION, "Inventario" para
 // SUPERADMIN/PRODUCCION/INVENTARIO. E07 Finanzas/Logística: "Finanzas" para
 // SUPERADMIN/COMERCIAL/FINANZAS, "Logística" para SUPERADMIN/COMERCIAL/LOGISTICA.
+// E08 Marketing/BI: "Marketing" y "Reportes" para SUPERADMIN/MARKETING.
 const links = [
   {
     href: "/admin",
     label: "Resumen",
-    roles: ["SUPERADMIN", "COMERCIAL", "CRM", "PRODUCCION", "INVENTARIO", "FINANZAS", "LOGISTICA"],
+    roles: ["SUPERADMIN", "COMERCIAL", "CRM", "PRODUCCION", "INVENTARIO", "FINANZAS", "LOGISTICA", "MARKETING"],
   },
   { href: "/admin/catalogo", label: "Catálogo", roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/pedidos", label: "Pedidos", roles: ["SUPERADMIN", "COMERCIAL"] },
@@ -23,6 +24,8 @@ const links = [
   { href: "/admin/inventario", label: "Inventario", roles: ["SUPERADMIN", "PRODUCCION", "INVENTARIO"] },
   { href: "/admin/finanzas", label: "Finanzas", roles: ["SUPERADMIN", "COMERCIAL", "FINANZAS"] },
   { href: "/admin/logistica", label: "Logística", roles: ["SUPERADMIN", "COMERCIAL", "LOGISTICA"] },
+  { href: "/admin/marketing", label: "Marketing", roles: ["SUPERADMIN", "MARKETING"] },
+  { href: "/admin/reportes", label: "Reportes", roles: ["SUPERADMIN", "MARKETING"] },
 ];
 
 export default function AdminNav({ nombre, rol }: { nombre: string; rol: string }) {

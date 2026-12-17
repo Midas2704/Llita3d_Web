@@ -7,13 +7,14 @@ import { listarOrdenesTaller } from "@/lib/taller";
 import { listarInventario, stockBajo } from "@/lib/inventario";
 import { listarIngresos, listarGastos } from "@/lib/finanzas";
 import { listarEnvios } from "@/lib/logistica";
+import { listarCampanas } from "@/lib/marketing";
 import RevealGrid from "@/components/RevealGrid";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Panel admin — Llita.3D" };
 
 export default async function AdminDashboardPage() {
-  const [pedidos, productos, clientes, oportunidades, ordenesTaller, inventario, ingresos, gastos, envios] =
+  const [pedidos, productos, clientes, oportunidades, ordenesTaller, inventario, ingresos, gastos, envios, campanas] =
     await Promise.all([
       listarPedidos(),
       listarProductos(),
@@ -24,6 +25,7 @@ export default async function AdminDashboardPage() {
       listarIngresos(),
       listarGastos(),
       listarEnvios(),
+      listarCampanas(),
     ]);
   const activos = pedidos.filter((p) => !["ENTREGADO", "CANCELADO"].includes(p.estado));
   const porCotizar = pedidos.filter((p) => p.estado === "SOLICITADO" || p.estado === "EN_COTIZACION");
@@ -32,6 +34,7 @@ export default async function AdminDashboardPage() {
   const filamentosStockBajo = inventario.filter(stockBajo);
   const neto = ingresos.reduce((acc, i) => acc + i.monto, 0) - gastos.reduce((acc, g) => acc + g.monto, 0);
   const enviosEnCamino = envios.filter((e) => e.estado === "PREPARANDO" || e.estado === "EN_CAMINO");
+  const campanasActivas = campanas.filter((c) => c.estado === "ACTIVA");
 
   const kpis = [
     { label: "Pedidos activos", valor: activos.length, href: "/admin/pedidos" },
@@ -44,6 +47,7 @@ export default async function AdminDashboardPage() {
     { label: "Filamentos con stock bajo", valor: filamentosStockBajo.length, href: "/admin/inventario" },
     { label: "Flujo de caja neto", valor: `$${neto.toLocaleString("es-CL")}`, href: "/admin/finanzas" },
     { label: "Envíos en curso", valor: enviosEnCamino.length, href: "/admin/logistica" },
+    { label: "Campañas activas", valor: campanasActivas.length, href: "/admin/marketing" },
   ];
 
   return (
