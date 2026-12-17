@@ -1,0 +1,62 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { obtenerPedido } from "@/lib/pedidos";
+import EstadoBadge from "@/components/EstadoBadge";
+import Timeline from "@/components/Timeline";
+import CambiarEstadoForm from "@/components/admin/CambiarEstadoForm";
+
+export const dynamic = "force-dynamic";
+
+type Params = { params: { id: string } };
+
+export default async function PedidoAdminPage({ params }: Params) {
+  const pedido = await obtenerPedido(params.id);
+  if (!pedido) notFound();
+
+  return (
+    <div>
+      <Link href="/admin/pedidos" className="text-sm text-sky-600 hover:underline">
+        ← Pedidos
+      </Link>
+
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{pedido.productoNombre}</h1>
+          <p className="text-sm text-neutral-500">
+            {pedido.referencia} · {pedido.clienteEmail}
+          </p>
+        </div>
+        <EstadoBadge estado={pedido.estado} />
+      </div>
+
+      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-neutral-200 p-4 text-sm sm:grid-cols-4 dark:border-neutral-800">
+        <div>
+          <dt className="text-neutral-500">Cantidad</dt>
+          <dd className="font-semibold">{pedido.cantidad} unidades</dd>
+        </div>
+        <div>
+          <dt className="text-neutral-500">Total</dt>
+          <dd className="font-semibold">
+            {pedido.total != null ? `$${pedido.total.toLocaleString("es-CL")}` : "Por cotizar"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-neutral-500">Fecha de solicitud</dt>
+          <dd className="font-semibold">{new Date(pedido.creadoEn).toLocaleDateString("es-CL")}</dd>
+        </div>
+      </dl>
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-2">
+        <div>
+          <h2 className="text-lg font-semibold">Seguimiento</h2>
+          <div className="mt-4">
+            <Timeline eventos={pedido.historial} />
+          </div>
+        </div>
+        <div>
+          <CambiarEstadoForm pedido={pedido} />
+        </div>
+      </div>
+    </div>
+  );
+}

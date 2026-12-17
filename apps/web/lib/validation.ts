@@ -27,3 +27,59 @@ export const contactoSchema = z.object({
 });
 
 export type ContactoInput = z.infer<typeof contactoSchema>;
+
+// Portal cliente (/mi-cuenta): login, registro y edición de perfil.
+export const loginClienteSchema = z.object({
+  email: z.string().trim().email("Ingresa un correo válido."),
+  password: z.string().min(1, "Ingresa tu contraseña."),
+});
+export type LoginClienteInput = z.infer<typeof loginClienteSchema>;
+
+export const registroClienteSchema = z.object({
+  nombre: z.string().trim().min(2, "Ingresa tu nombre completo.").max(120),
+  email: z.string().trim().email("Ingresa un correo válido."),
+  telefono: z.string().trim().min(6, "Ingresa un teléfono de contacto válido.").max(30),
+  password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres.").max(100),
+});
+export type RegistroClienteInput = z.infer<typeof registroClienteSchema>;
+
+export const perfilClienteSchema = z.object({
+  nombre: z.string().trim().min(2, "Ingresa tu nombre completo.").max(120),
+  telefono: z.string().trim().min(6, "Ingresa un teléfono de contacto válido.").max(30),
+  direccion: z.string().trim().max(200).optional().or(z.literal("")),
+});
+export type PerfilClienteInput = z.infer<typeof perfilClienteSchema>;
+
+// Panel admin (/admin): login y gestión de catálogo/pedidos.
+export const loginStaffSchema = loginClienteSchema;
+export type LoginStaffInput = z.infer<typeof loginStaffSchema>;
+
+export const productoSchema = z.object({
+  slug: z.string().trim().max(120).optional().or(z.literal("")),
+  nombre: z.string().trim().min(2, "Ingresa el nombre del producto.").max(120),
+  categoriaSlug: z.string().trim().min(1, "Selecciona una categoría."),
+  descripcion: z.string().trim().min(10, "La descripción debe tener al menos 10 caracteres.").max(2000),
+  especificaciones: z.array(z.string().trim().min(1)).default([]),
+  personalizacion: z.array(z.string().trim().min(1)).default([]),
+  colores: z.array(z.string().trim().min(1)).default([]),
+  precioDesde: z.coerce.number({ message: "Ingresa un precio válido." }).min(0),
+  descuentoVolumen: z.string().trim().max(300).optional().or(z.literal("")).default(""),
+  plazoEstimado: z.string().trim().max(100).optional().or(z.literal("")).default(""),
+  imagenes: z.array(z.string()).default([]),
+});
+export type ProductoInput = z.infer<typeof productoSchema>;
+
+export const actualizarEstadoPedidoSchema = z.object({
+  estado: z.enum([
+    "SOLICITADO",
+    "EN_COTIZACION",
+    "COTIZADO",
+    "EN_PRODUCCION",
+    "LISTO",
+    "ENTREGADO",
+    "CANCELADO",
+  ]),
+  nota: z.string().trim().max(500).optional().or(z.literal("")),
+  total: z.coerce.number().min(0).optional(),
+});
+export type ActualizarEstadoPedidoInput = z.infer<typeof actualizarEstadoPedidoSchema>;

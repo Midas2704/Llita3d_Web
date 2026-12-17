@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { productos } from "@/data/productos";
+import type { Producto } from "@/data/productos";
 
 type Errores = Record<string, string[] | undefined>;
 
-export default function CotizarForm() {
+export default function CotizarForm({ productos }: { productos: Producto[] }) {
   const searchParams = useSearchParams();
   const productoInicial = searchParams.get("producto") ?? "";
 
