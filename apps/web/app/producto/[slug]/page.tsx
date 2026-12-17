@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { productos, getProducto } from "@/data/productos";
 import { getCategoria } from "@/data/categorias";
 import PlaceholderImage from "@/components/PlaceholderImage";
+import FadeIn from "@/components/FadeIn";
 
 export function generateStaticParams() {
   return productos.map((p) => ({ slug: p.slug }));
@@ -31,13 +32,13 @@ export default function ProductoPage({ params }: Params) {
 
       <div className="mt-6 grid gap-10 lg:grid-cols-2">
         {/* RF-WEB-FIC-001: galería de fotografías */}
-        <div className="grid grid-cols-2 gap-3">
+        <FadeIn y={12} className="grid grid-cols-2 gap-3">
           {producto.imagenes.map((img) => (
             <PlaceholderImage key={img} seed={img} label={producto.nombre} className="h-48 w-full rounded-xl first:col-span-2 first:h-64" />
           ))}
-        </div>
+        </FadeIn>
 
-        <div>
+        <FadeIn y={12} delay={0.1}>
           <h1 className="text-3xl font-bold">{producto.nombre}</h1>
           {/* RF-WEB-FIC-002: descripción y especificaciones */}
           <p className="mt-3 text-neutral-600 dark:text-neutral-400">{producto.descripcion}</p>
@@ -100,11 +101,11 @@ export default function ProductoPage({ params }: Params) {
           {/* RF-WEB-FIC-007: botón para cotizar */}
           <Link
             href={`/cotizar?producto=${producto.slug}`}
-            className="mt-6 inline-block rounded-full bg-sky-600 px-6 py-3 text-sm font-semibold text-white hover:bg-sky-700"
+            className="mt-6 inline-block rounded-full bg-sky-600 px-6 py-3 text-sm font-semibold text-white transition-transform duration-200 hover:scale-105 hover:bg-sky-700"
           >
             Cotizar este producto
           </Link>
-        </div>
+        </FadeIn>
       </div>
     </div>
   );

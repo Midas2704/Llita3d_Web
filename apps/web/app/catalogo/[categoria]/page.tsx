@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { categorias, getCategoria } from "@/data/categorias";
 import { getProductosPorCategoria } from "@/data/productos";
 import PlaceholderImage from "@/components/PlaceholderImage";
+import MotionCardLink from "@/components/MotionCardLink";
+import FadeIn from "@/components/FadeIn";
 
 export function generateStaticParams() {
   return categorias.map((c) => ({ categoria: c.slug }));
@@ -55,20 +57,18 @@ export default function CategoriaPage({ params }: Params) {
         </p>
       ) : (
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {productosCategoria.map((p) => (
-            <Link
-              key={p.slug}
-              href={`/producto/${p.slug}`}
-              className="group overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800"
-            >
-              <PlaceholderImage seed={p.slug} label={p.nombre} className="h-44 w-full" />
-              <div className="p-4">
-                <p className="font-semibold group-hover:text-sky-600">{p.nombre}</p>
-                <p className="mt-1 text-sm text-neutral-500">
-                  {p.precioDesde > 0 ? `Desde $${p.precioDesde.toLocaleString("es-CL")}` : "Cotiza tu proyecto"}
-                </p>
-              </div>
-            </Link>
+          {productosCategoria.map((p, i) => (
+            <FadeIn key={p.slug} delay={(i % 6) * 0.06}>
+              <MotionCardLink href={`/producto/${p.slug}`}>
+                <PlaceholderImage seed={p.slug} label={p.nombre} className="h-44 w-full" />
+                <div className="p-4">
+                  <p className="font-semibold group-hover:text-sky-600">{p.nombre}</p>
+                  <p className="mt-1 text-sm text-neutral-500">
+                    {p.precioDesde > 0 ? `Desde $${p.precioDesde.toLocaleString("es-CL")}` : "Cotiza tu proyecto"}
+                  </p>
+                </div>
+              </MotionCardLink>
+            </FadeIn>
           ))}
         </div>
       )}
