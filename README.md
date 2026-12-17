@@ -124,3 +124,37 @@ dinámica.
   LISTO → ENTREGADO`, con `CANCELADO` como estado terminal alternativo.
 - Credenciales demo: cliente `camila@example.com` / `Llita123`; admin
   `admin@llita3d.cl` o `comercial@llita3d.cl` / `Llita123`.
+
+## Módulo CRM (`/admin/clientes`, `/admin/oportunidades`) — E03
+
+Gestión de clientes y pipeline de oportunidades/cotizaciones (dominio CRM de
+la especificación), agregado al mismo panel admin de E06.
+
+- **Clientes** (`/admin/clientes`): listado de clientes del portal con su
+  cantidad de pedidos, y ficha por cliente (`/admin/clientes/[id]`) con datos
+  de contacto, historial de pedidos, oportunidades asociadas y notas internas
+  (solo visibles para el equipo, nunca para el cliente).
+- **Pipeline de oportunidades** (`/admin/oportunidades`): tablero por etapa
+  (`Nuevo lead → Contactado → Cotizando → Ganada/Perdida`), alta manual de
+  oportunidades y detalle con línea de tiempo y formulario para cambiar de
+  etapa, agregar nota y valor estimado.
+- Acceso restringido a los roles `SUPERADMIN`, `COMERCIAL` y `CRM` (se agregó
+  este último rol a `apps/web/lib/staff.ts`). Los enlaces de "Catálogo" y
+  "Pedidos" del panel solo se muestran a `SUPERADMIN`/`COMERCIAL`, y los de
+  "Clientes"/"Oportunidades" a los tres roles.
+
+**Supuestos / pendientes (a confirmar con el negocio antes de producción):**
+
+- **Sin backend real todavía**, igual que el resto del panel: oportunidades y
+  notas internas se guardan en `apps/web/.data/` (JSON local, ignorado por
+  git e efímero en serverless). Falta reemplazarlo por `apps/api` (dominio
+  CRM) antes de producción.
+- **No existe integración automática** entre los formularios públicos
+  (`/cotizar`, `/contacto`, que hoy solo guardan en `apps/web/lib/submissions.ts`)
+  y la creación de oportunidades: la semilla de datos de ejemplo solo ilustra
+  cómo se vería ese flujo. Pendiente decidir si esa integración se hace en
+  `apps/web` o en `apps/api`.
+- **Etapas del pipeline son un supuesto razonable**, no una regla de negocio
+  aprobada: `NUEVO → CONTACTADO → COTIZANDO → GANADA/PERDIDA` (estas dos
+  últimas, terminales).
+- Credenciales demo adicionales: CRM `crm@llita3d.cl` / `Llita123`.

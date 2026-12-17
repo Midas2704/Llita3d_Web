@@ -2,11 +2,15 @@ import { redirect } from "next/navigation";
 import { obtenerSesionStaff } from "@/lib/session";
 import AdminNav from "@/components/admin/AdminNav";
 
-// RBAC: solo SUPERADMIN y COMERCIAL acceden al panel, según lo pedido por el negocio.
+// RBAC: SUPERADMIN y COMERCIAL acceden al panel completo (catálogo/pedidos, E02/E06).
+// El módulo CRM (E03: clientes, notas internas, pipeline de oportunidades) agrega
+// el rol CRM a la lista de roles permitidos, según lo pedido por el negocio.
 // El resto de los 9 roles de apps/api/app/models/rbac.py no tiene acceso a este panel.
+const ROLES_PERMITIDOS = ["SUPERADMIN", "COMERCIAL", "CRM"];
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const sesion = await obtenerSesionStaff();
-  if (!sesion || !["SUPERADMIN", "COMERCIAL"].includes(sesion.rol)) {
+  if (!sesion || !ROLES_PERMITIDOS.includes(sesion.rol)) {
     redirect("/admin/login");
   }
 

@@ -4,12 +4,12 @@ import bcrypt from "bcryptjs";
 // SUPUESTO: el backend real (apps/api) ya define RBAC con 9 roles sobre Postgres
 // (ver apps/api/app/models/rbac.py), pero el panel web aún no está integrado con
 // ese servicio. Mientras tanto se usa esta lista fija en memoria, limitada a los
-// únicos roles que la especificación pide para este panel: SUPERADMIN y COMERCIAL.
-// Password demo para ambos: "Llita123".
+// roles que la especificación pide para este panel: SUPERADMIN, COMERCIAL (E02/E06)
+// y CRM (E03, gestión de clientes/oportunidades). Password demo para todos: "Llita123".
 export type StaffUser = {
   email: string;
   nombre: string;
-  rol: "SUPERADMIN" | "COMERCIAL";
+  rol: "SUPERADMIN" | "COMERCIAL" | "CRM";
   passwordHash: string;
 };
 
@@ -24,6 +24,12 @@ const STAFF: StaffUser[] = [
     email: "comercial@llita3d.cl",
     nombre: "Equipo Comercial",
     rol: "COMERCIAL",
+    passwordHash: bcrypt.hashSync("Llita123", 10),
+  },
+  {
+    email: "crm@llita3d.cl",
+    nombre: "Equipo CRM",
+    rol: "CRM",
     passwordHash: bcrypt.hashSync("Llita123", 10),
   },
 ];

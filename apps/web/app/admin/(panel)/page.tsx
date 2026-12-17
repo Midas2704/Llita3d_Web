@@ -1,21 +1,31 @@
 import Link from "next/link";
 import { listarPedidos } from "@/lib/pedidos";
 import { listarProductos } from "@/lib/catalogo";
+import { listarClientes } from "@/lib/clientes";
+import { listarOportunidades } from "@/lib/oportunidades";
 import RevealGrid from "@/components/RevealGrid";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Panel admin — Llita.3D" };
 
 export default async function AdminDashboardPage() {
-  const [pedidos, productos] = await Promise.all([listarPedidos(), listarProductos()]);
+  const [pedidos, productos, clientes, oportunidades] = await Promise.all([
+    listarPedidos(),
+    listarProductos(),
+    listarClientes(),
+    listarOportunidades(),
+  ]);
   const activos = pedidos.filter((p) => !["ENTREGADO", "CANCELADO"].includes(p.estado));
   const porCotizar = pedidos.filter((p) => p.estado === "SOLICITADO" || p.estado === "EN_COTIZACION");
+  const oportunidadesAbiertas = oportunidades.filter((o) => !["GANADA", "PERDIDA"].includes(o.etapa));
 
   const kpis = [
     { label: "Pedidos activos", valor: activos.length, href: "/admin/pedidos" },
     { label: "Por cotizar", valor: porCotizar.length, href: "/admin/pedidos" },
     { label: "Productos en catálogo", valor: productos.length, href: "/admin/catalogo" },
     { label: "Pedidos totales", valor: pedidos.length, href: "/admin/pedidos" },
+    { label: "Clientes registrados", valor: clientes.length, href: "/admin/clientes" },
+    { label: "Oportunidades abiertas", valor: oportunidadesAbiertas.length, href: "/admin/oportunidades" },
   ];
 
   return (

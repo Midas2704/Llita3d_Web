@@ -4,15 +4,20 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 
+// E03 CRM: "Clientes" y "Oportunidades" son visibles para SUPERADMIN, COMERCIAL y CRM.
+// "Catálogo" y "Pedidos" (E02/E06) quedan reservados a SUPERADMIN/COMERCIAL.
 const links = [
-  { href: "/admin", label: "Resumen" },
-  { href: "/admin/catalogo", label: "Catálogo" },
-  { href: "/admin/pedidos", label: "Pedidos" },
+  { href: "/admin", label: "Resumen", roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
+  { href: "/admin/catalogo", label: "Catálogo", roles: ["SUPERADMIN", "COMERCIAL"] },
+  { href: "/admin/pedidos", label: "Pedidos", roles: ["SUPERADMIN", "COMERCIAL"] },
+  { href: "/admin/clientes", label: "Clientes", roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
+  { href: "/admin/oportunidades", label: "Oportunidades", roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
 ];
 
 export default function AdminNav({ nombre, rol }: { nombre: string; rol: string }) {
   const pathname = usePathname();
   const router = useRouter();
+  const visibles = links.filter((l) => l.roles.includes(rol));
 
   async function salir() {
     await fetch("/api/admin/logout", { method: "POST" });
@@ -28,7 +33,7 @@ export default function AdminNav({ nombre, rol }: { nombre: string; rol: string 
         {rol}
       </span>
       <nav className="mt-6 flex gap-2 overflow-x-auto md:flex-col md:gap-1">
-        {links.map((link) => {
+        {visibles.map((link) => {
           const activo = pathname === link.href;
           return (
             <Link key={link.href} href={link.href} className="relative shrink-0 rounded-lg px-3 py-2 text-sm font-medium">
