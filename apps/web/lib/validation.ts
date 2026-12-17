@@ -2,6 +2,7 @@ import { z } from "zod";
 import { METODOS_PAGO, METODOS_PAGO_HABILITADOS } from "./estados";
 import { CATEGORIAS_GASTO } from "./estadosFinanzas";
 import { ESTADOS_ENVIO } from "./estadosLogistica";
+import { CANALES_CAMPANA, ESTADOS_CAMPANA } from "./estadosMarketing";
 
 // RF-WEB-COT-001..008: formulario de cotización (solicitud SOL, sin prometer precio/plazo).
 export const cotizacionSchema = z.object({
@@ -177,3 +178,21 @@ export const actualizarEnvioSchema = z.object({
   nota: z.string().trim().max(500).optional().or(z.literal("")),
 });
 export type ActualizarEnvioInput = z.infer<typeof actualizarEnvioSchema>;
+
+// Panel Marketing (/admin/marketing): E08.
+export const crearCampanaSchema = z.object({
+  nombre: z.string().trim().min(3, "Ingresa un nombre para la campaña.").max(150),
+  canal: z.enum(CANALES_CAMPANA),
+  fechaInicio: z.string().trim().min(1, "Ingresa la fecha de inicio."),
+  fechaFin: z.string().trim().optional().or(z.literal("")),
+  notas: z.string().trim().max(500).optional().or(z.literal("")),
+});
+export type CrearCampanaInput = z.infer<typeof crearCampanaSchema>;
+
+export const actualizarCampanaSchema = z.object({
+  estado: z.enum(ESTADOS_CAMPANA).optional(),
+  clientesAlcanzados: z.coerce.number().int().min(0).optional(),
+  conversiones: z.coerce.number().int().min(0).optional(),
+  notas: z.string().trim().max(500).optional().or(z.literal("")),
+});
+export type ActualizarCampanaInput = z.infer<typeof actualizarCampanaSchema>;
