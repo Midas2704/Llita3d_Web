@@ -46,3 +46,40 @@ Las migraciones corren automáticamente al levantar el contenedor `api` (`alembi
 ### Usuario superadmin inicial
 
 La migración `0002` crea un usuario `admin@llita3d.cl` con rol `SUPERADMIN` y contraseña temporal definida por la variable de entorno `SEED_ADMIN_PASSWORD` (ver `.env.example`). Cambiarla en el primer login.
+
+## Entrega E02 — Web pública y captación
+
+`apps/web` incluye el sitio público: catálogo de productos (`/catalogo`,
+`/catalogo/[categoria]`, `/producto/[slug]`), cotizador personalizado
+(`/cotizar`), portafolio de trabajos (`/portafolio`, `/portafolio/[slug]`)
+y formulario de contacto (`/contacto`). Usa Tailwind CSS y datos de ejemplo
+(`apps/web/data/`) mientras no exista integración con `apps/api`.
+
+Supuestos y pendientes de E02:
+
+- **Catálogo y portafolio con contenido de prueba** (sin fotos ni precios
+  reales); falta el banco de imágenes definitivo del negocio.
+- **El "cotizador" es un formulario de solicitud (lead), no una calculadora
+  de precio automática.** Genera una referencia `SOL-...` y confirma
+  recepción, según la regla de negocio DEP-02 (un admin cotiza después con
+  producción/materiales/tiempos). Evita anticiparse a reglas de negocio aún
+  no resueltas (método de pesaje, variantes SKU).
+- **Sin backend aún**: los formularios de `/cotizar` y `/contacto`
+  (`apps/web/app/api/*`) guardan las solicitudes en un archivo JSON local
+  (`apps/web/.data/`, ignorado por git) solo como placeholder de desarrollo.
+  Debe reemplazarse por la integración real con `apps/api` (creación de
+  solicitud `SOL` en el dominio CRM) antes de producción; en un despliegue
+  serverless ese archivo es efímero.
+- **Carga de logos/imágenes de referencia (RF-WEB-COT-004) no completa**: el
+  campo de archivo existe en la UI pero no persiste el archivo (falta
+  definir almacenamiento de archivos).
+- **Datos de contacto (teléfono, redes, correo) de ejemplo**, pendientes de
+  confirmar con el negocio.
+
+### Desarrollo local de `apps/web`
+
+```bash
+cd apps/web
+npm install
+npm run dev
+```
