@@ -28,24 +28,24 @@ export default async function PagoPedidoPage({ params }: Params) {
 
   return (
     <div>
-      <Link href={`/mi-cuenta/pedidos/${pedido.id}`} className="text-sm text-sky-600 hover:underline">
+      <Link href={`/mi-cuenta/pedidos/${pedido.id}`} className="text-sm text-primary hover:underline">
         ← Volver al pedido
       </Link>
 
       <h1 className="mt-4 text-2xl font-bold">Pagar pedido</h1>
-      <p className="mt-1 text-sm text-neutral-500">{pedido.referencia}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{pedido.referencia}</p>
 
-      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-neutral-200 p-4 text-sm sm:grid-cols-3 dark:border-neutral-800">
+      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-border p-4 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-neutral-500">Producto</dt>
+          <dt className="text-muted-foreground">Producto</dt>
           <dd className="font-semibold">{pedido.productoNombre}</dd>
         </div>
         <div>
-          <dt className="text-neutral-500">Cantidad</dt>
+          <dt className="text-muted-foreground">Cantidad</dt>
           <dd className="font-semibold">{pedido.cantidad} unidades</dd>
         </div>
         <div>
-          <dt className="text-neutral-500">Total a pagar</dt>
+          <dt className="text-muted-foreground">Total a pagar</dt>
           <dd className="font-semibold">
             {pedido.total != null ? `$${pedido.total.toLocaleString("es-CL")}` : "Por cotizar"}
           </dd>
@@ -58,7 +58,7 @@ export default async function PagoPedidoPage({ params }: Params) {
         <div className="mt-4">
           <PagoInfo pago={pedido.pago} />
           {pagoPendiente && (
-            <p className="mt-3 text-sm text-neutral-500">
+            <p className="mt-3 text-sm text-muted-foreground">
               Una vez que recibamos tu comprobante, confirmaremos el pago y tu pedido pasará a producción.
             </p>
           )}

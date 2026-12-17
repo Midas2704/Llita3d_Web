@@ -35,10 +35,10 @@ export default function AjustarStockForm({ item }: { item: ItemInventario }) {
   }
 
   return (
-    <form onSubmit={enviar} className="mt-4 space-y-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+    <form onSubmit={enviar} className="mt-4 space-y-3 rounded-xl border border-border p-4">
       <h3 className="font-semibold">Ajustar stock</h3>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <p className="text-xs text-neutral-500">
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      <p className="text-xs text-muted-foreground">
         Ingresa un número positivo para sumar stock (ej: nueva compra) o negativo para descontarlo (ej: consumo en
         una impresión).
       </p>
@@ -47,7 +47,7 @@ export default function AjustarStockForm({ item }: { item: ItemInventario }) {
         Gramos (+/-)
         <input
           type="number"
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={deltaGramos}
           onChange={(e) => setDeltaGramos(e.target.value)}
           placeholder="Ej: -120 ó 1000"
@@ -57,7 +57,7 @@ export default function AjustarStockForm({ item }: { item: ItemInventario }) {
       <button
         type="submit"
         disabled={enviando || deltaGramos === ""}
-        className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700 disabled:opacity-60"
+        className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Guardando..." : "Aplicar ajuste"}
       </button>

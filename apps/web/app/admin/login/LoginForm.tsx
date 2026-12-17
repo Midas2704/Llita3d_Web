@@ -44,14 +44,14 @@ export default function AdminLoginForm() {
       className="space-y-4"
     >
       {error && (
-        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">{error}</p>
+        <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>
       )}
       <label className="block text-sm font-medium">
         Correo corporativo
         <input
           type="email"
           required
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
         />
@@ -61,7 +61,7 @@ export default function AdminLoginForm() {
         <PasswordInput
           required
           autoComplete="current-password"
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.password}
           onChange={(password) => setForm({ ...form, password })}
         />
@@ -69,11 +69,11 @@ export default function AdminLoginForm() {
       <button
         type="submit"
         disabled={enviando}
-        className="w-full rounded-full bg-neutral-900 px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-[1.02] disabled:opacity-60 dark:bg-white dark:text-neutral-900"
+        className="w-full rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:scale-[1.02] hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Ingresando..." : "Ingresar al panel"}
       </button>
-      <p className="rounded-lg bg-neutral-100 p-3 text-center text-xs text-neutral-600 dark:bg-neutral-900 dark:text-neutral-400">
+      <p className="rounded-lg bg-surface-elevated p-3 text-center text-xs text-muted-foreground">
         Demo SUPERADMIN: admin@llita3d.cl / Llita123
         <br />
         Demo COMERCIAL: comercial@llita3d.cl / Llita123

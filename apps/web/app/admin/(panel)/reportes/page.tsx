@@ -20,7 +20,7 @@ export default async function ReportesAdminPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold">Reportes</h1>
-      <p className="mt-1 text-sm text-neutral-500">
+      <p className="mt-1 text-sm text-muted-foreground">
         Dashboard de Business Intelligence (E08), construido sobre los datos de Pedidos y Finanzas. Sin analítica web
         ni integración con plataformas de anuncios.
       </p>

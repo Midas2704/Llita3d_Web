@@ -38,13 +38,13 @@ export default function GastoForm() {
   }
 
   return (
-    <form onSubmit={enviar} className="mt-6 max-w-xl space-y-4 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
-      {error && <p className="text-sm text-red-600">{error}</p>}
+    <form onSubmit={enviar} className="mt-6 max-w-xl space-y-4 rounded-xl border border-border p-4">
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <label className="block text-sm font-medium">
         Categoría
         <select
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={categoria}
           onChange={(e) => setCategoria(e.target.value as CategoriaGasto)}
         >
@@ -59,7 +59,7 @@ export default function GastoForm() {
       <label className="block text-sm font-medium">
         Descripción
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)}
           placeholder="Ej: Compra de PLA Dorado (5kg)"
@@ -72,7 +72,7 @@ export default function GastoForm() {
           <input
             type="number"
             min={0}
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
             value={monto}
             onChange={(e) => setMonto(e.target.value)}
             placeholder="Ej: 45000"
@@ -82,7 +82,7 @@ export default function GastoForm() {
           Fecha
           <input
             type="date"
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
             value={fecha}
             onChange={(e) => setFecha(e.target.value)}
           />
@@ -92,7 +92,7 @@ export default function GastoForm() {
       <button
         type="submit"
         disabled={enviando}
-        className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700 disabled:opacity-60"
+        className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Guardando..." : "Registrar gasto"}
       </button>

@@ -101,7 +101,7 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
       className="mt-6 max-w-2xl space-y-4"
     >
       {errorGeneral && (
-        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+        <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
           {errorGeneral}
         </p>
       )}
@@ -109,17 +109,17 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
       <label className="block text-sm font-medium">
         Nombre del producto
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.nombre}
           onChange={(e) => setForm({ ...form, nombre: e.target.value })}
         />
-        {campoError("nombre") && <p className="mt-1 text-sm text-red-600">{campoError("nombre")}</p>}
+        {campoError("nombre") && <p className="mt-1 text-sm text-destructive">{campoError("nombre")}</p>}
       </label>
 
       <label className="block text-sm font-medium">
         Categoría
         <select
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.categoriaSlug}
           onChange={(e) => setForm({ ...form, categoriaSlug: e.target.value })}
         >
@@ -135,11 +135,11 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
         Descripción
         <textarea
           rows={3}
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.descripcion}
           onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
         />
-        {campoError("descripcion") && <p className="mt-1 text-sm text-red-600">{campoError("descripcion")}</p>}
+        {campoError("descripcion") && <p className="mt-1 text-sm text-destructive">{campoError("descripcion")}</p>}
       </label>
 
       <label className="block text-sm font-medium">
@@ -151,7 +151,7 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
           className="mt-1 block w-full text-sm"
           onChange={(e) => agregarFotos(e.target.files)}
         />
-        <span className="mt-1 block text-xs text-neutral-500">
+        <span className="mt-1 block text-xs text-muted-foreground">
           Las fotos se guardan embebidas en el catálogo (demo). Pendiente integrar almacenamiento real de archivos.
         </span>
       </label>
@@ -159,7 +159,7 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
       {imagenes.length > 0 && (
         <div className="flex flex-wrap gap-3">
           {imagenes.map((img, i) => (
-            <div key={i} className="relative h-20 w-20 overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-800">
+            <div key={i} className="relative h-20 w-20 overflow-hidden rounded-lg border border-border">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={img} alt="" className="h-full w-full object-cover" />
               <button
@@ -180,16 +180,16 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
           <input
             type="number"
             min={0}
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
             value={form.precioDesde}
             onChange={(e) => setForm({ ...form, precioDesde: e.target.value })}
           />
-          {campoError("precioDesde") && <p className="mt-1 text-sm text-red-600">{campoError("precioDesde")}</p>}
+          {campoError("precioDesde") && <p className="mt-1 text-sm text-destructive">{campoError("precioDesde")}</p>}
         </label>
         <label className="block text-sm font-medium">
           Plazo estimado
           <input
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
             value={form.plazoEstimado}
             onChange={(e) => setForm({ ...form, plazoEstimado: e.target.value })}
           />
@@ -199,7 +199,7 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
       <label className="block text-sm font-medium">
         Descuento por volumen
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.descuentoVolumen}
           onChange={(e) => setForm({ ...form, descuentoVolumen: e.target.value })}
         />
@@ -208,7 +208,7 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
       <label className="block text-sm font-medium">
         Especificaciones (separadas por coma)
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.especificaciones}
           onChange={(e) => setForm({ ...form, especificaciones: e.target.value })}
         />
@@ -217,7 +217,7 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
       <label className="block text-sm font-medium">
         Opciones de personalización (separadas por coma)
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.personalizacion}
           onChange={(e) => setForm({ ...form, personalizacion: e.target.value })}
         />
@@ -226,7 +226,7 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
       <label className="block text-sm font-medium">
         Colores disponibles (separados por coma)
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.colores}
           onChange={(e) => setForm({ ...form, colores: e.target.value })}
         />
@@ -235,7 +235,7 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
       <button
         type="submit"
         disabled={enviando}
-        className="rounded-full bg-sky-600 px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700 disabled:opacity-60"
+        className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Guardando..." : esEdicion ? "Guardar cambios" : "Crear producto"}
       </button>

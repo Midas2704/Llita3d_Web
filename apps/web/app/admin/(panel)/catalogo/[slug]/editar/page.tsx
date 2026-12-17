@@ -13,7 +13,7 @@ export default async function EditarProductoPage({ params }: Params) {
 
   return (
     <div>
-      <Link href="/admin/catalogo" className="text-sm text-sky-600 hover:underline">
+      <Link href="/admin/catalogo" className="text-sm text-primary hover:underline">
         ← Catálogo
       </Link>
       <h1 className="mt-4 text-2xl font-bold">Editar producto</h1>

@@ -6,7 +6,7 @@ export default function AdminLoginPage() {
   return (
     <div className="mx-auto max-w-sm px-4 py-16">
       <h1 className="text-2xl font-bold">Panel admin / moderador</h1>
-      <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+      <p className="mt-2 text-sm text-muted-foreground">
         Acceso restringido a roles SUPERADMIN y COMERCIAL.
       </p>
       <div className="mt-8">

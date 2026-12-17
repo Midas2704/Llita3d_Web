@@ -44,13 +44,13 @@ export default function OportunidadForm() {
   }
 
   return (
-    <form onSubmit={enviar} className="mt-6 max-w-xl space-y-4 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
-      {error && <p className="text-sm text-red-600">{error}</p>}
+    <form onSubmit={enviar} className="mt-6 max-w-xl space-y-4 rounded-xl border border-border p-4">
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <label className="block text-sm font-medium">
         Título
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={titulo}
           onChange={(e) => setTitulo(e.target.value)}
           placeholder="Ej: Trofeos para campeonato local"
@@ -60,7 +60,7 @@ export default function OportunidadForm() {
       <label className="block text-sm font-medium">
         Nombre del cliente
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={clienteNombre}
           onChange={(e) => setClienteNombre(e.target.value)}
         />
@@ -71,7 +71,7 @@ export default function OportunidadForm() {
           Email del cliente
           <input
             type="email"
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
             value={clienteEmail}
             onChange={(e) => setClienteEmail(e.target.value)}
           />
@@ -79,7 +79,7 @@ export default function OportunidadForm() {
         <label className="block text-sm font-medium">
           Teléfono del cliente
           <input
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
             value={clienteTelefono}
             onChange={(e) => setClienteTelefono(e.target.value)}
           />
@@ -91,7 +91,7 @@ export default function OportunidadForm() {
         <input
           type="number"
           min={0}
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={valorEstimado}
           onChange={(e) => setValorEstimado(e.target.value)}
         />
@@ -100,7 +100,7 @@ export default function OportunidadForm() {
       <button
         type="submit"
         disabled={enviando}
-        className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700 disabled:opacity-60"
+        className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Creando..." : "Crear oportunidad"}
       </button>

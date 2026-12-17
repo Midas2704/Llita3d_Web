@@ -39,13 +39,13 @@ export default function CampanaForm() {
   }
 
   return (
-    <form onSubmit={enviar} className="mt-6 max-w-xl space-y-4 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
-      {error && <p className="text-sm text-red-600">{error}</p>}
+    <form onSubmit={enviar} className="mt-6 max-w-xl space-y-4 rounded-xl border border-border p-4">
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <label className="block text-sm font-medium">
         Nombre
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
           placeholder="Ej: Promoción fin de año"
@@ -55,7 +55,7 @@ export default function CampanaForm() {
       <label className="block text-sm font-medium">
         Canal
         <select
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={canal}
           onChange={(e) => setCanal(e.target.value as CanalCampana)}
         >
@@ -72,7 +72,7 @@ export default function CampanaForm() {
           Fecha de inicio
           <input
             type="date"
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
             value={fechaInicio}
             onChange={(e) => setFechaInicio(e.target.value)}
           />
@@ -81,7 +81,7 @@ export default function CampanaForm() {
           Fecha de término (opcional)
           <input
             type="date"
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
             value={fechaFin}
             onChange={(e) => setFechaFin(e.target.value)}
           />
@@ -91,7 +91,7 @@ export default function CampanaForm() {
       <label className="block text-sm font-medium">
         Notas (opcional)
         <textarea
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           rows={3}
           value={notas}
           onChange={(e) => setNotas(e.target.value)}
@@ -102,7 +102,7 @@ export default function CampanaForm() {
       <button
         type="submit"
         disabled={enviando}
-        className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700 disabled:opacity-60"
+        className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Guardando..." : "Crear campaña"}
       </button>
