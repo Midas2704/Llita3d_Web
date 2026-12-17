@@ -14,21 +14,21 @@ export default async function MisPedidosPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold">Mis pedidos</h1>
-      <p className="mt-1 text-sm text-neutral-500">Historial completo de tus solicitudes y pedidos.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Historial completo de tus solicitudes y pedidos.</p>
 
       {pedidos.length === 0 ? (
-        <p className="mt-8 text-neutral-500">Aún no tienes pedidos.</p>
+        <p className="mt-8 text-muted-foreground">Aún no tienes pedidos.</p>
       ) : (
         <RevealGrid className="mt-6 grid gap-4">
           {pedidos.map((p) => (
             <Link
               key={p.id}
               href={`/mi-cuenta/pedidos/${p.id}`}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 p-4 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-sky-600/10 dark:border-neutral-800"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/20"
             >
               <div>
                 <p className="font-semibold">{p.productoNombre}</p>
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-muted-foreground">
                   {p.referencia} · {p.cantidad} unidades · {new Date(p.creadoEn).toLocaleDateString("es-CL")}
                 </p>
               </div>
@@ -38,7 +38,7 @@ export default async function MisPedidosPage() {
                 )}
                 <EstadoBadge estado={p.estado} />
                 {p.estado === "COTIZADO" && (
-                  <span className="rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white">
+                  <span className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white">
                     Pagar ahora
                   </span>
                 )}

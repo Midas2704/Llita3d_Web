@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
+import { LayoutDashboard, Package, UserRound, LogOut } from "lucide-react";
 
 const links = [
-  { href: "/mi-cuenta", label: "Resumen" },
-  { href: "/mi-cuenta/pedidos", label: "Mis pedidos" },
-  { href: "/mi-cuenta/perfil", label: "Mi perfil" },
+  { href: "/mi-cuenta", label: "Resumen", icon: LayoutDashboard },
+  { href: "/mi-cuenta/pedidos", label: "Mis pedidos", icon: Package },
+  { href: "/mi-cuenta/perfil", label: "Mi perfil", icon: UserRound },
 ];
 
 export default function PortalNav({ nombre }: { nombre: string }) {
@@ -22,21 +23,31 @@ export default function PortalNav({ nombre }: { nombre: string }) {
 
   return (
     <aside className="md:w-56 md:shrink-0">
-      <p className="text-sm text-neutral-500">Hola,</p>
+      <p className="text-sm text-muted-foreground">Hola,</p>
       <p className="font-semibold">{nombre}</p>
       <nav className="mt-6 flex gap-2 overflow-x-auto md:flex-col md:gap-1">
         {links.map((link) => {
           const activo = pathname === link.href;
+          const Icon = link.icon;
           return (
-            <Link key={link.href} href={link.href} className="relative shrink-0 rounded-lg px-3 py-2 text-sm font-medium">
+            <Link
+              key={link.href}
+              href={link.href}
+              className="relative flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium"
+            >
               {activo && (
                 <motion.span
                   layoutId="portal-nav-activo"
-                  className="absolute inset-0 rounded-lg bg-sky-100 dark:bg-sky-950"
+                  className="absolute inset-0 rounded-lg bg-primary/15"
                   transition={{ duration: 0.2 }}
                 />
               )}
-              <span className={`relative ${activo ? "text-sky-700 dark:text-sky-300" : "text-neutral-600 hover:text-sky-600 dark:text-neutral-400"}`}>
+              <span
+                className={`relative flex items-center gap-2 ${
+                  activo ? "text-primary" : "text-muted-foreground hover:text-primary"
+                }`}
+              >
+                <Icon size={16} aria-hidden />
                 {link.label}
               </span>
             </Link>
@@ -45,8 +56,9 @@ export default function PortalNav({ nombre }: { nombre: string }) {
       </nav>
       <button
         onClick={salir}
-        className="mt-6 w-full rounded-lg border border-neutral-300 px-3 py-2 text-left text-sm font-medium text-neutral-600 transition-colors hover:border-red-400 hover:text-red-600 dark:border-neutral-700 dark:text-neutral-400"
+        className="mt-6 flex w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm font-medium text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive"
       >
+        <LogOut size={16} aria-hidden />
         Cerrar sesión
       </button>
     </aside>

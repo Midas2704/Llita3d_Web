@@ -15,40 +15,40 @@ export default async function CampanaAdminPage({ params }: Params) {
 
   return (
     <div>
-      <Link href="/admin/marketing" className="text-sm text-sky-600 hover:underline">
+      <Link href="/admin/marketing" className="text-sm text-primary hover:underline">
         ← Marketing
       </Link>
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{campana.nombre}</h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-muted-foreground">
             {ETIQUETAS_CANAL_CAMPANA[campana.canal]} · {new Date(campana.fechaInicio).toLocaleDateString("es-CL")}
             {campana.fechaFin ? ` – ${new Date(campana.fechaFin).toLocaleDateString("es-CL")}` : ""}
           </p>
         </div>
-        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold dark:bg-neutral-800">
+        <span className="rounded-full bg-surface-elevated px-3 py-1 text-xs font-semibold">
           {ETIQUETAS_ESTADO_CAMPANA[campana.estado]}
         </span>
       </div>
 
-      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-neutral-200 p-4 text-sm sm:grid-cols-3 dark:border-neutral-800">
+      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-border p-4 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-neutral-500">Clientes alcanzados</dt>
+          <dt className="text-muted-foreground">Clientes alcanzados</dt>
           <dd className="font-semibold">{campana.clientesAlcanzados.toLocaleString("es-CL")}</dd>
         </div>
         <div>
-          <dt className="text-neutral-500">Conversiones</dt>
+          <dt className="text-muted-foreground">Conversiones</dt>
           <dd className="font-semibold">{campana.conversiones}</dd>
         </div>
         <div>
-          <dt className="text-neutral-500">Tasa de conversión</dt>
+          <dt className="text-muted-foreground">Tasa de conversión</dt>
           <dd className="font-semibold">{tasaConversion.toFixed(1)}%</dd>
         </div>
       </dl>
 
       {campana.notas && (
-        <p className="mt-4 rounded-xl border border-neutral-200 p-4 text-sm text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
+        <p className="mt-4 rounded-xl border border-border p-4 text-sm text-muted-foreground">
           {campana.notas}
         </p>
       )}

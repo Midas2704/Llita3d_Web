@@ -24,17 +24,17 @@ export default async function ClienteAdminPage({ params }: Params) {
 
   return (
     <div>
-      <Link href="/admin/clientes" className="text-sm text-sky-600 hover:underline">
+      <Link href="/admin/clientes" className="text-sm text-primary hover:underline">
         ← Clientes
       </Link>
 
       <div className="mt-4">
         <h1 className="text-2xl font-bold">{cliente.nombre}</h1>
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-muted-foreground">
           {cliente.email} · {cliente.telefono || "sin teléfono"}
         </p>
-        {cliente.direccion && <p className="text-sm text-neutral-500">{cliente.direccion}</p>}
-        <p className="mt-1 text-xs text-neutral-400">
+        {cliente.direccion && <p className="text-sm text-muted-foreground">{cliente.direccion}</p>}
+        <p className="mt-1 text-xs text-muted-foreground">
           Cliente desde {new Date(cliente.creadoEn).toLocaleDateString("es-CL")}
         </p>
       </div>
@@ -43,17 +43,17 @@ export default async function ClienteAdminPage({ params }: Params) {
         <div>
           <h2 className="text-lg font-semibold">Historial de pedidos</h2>
           {pedidos.length === 0 ? (
-            <p className="mt-2 text-sm text-neutral-500">Sin pedidos registrados.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Sin pedidos registrados.</p>
           ) : (
             <div className="mt-3 space-y-3">
               {pedidos.map((p) => (
                 <div
                   key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 p-3 text-sm dark:border-neutral-800"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-sm"
                 >
                   <div>
                     <p className="font-semibold">{p.productoNombre}</p>
-                    <p className="text-xs text-neutral-500">
+                    <p className="text-xs text-muted-foreground">
                       {p.referencia} · {p.cantidad} unidades ·{" "}
                       {p.total != null ? `$${p.total.toLocaleString("es-CL")}` : "Por cotizar"}
                     </p>
@@ -66,14 +66,14 @@ export default async function ClienteAdminPage({ params }: Params) {
 
           <h2 className="mt-8 text-lg font-semibold">Oportunidades</h2>
           {oportunidades.length === 0 ? (
-            <p className="mt-2 text-sm text-neutral-500">Sin oportunidades registradas.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Sin oportunidades registradas.</p>
           ) : (
             <div className="mt-3 space-y-3">
               {oportunidades.map((o) => (
                 <Link
                   key={o.id}
                   href={`/admin/oportunidades/${o.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 p-3 text-sm transition-colors hover:border-sky-400 dark:border-neutral-800"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-sm transition-colors hover:border-primary"
                 >
                   <p className="font-semibold">{o.titulo}</p>
                   <EtapaBadge etapa={o.etapa} />
@@ -86,13 +86,13 @@ export default async function ClienteAdminPage({ params }: Params) {
         <div>
           <h2 className="text-lg font-semibold">Notas internas</h2>
           {notas.length === 0 ? (
-            <p className="mt-2 text-sm text-neutral-500">Sin notas internas todavía.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Sin notas internas todavía.</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {notas.map((n) => (
-                <li key={n.id} className="rounded-xl border border-neutral-200 p-3 text-sm dark:border-neutral-800">
+                <li key={n.id} className="rounded-xl border border-border p-3 text-sm">
                   <p>{n.texto}</p>
-                  <p className="mt-1 text-xs text-neutral-400">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {n.autor} ·{" "}
                     {new Date(n.creadoEn).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}
                   </p>
