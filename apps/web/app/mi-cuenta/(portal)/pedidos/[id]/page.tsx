@@ -4,6 +4,7 @@ import { obtenerSesionCliente } from "@/lib/session";
 import { obtenerPedido } from "@/lib/pedidos";
 import EstadoBadge from "@/components/EstadoBadge";
 import Timeline from "@/components/Timeline";
+import PagoInfo from "@/components/PagoInfo";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,29 @@ export default async function DetallePedidoPage({ params }: Params) {
           <dd className="font-semibold">{new Date(pedido.creadoEn).toLocaleDateString("es-CL")}</dd>
         </div>
       </dl>
+
+      {pedido.estado === "COTIZADO" && (
+        <div className="mt-6 flex items-center justify-between rounded-xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-900 dark:bg-sky-950">
+          <p className="text-sm font-medium text-sky-800 dark:text-sky-200">
+            Tu cotización fue aprobada. Ya puedes proceder al pago.
+          </p>
+          <Link
+            href={`/mi-cuenta/pedidos/${pedido.id}/pago`}
+            className="shrink-0 rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700"
+          >
+            Pagar ahora
+          </Link>
+        </div>
+      )}
+
+      {pedido.pago && (
+        <div className="mt-6">
+          <h2 className="text-lg font-semibold">Pago</h2>
+          <div className="mt-4">
+            <PagoInfo pago={pedido.pago} />
+          </div>
+        </div>
+      )}
 
       <h2 className="mt-8 text-lg font-semibold">Seguimiento</h2>
       <div className="mt-4">

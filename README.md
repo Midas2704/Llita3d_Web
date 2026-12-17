@@ -158,3 +158,43 @@ la especificación), agregado al mismo panel admin de E06.
   aprobada: `NUEVO → CONTACTADO → COTIZANDO → GANADA/PERDIDA` (estas dos
   últimas, terminales).
 - Credenciales demo adicionales: CRM `crm@llita3d.cl` / `Llita123`.
+
+## Checkout y pago (`/mi-cuenta/pedidos/[id]/pago`, `/admin/pedidos/[id]`) — E05
+
+Flujo de pago sobre una cotización ya aprobada: el cliente elige método de
+pago y recibe instrucciones; el equipo confirma el pago recibido antes de
+pasar el pedido a producción.
+
+- **Estados de pedido**, ampliando el flujo de `apps/web/lib/estados.ts`:
+  `SOLICITADO → EN_COTIZACION → COTIZADO → PENDIENTE_PAGO → PAGADO →
+  EN_PRODUCCION → LISTO → ENTREGADO`, con `RECHAZADO` (tras `COTIZADO`) y
+  `CANCELADO` como estados terminales alternativos.
+- **Aprobar/rechazar cotización y fijar precio**: el `COMERCIAL`/`SUPERADMIN`
+  lo hace desde `/admin/pedidos/[id]` con el mismo formulario de cambio de
+  estado que ya existía (`COTIZADO` + total, o `RECHAZADO`).
+- **Checkout del cliente** (`/mi-cuenta/pedidos/[id]/pago`): solo disponible
+  si el pedido está `COTIZADO`. El cliente elige método de pago
+  (`apps/web/lib/pagos.ts` → `procesarPago()`) y el pedido pasa a
+  `PENDIENTE_PAGO` con instrucciones de pago.
+- **Transferencia bancaria** es el único método habilitado por ahora
+  (`METODOS_PAGO_HABILITADOS` en `apps/web/lib/estados.ts`). Webpay
+  (Transbank) y Mercado Pago ya aparecen en la UI pero deshabilitados
+  ("Próximamente"): `procesarPago()` tiene un `TODO` claro para conectar el
+  SDK real cuando existan RUT/razón social y credenciales.
+- **Confirmación de pago**: manual, desde `/admin/pedidos/[id]`
+  (`ConfirmarPagoForm`), porque no hay pasarela/webhook real todavía. Pasa el
+  pedido a `PAGADO`.
+- **Historial de pagos**: se muestra como parte del seguimiento normal del
+  pedido (línea de tiempo con los eventos `PENDIENTE_PAGO`/`PAGADO`) más un
+  panel de detalle del pago (método, monto, referencia, instrucciones,
+  confirmación), tanto en `/mi-cuenta` como en `/admin/pedidos`.
+
+**Supuestos / pendientes (a confirmar con el negocio antes de producción):**
+
+- **Datos bancarios de ejemplo** en `apps/web/lib/pagos.ts` (banco, cuenta,
+  titular) — reemplazar por los reales cuando exista razón social/RUT.
+- **Sin pasarela de pago real ni webhook**: la confirmación de pago es
+  manual y confía en que el equipo revise el comprobante antes de confirmar.
+- No existe un rol `FINANZAS` propio en este panel todavía (ver
+  `apps/web/lib/staff.ts`); la confirmación de pago usa los mismos roles que
+  el resto de `/admin/pedidos` (`SUPERADMIN`, `COMERCIAL`).

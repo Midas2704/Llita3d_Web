@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { obtenerPedido } from "@/lib/pedidos";
 import EstadoBadge from "@/components/EstadoBadge";
 import Timeline from "@/components/Timeline";
+import PagoInfo from "@/components/PagoInfo";
 import CambiarEstadoForm from "@/components/admin/CambiarEstadoForm";
+import ConfirmarPagoForm from "@/components/admin/ConfirmarPagoForm";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +47,13 @@ export default async function PedidoAdminPage({ params }: Params) {
           <dd className="font-semibold">{new Date(pedido.creadoEn).toLocaleDateString("es-CL")}</dd>
         </div>
       </dl>
+
+      {pedido.pago && (
+        <div className="mt-6">
+          <PagoInfo pago={pedido.pago} />
+          {pedido.estado === "PENDIENTE_PAGO" && <ConfirmarPagoForm pedido={pedido} />}
+        </div>
+      )}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
         <div>
