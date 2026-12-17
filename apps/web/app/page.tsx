@@ -43,7 +43,7 @@ export default async function Home() {
 
       {/* RF-WEB-INI-003: acceso rápido a cotizaciones */}
       <section className="mx-auto max-w-6xl px-4 py-16">
-        <div className="bg-grid-pattern relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-accent px-6 py-14 text-center shadow-xl shadow-primary/20 sm:px-12">
+        <div className="bg-glow-pattern relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-accent px-6 py-14 text-center shadow-xl shadow-primary/20 sm:px-12">
           <div
             aria-hidden
             className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-3xl"

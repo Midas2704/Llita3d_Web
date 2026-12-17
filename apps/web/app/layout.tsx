@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import LogoWatermark from "@/components/LogoWatermark";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es-CL" className={`h-full antialiased ${inter.variable}`}>
       <body className="site-background flex min-h-full flex-col font-sans text-foreground">
+        <LogoWatermark />
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
