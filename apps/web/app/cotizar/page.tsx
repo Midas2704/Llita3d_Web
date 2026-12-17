@@ -1,11 +1,15 @@
 import { Suspense } from "react";
 import CotizarForm from "./CotizarForm";
+import { listarProductos } from "@/lib/catalogo";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Cotizar — Llita.3D",
 };
 
-export default function CotizarPage() {
+export default async function CotizarPage() {
+  const productos = await listarProductos();
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
       <h1 className="text-3xl font-bold">Pide tu cotización</h1>
@@ -16,7 +20,7 @@ export default function CotizarPage() {
 
       <div className="mt-8">
         <Suspense fallback={null}>
-          <CotizarForm />
+          <CotizarForm productos={productos} />
         </Suspense>
       </div>
     </div>

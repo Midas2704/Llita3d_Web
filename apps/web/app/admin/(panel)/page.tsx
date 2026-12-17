@@ -1,0 +1,40 @@
+import Link from "next/link";
+import { listarPedidos } from "@/lib/pedidos";
+import { listarProductos } from "@/lib/catalogo";
+import RevealGrid from "@/components/RevealGrid";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Panel admin — Llita.3D" };
+
+export default async function AdminDashboardPage() {
+  const [pedidos, productos] = await Promise.all([listarPedidos(), listarProductos()]);
+  const activos = pedidos.filter((p) => !["ENTREGADO", "CANCELADO"].includes(p.estado));
+  const porCotizar = pedidos.filter((p) => p.estado === "SOLICITADO" || p.estado === "EN_COTIZACION");
+
+  const kpis = [
+    { label: "Pedidos activos", valor: activos.length, href: "/admin/pedidos" },
+    { label: "Por cotizar", valor: porCotizar.length, href: "/admin/pedidos" },
+    { label: "Productos en catálogo", valor: productos.length, href: "/admin/catalogo" },
+    { label: "Pedidos totales", valor: pedidos.length, href: "/admin/pedidos" },
+  ];
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold">Resumen</h1>
+      <p className="mt-1 text-sm text-neutral-500">Vista general de catálogo y pedidos.</p>
+
+      <RevealGrid className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {kpis.map((k) => (
+          <Link
+            key={k.label}
+            href={k.href}
+            className="block rounded-xl border border-neutral-200 p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg dark:border-neutral-800"
+          >
+            <p className="text-3xl font-bold">{k.valor}</p>
+            <p className="mt-1 text-sm text-neutral-500">{k.label}</p>
+          </Link>
+        ))}
+      </RevealGrid>
+    </div>
+  );
+}

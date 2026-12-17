@@ -83,3 +83,44 @@ cd apps/web
 npm install
 npm run dev
 ```
+
+## Portal cliente (`/mi-cuenta`) y panel admin/moderador (`/admin`)
+
+Avance sobre E06 (portal) y el módulo transversal ADM, construido directamente
+en `apps/web` como demo funcional mientras no exista la integración real con
+`apps/api`. Incluye animaciones con `framer-motion` (hero, transición entre
+páginas, listas que aparecen en cascada) para que la web se sienta más
+dinámica.
+
+- **Portal cliente** (`/mi-cuenta`): login, registro, resumen de pedidos,
+  historial con línea de tiempo por pedido (`/mi-cuenta/pedidos/[id]`) y
+  edición de perfil.
+- **Panel admin/moderador** (`/admin`): login propio, gestión de catálogo
+  (crear/editar/eliminar productos, subir fotos, descripciones) y gestión de
+  todos los pedidos (ver detalle, cambiar estado, agregar nota y total).
+  Acceso restringido a los roles `SUPERADMIN` y `COMERCIAL`.
+
+**Supuestos / pendientes (a confirmar con el negocio antes de producción):**
+
+- **Sin backend real todavía.** Clientes, pedidos y catálogo editable se
+  guardan en archivos JSON locales (`apps/web/.data/`, ignorado por git),
+  igual que los formularios de `/cotizar` y `/contacto`. Hay que reemplazarlo
+  por `apps/api` (dominios CRM/PRO/INV) antes de producción; en despliegue
+  serverless ese archivo es efímero.
+- **Autenticación de clientes es una demo propia** (sesión firmada con HMAC,
+  contraseñas con `bcryptjs`), separada del JWT+Argon2id de `apps/api`
+  porque ese backend solo define RBAC para roles internos, no para clientes
+  finales. Hay que decidir si el login de clientes vive en `apps/api` o en
+  un servicio aparte.
+- **Usuarios de staff del panel admin son una lista fija en código**
+  (`apps/web/lib/staff.ts`, 1 `SUPERADMIN` + 1 `COMERCIAL`, password demo
+  `Llita123`), no está conectada al RBAC real de `apps/api/app/models/rbac.py`.
+  Pendiente integrar login contra ese backend.
+- **Fotos de producto se guardan como `data:` URL embebidas** en el catálogo
+  (sin límite de tamaño impuesto). Falta definir almacenamiento real de
+  archivos/imágenes (bucket, CDN) antes de producción.
+- **Flujo de estados de pedido es un supuesto razonable**, no una regla de
+  negocio aprobada: `SOLICITADO → EN_COTIZACION → COTIZADO → EN_PRODUCCION →
+  LISTO → ENTREGADO`, con `CANCELADO` como estado terminal alternativo.
+- Credenciales demo: cliente `camila@example.com` / `Llita123`; admin
+  `admin@llita3d.cl` o `comercial@llita3d.cl` / `Llita123`.
