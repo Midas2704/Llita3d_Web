@@ -1,0 +1,59 @@
+import Link from "next/link";
+import { obtenerSesionCliente } from "@/lib/session";
+import { listarPedidosDeCliente } from "@/lib/pedidos";
+import EstadoBadge from "@/components/EstadoBadge";
+import RevealGrid from "@/components/RevealGrid";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Mi cuenta — Llita.3D" };
+
+export default async function MiCuentaPage() {
+  const sesion = await obtenerSesionCliente();
+  const pedidos = sesion ? await listarPedidosDeCliente(sesion.email) : [];
+  const activos = pedidos.filter((p) => !["ENTREGADO", "CANCELADO"].includes(p.estado));
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold">Resumen</h1>
+      <p className="mt-1 text-sm text-neutral-500">
+        {pedidos.length === 0
+          ? "Todavía no tienes pedidos registrados."
+          : `Tienes ${activos.length} pedido(s) en curso de un total de ${pedidos.length}.`}
+      </p>
+
+      {pedidos.length === 0 ? (
+        <Link
+          href="/cotizar"
+          className="mt-6 inline-block rounded-full bg-sky-600 px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700"
+        >
+          Pide tu primera cotización
+        </Link>
+      ) : (
+        <RevealGrid className="mt-6 grid gap-4 sm:grid-cols-2">
+          {pedidos.slice(0, 4).map((p) => (
+            <Link
+              key={p.id}
+              href={`/mi-cuenta/pedidos/${p.id}`}
+              className="block rounded-xl border border-neutral-200 p-4 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-sky-600/10 dark:border-neutral-800"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold">{p.productoNombre}</p>
+                  <p className="text-xs text-neutral-500">{p.referencia}</p>
+                </div>
+                <EstadoBadge estado={p.estado} />
+              </div>
+              <p className="mt-3 text-sm text-neutral-500">{p.cantidad} unidades</p>
+            </Link>
+          ))}
+        </RevealGrid>
+      )}
+
+      {pedidos.length > 4 && (
+        <Link href="/mi-cuenta/pedidos" className="mt-4 inline-block text-sm font-semibold text-sky-600 hover:underline">
+          Ver todos mis pedidos →
+        </Link>
+      )}
+    </div>
+  );
+}

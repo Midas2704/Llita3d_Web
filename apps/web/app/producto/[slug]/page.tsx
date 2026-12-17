@@ -1,22 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { productos, getProducto } from "@/data/productos";
+import { obtenerProducto } from "@/lib/catalogo";
 import { getCategoria } from "@/data/categorias";
 import PlaceholderImage from "@/components/PlaceholderImage";
 
-export function generateStaticParams() {
-  return productos.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 type Params = { params: { slug: string } };
 
-export function generateMetadata({ params }: Params) {
-  const producto = getProducto(params.slug);
+export async function generateMetadata({ params }: Params) {
+  const producto = await obtenerProducto(params.slug);
   return { title: producto ? `${producto.nombre} — Llita.3D` : "Producto — Llita.3D" };
 }
 
-export default function ProductoPage({ params }: Params) {
-  const producto = getProducto(params.slug);
+export default async function ProductoPage({ params }: Params) {
+  const producto = await obtenerProducto(params.slug);
   if (!producto) notFound();
 
   const categoria = getCategoria(producto.categoriaSlug);

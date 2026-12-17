@@ -1,0 +1,244 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import type { Producto } from "@/data/productos";
+import { categorias } from "@/data/categorias";
+
+type Errores = Record<string, string[] | undefined>;
+
+function aLista(texto: string) {
+  return texto
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+}
+
+export default function ProductoForm({ producto }: { producto?: Producto }) {
+  const router = useRouter();
+  const esEdicion = Boolean(producto);
+
+  const [form, setForm] = useState({
+    nombre: producto?.nombre ?? "",
+    categoriaSlug: producto?.categoriaSlug ?? categorias[0]?.slug ?? "",
+    descripcion: producto?.descripcion ?? "",
+    especificaciones: producto?.especificaciones.join(", ") ?? "",
+    personalizacion: producto?.personalizacion.join(", ") ?? "",
+    colores: producto?.colores.join(", ") ?? "",
+    precioDesde: String(producto?.precioDesde ?? 0),
+    descuentoVolumen: producto?.descuentoVolumen ?? "",
+    plazoEstimado: producto?.plazoEstimado ?? "",
+  });
+  const [imagenes, setImagenes] = useState<string[]>(producto?.imagenes ?? []);
+  const [errores, setErrores] = useState<Errores>({});
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  async function agregarFotos(files: FileList | null) {
+    if (!files) return;
+    const lecturas = Array.from(files).map(
+      (file) =>
+        new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        }),
+    );
+    const dataUrls = await Promise.all(lecturas);
+    setImagenes((prev) => [...prev, ...dataUrls]);
+  }
+
+  function quitarFoto(i: number) {
+    setImagenes((prev) => prev.filter((_, idx) => idx !== i));
+  }
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    setEnviando(true);
+    setErrorGeneral(null);
+    setErrores({});
+
+    const payload = {
+      ...form,
+      especificaciones: aLista(form.especificaciones),
+      personalizacion: aLista(form.personalizacion),
+      colores: aLista(form.colores),
+      imagenes,
+    };
+
+    try {
+      const url = esEdicion ? `/api/admin/catalogo/${producto!.slug}` : "/api/admin/catalogo";
+      const res = await fetch(url, {
+        method: esEdicion ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.issues) setErrores(data.issues);
+        else setErrorGeneral(data.error ?? "No pudimos guardar el producto.");
+        return;
+      }
+      router.push("/admin/catalogo");
+      router.refresh();
+    } catch {
+      setErrorGeneral("No pudimos guardar el producto. Revisa tu conexión.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  const campoError = (campo: string) => errores[campo]?.[0];
+
+  return (
+    <motion.form
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      onSubmit={enviar}
+      className="mt-6 max-w-2xl space-y-4"
+    >
+      {errorGeneral && (
+        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+          {errorGeneral}
+        </p>
+      )}
+
+      <label className="block text-sm font-medium">
+        Nombre del producto
+        <input
+          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          value={form.nombre}
+          onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+        />
+        {campoError("nombre") && <p className="mt-1 text-sm text-red-600">{campoError("nombre")}</p>}
+      </label>
+
+      <label className="block text-sm font-medium">
+        Categoría
+        <select
+          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          value={form.categoriaSlug}
+          onChange={(e) => setForm({ ...form, categoriaSlug: e.target.value })}
+        >
+          {categorias.map((c) => (
+            <option key={c.slug} value={c.slug}>
+              {c.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="block text-sm font-medium">
+        Descripción
+        <textarea
+          rows={3}
+          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          value={form.descripcion}
+          onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
+        />
+        {campoError("descripcion") && <p className="mt-1 text-sm text-red-600">{campoError("descripcion")}</p>}
+      </label>
+
+      <label className="block text-sm font-medium">
+        Fotos del producto
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          className="mt-1 block w-full text-sm"
+          onChange={(e) => agregarFotos(e.target.files)}
+        />
+        <span className="mt-1 block text-xs text-neutral-500">
+          Las fotos se guardan embebidas en el catálogo (demo). Pendiente integrar almacenamiento real de archivos.
+        </span>
+      </label>
+
+      {imagenes.length > 0 && (
+        <div className="flex flex-wrap gap-3">
+          {imagenes.map((img, i) => (
+            <div key={i} className="relative h-20 w-20 overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-800">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img} alt="" className="h-full w-full object-cover" />
+              <button
+                type="button"
+                onClick={() => quitarFoto(i)}
+                className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-xs text-white"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-4">
+        <label className="block text-sm font-medium">
+          Precio desde (CLP)
+          <input
+            type="number"
+            min={0}
+            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+            value={form.precioDesde}
+            onChange={(e) => setForm({ ...form, precioDesde: e.target.value })}
+          />
+          {campoError("precioDesde") && <p className="mt-1 text-sm text-red-600">{campoError("precioDesde")}</p>}
+        </label>
+        <label className="block text-sm font-medium">
+          Plazo estimado
+          <input
+            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+            value={form.plazoEstimado}
+            onChange={(e) => setForm({ ...form, plazoEstimado: e.target.value })}
+          />
+        </label>
+      </div>
+
+      <label className="block text-sm font-medium">
+        Descuento por volumen
+        <input
+          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          value={form.descuentoVolumen}
+          onChange={(e) => setForm({ ...form, descuentoVolumen: e.target.value })}
+        />
+      </label>
+
+      <label className="block text-sm font-medium">
+        Especificaciones (separadas por coma)
+        <input
+          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          value={form.especificaciones}
+          onChange={(e) => setForm({ ...form, especificaciones: e.target.value })}
+        />
+      </label>
+
+      <label className="block text-sm font-medium">
+        Opciones de personalización (separadas por coma)
+        <input
+          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          value={form.personalizacion}
+          onChange={(e) => setForm({ ...form, personalizacion: e.target.value })}
+        />
+      </label>
+
+      <label className="block text-sm font-medium">
+        Colores disponibles (separados por coma)
+        <input
+          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          value={form.colores}
+          onChange={(e) => setForm({ ...form, colores: e.target.value })}
+        />
+      </label>
+
+      <button
+        type="submit"
+        disabled={enviando}
+        className="rounded-full bg-sky-600 px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700 disabled:opacity-60"
+      >
+        {enviando ? "Guardando..." : esEdicion ? "Guardar cambios" : "Crear producto"}
+      </button>
+    </motion.form>
+  );
+}
