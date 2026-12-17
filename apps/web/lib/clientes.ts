@@ -36,6 +36,11 @@ export async function buscarClientePorEmail(email: string): Promise<Cliente | un
   return clientes.find((c) => c.email.toLowerCase() === email.toLowerCase());
 }
 
+export async function buscarClientePorId(id: string): Promise<Cliente | undefined> {
+  const clientes = await listarClientes();
+  return clientes.find((c) => c.id === id);
+}
+
 export async function crearCliente(datos: {
   nombre: string;
   email: string;

@@ -69,6 +69,28 @@ export const productoSchema = z.object({
 });
 export type ProductoInput = z.infer<typeof productoSchema>;
 
+// Panel CRM (/admin/clientes, /admin/oportunidades): E03.
+export const crearNotaInternaSchema = z.object({
+  texto: z.string().trim().min(3, "La nota debe tener al menos 3 caracteres.").max(1000),
+});
+export type CrearNotaInternaInput = z.infer<typeof crearNotaInternaSchema>;
+
+export const crearOportunidadSchema = z.object({
+  titulo: z.string().trim().min(3, "Ingresa un título para la oportunidad.").max(150),
+  clienteNombre: z.string().trim().min(2, "Ingresa el nombre del cliente.").max(120),
+  clienteEmail: z.string().trim().email("Ingresa un correo válido."),
+  clienteTelefono: z.string().trim().min(6, "Ingresa un teléfono de contacto válido.").max(30),
+  valorEstimado: z.coerce.number().min(0).optional(),
+});
+export type CrearOportunidadInput = z.infer<typeof crearOportunidadSchema>;
+
+export const moverEtapaOportunidadSchema = z.object({
+  etapa: z.enum(["NUEVO", "CONTACTADO", "COTIZANDO", "GANADA", "PERDIDA"]),
+  nota: z.string().trim().max(500).optional().or(z.literal("")),
+  valorEstimado: z.coerce.number().min(0).optional(),
+});
+export type MoverEtapaOportunidadInput = z.infer<typeof moverEtapaOportunidadSchema>;
+
 export const actualizarEstadoPedidoSchema = z.object({
   estado: z.enum([
     "SOLICITADO",
