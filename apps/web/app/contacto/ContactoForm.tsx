@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 
 type Errores = Record<string, string[] | undefined>;
 
@@ -48,13 +49,18 @@ export default function ContactoForm() {
 
   if (referencia) {
     return (
-      <div className="rounded-xl border border-green-200 bg-green-50 p-8 text-center dark:border-green-900 dark:bg-green-950">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.4, ease: "easeOut" }}
+        className="rounded-xl border border-green-200 bg-green-50 p-8 text-center dark:border-green-900 dark:bg-green-950"
+      >
         <h2 className="text-2xl font-bold text-green-800 dark:text-green-200">¡Mensaje enviado!</h2>
         <p className="mt-2 text-green-700 dark:text-green-300">
           Referencia <span className="font-mono font-semibold">{referencia}</span>. Te responderemos
           a la brevedad.
         </p>
-      </div>
+      </motion.div>
     );
   }
 
