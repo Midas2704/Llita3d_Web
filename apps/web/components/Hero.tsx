@@ -2,47 +2,49 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { ArrowRight, Sparkles } from "lucide-react";
 
 // Hero animado de la home: texto que entra en cascada + formas flotantes de fondo,
 // para que la primera pantalla se sienta dinámica en vez de una imagen estática.
 export default function Hero() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-sky-50 to-white dark:from-neutral-900 dark:to-neutral-950">
+    <section className="relative overflow-hidden bg-gradient-to-b from-surface-elevated to-background">
       <motion.div
         aria-hidden
-        className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-sky-200/50 blur-3xl dark:bg-sky-500/10"
+        className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/20 blur-3xl"
         animate={{ y: [0, 20, 0], x: [0, -10, 0] }}
         transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
       />
       <motion.div
         aria-hidden
-        className="pointer-events-none absolute -left-16 top-40 h-56 w-56 rounded-full bg-sky-300/40 blur-3xl dark:bg-sky-400/10"
+        className="pointer-events-none absolute -left-16 top-40 h-56 w-56 rounded-full bg-accent/20 blur-3xl"
         animate={{ y: [0, -15, 0], x: [0, 15, 0] }}
         transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
       />
 
-      <div className="relative mx-auto max-w-6xl px-4 py-16 sm:py-24">
+      <div className="relative mx-auto max-w-6xl px-4 py-20 sm:py-28">
         <motion.p
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="text-sm font-semibold uppercase tracking-wide text-sky-600"
+          className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary"
         >
+          <Sparkles size={14} aria-hidden />
           Impresión 3D personalizada
         </motion.p>
         <motion.h1
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.08 }}
-          className="mt-3 max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl"
+          className="mt-5 max-w-2xl text-4xl font-extrabold tracking-tight text-foreground sm:text-6xl"
         >
-          Dale forma a tu idea con Llita.3D
+          Dale forma a tu idea con <span className="text-primary">Llita.3D</span>
         </motion.h1>
         <motion.p
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.16 }}
-          className="mt-4 max-w-xl text-lg text-neutral-600 dark:text-neutral-400"
+          className="mt-5 max-w-xl text-lg text-muted-foreground"
         >
           Medallas, trofeos, llaveros, pins y merchandising corporativo, impresos en 3D
           y personalizados a tu medida.
@@ -51,17 +53,18 @@ export default function Hero() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.24 }}
-          className="mt-8 flex flex-wrap gap-4"
+          className="mt-9 flex flex-wrap gap-4"
         >
           <Link
             href="/cotizar"
-            className="rounded-full bg-sky-600 px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700"
+            className="group inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 hover:bg-primary-hover"
           >
             Pide tu cotización
+            <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
           </Link>
           <Link
             href="/catalogo"
-            className="rounded-full border border-neutral-300 px-6 py-3 text-sm font-semibold transition-colors hover:border-sky-600 hover:text-sky-600 dark:border-neutral-700"
+            className="rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
           >
             Ver catálogo
           </Link>
