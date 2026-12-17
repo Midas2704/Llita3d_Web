@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
+import PasswordInput from "@/components/PasswordInput";
 
 type Errores = Record<string, string[] | undefined>;
 
@@ -84,11 +85,11 @@ export default function RegistroForm() {
       </label>
       <label className="block text-sm font-medium">
         Contraseña
-        <input
-          type="password"
+        <PasswordInput
+          autoComplete="new-password"
           className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
           value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
+          onChange={(password) => setForm({ ...form, password })}
         />
         {campoError("password") && <p className="mt-1 text-sm text-red-600">{campoError("password")}</p>}
       </label>

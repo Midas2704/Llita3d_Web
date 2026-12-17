@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -58,12 +59,12 @@ export default function LoginForm() {
       </label>
       <label className="block text-sm font-medium">
         Contraseña
-        <input
-          type="password"
+        <PasswordInput
           required
+          autoComplete="current-password"
           className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
           value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
+          onChange={(password) => setForm({ ...form, password })}
         />
       </label>
       <button
