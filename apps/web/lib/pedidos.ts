@@ -1,9 +1,11 @@
 import { leerColeccion, escribirColeccion } from "./store";
+import { procesarPago } from "./pagos";
 import {
   ESTADOS_PEDIDO,
   ETIQUETAS_ESTADO,
   type EstadoPedido,
   type EventoHistorial,
+  type MetodoPago,
   type Pedido,
 } from "./estados";
 
@@ -12,8 +14,9 @@ export type { EstadoPedido, EventoHistorial, Pedido };
 
 // Pedidos de ejemplo mientras no exista el módulo de Producción/CRM (E03/E04) real.
 // El flujo de estados es un supuesto razonable sobre la especificación, a confirmar
-// con el negocio: SOLICITADO -> EN_COTIZACION -> COTIZADO -> EN_PRODUCCION -> LISTO -> ENTREGADO,
-// con CANCELADO como estado terminal alternativo.
+// con el negocio: SOLICITADO -> EN_COTIZACION -> COTIZADO -> PENDIENTE_PAGO -> PAGADO
+// -> EN_PRODUCCION -> LISTO -> ENTREGADO, con RECHAZADO (tras COTIZADO) y CANCELADO
+// como estados terminales alternativos.
 const ARCHIVO = "pedidos.json";
 
 const SEMILLA: Pedido[] = [
@@ -65,6 +68,22 @@ const SEMILLA: Pedido[] = [
       { estado: "ENTREGADO", fecha: "2026-10-24T13:00:00.000Z", nota: "Retirado en taller." },
     ],
   },
+  {
+    id: "ped-1003",
+    referencia: "SOL-20261210-ZK55P",
+    clienteEmail: "camila@example.com",
+    productoSlug: "letrero-personalizado-led",
+    productoNombre: "Letrero personalizado con luz LED",
+    cantidad: 1,
+    estado: "COTIZADO",
+    total: 38000,
+    creadoEn: "2026-12-10T12:00:00.000Z",
+    historial: [
+      { estado: "SOLICITADO", fecha: "2026-12-10T12:00:00.000Z" },
+      { estado: "EN_COTIZACION", fecha: "2026-12-11T09:30:00.000Z" },
+      { estado: "COTIZADO", fecha: "2026-12-12T15:00:00.000Z", nota: "Cotización aprobada, lista para pago." },
+    ],
+  },
 ];
 
 export async function listarPedidos(): Promise<Pedido[]> {
@@ -96,6 +115,63 @@ export async function actualizarEstadoPedido(
   pedido.estado = estado;
   if (total !== undefined) pedido.total = total;
   pedido.historial.push({ estado, fecha: new Date().toISOString(), nota: nota || undefined });
+  await escribirColeccion(ARCHIVO, pedidos);
+  return pedido;
+}
+
+// Checkout del cliente (E05): solo se puede iniciar pago sobre una cotización
+// ya aprobada (estado COTIZADO, con total fijado por el COMERCIAL).
+export async function iniciarPago(
+  id: string,
+  clienteEmail: string,
+  metodo: MetodoPago,
+): Promise<Pedido> {
+  const pedidos = await listarPedidos();
+  const idx = pedidos.findIndex((p) => p.id === id);
+  if (idx === -1) throw new Error("Pedido no encontrado.");
+  const pedido = pedidos[idx];
+  if (pedido.clienteEmail.toLowerCase() !== clienteEmail.toLowerCase()) {
+    throw new Error("Pedido no encontrado.");
+  }
+  if (pedido.estado !== "COTIZADO") {
+    throw new Error("Este pedido no tiene una cotización aprobada lista para pago.");
+  }
+
+  const resultado = procesarPago(pedido, metodo);
+  const fecha = new Date().toISOString();
+  pedido.pago = {
+    metodo,
+    monto: pedido.total ?? 0,
+    referencia: resultado.referencia,
+    instrucciones: resultado.instrucciones,
+    creadoEn: fecha,
+  };
+  pedido.estado = "PENDIENTE_PAGO";
+  pedido.historial.push({
+    estado: "PENDIENTE_PAGO",
+    fecha,
+    nota: `Cliente seleccionó ${metodo.toLowerCase()} como método de pago.`,
+  });
+  await escribirColeccion(ARCHIVO, pedidos);
+  return pedido;
+}
+
+// Confirmación de pago recibido (E05): la hace el equipo (COMERCIAL/FINANZAS)
+// desde /admin, hoy a mano porque no hay pasarela/webhook real (ver lib/pagos.ts).
+export async function confirmarPago(id: string, nota?: string): Promise<Pedido | undefined> {
+  const pedidos = await listarPedidos();
+  const idx = pedidos.findIndex((p) => p.id === id);
+  if (idx === -1) return undefined;
+  const pedido = pedidos[idx];
+  if (pedido.estado !== "PENDIENTE_PAGO" || !pedido.pago) {
+    throw new Error("Este pedido no tiene un pago pendiente de confirmación.");
+  }
+
+  const fecha = new Date().toISOString();
+  pedido.pago.confirmadoEn = fecha;
+  pedido.pago.notaConfirmacion = nota || undefined;
+  pedido.estado = "PAGADO";
+  pedido.historial.push({ estado: "PAGADO", fecha, nota: nota || "Pago confirmado." });
   await escribirColeccion(ARCHIVO, pedidos);
   return pedido;
 }

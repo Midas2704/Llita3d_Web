@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { METODOS_PAGO, METODOS_PAGO_HABILITADOS } from "./estados";
 
 // RF-WEB-COT-001..008: formulario de cotización (solicitud SOL, sin prometer precio/plazo).
 export const cotizacionSchema = z.object({
@@ -96,6 +97,9 @@ export const actualizarEstadoPedidoSchema = z.object({
     "SOLICITADO",
     "EN_COTIZACION",
     "COTIZADO",
+    "RECHAZADO",
+    "PENDIENTE_PAGO",
+    "PAGADO",
     "EN_PRODUCCION",
     "LISTO",
     "ENTREGADO",
@@ -105,3 +109,17 @@ export const actualizarEstadoPedidoSchema = z.object({
   total: z.coerce.number().min(0).optional(),
 });
 export type ActualizarEstadoPedidoInput = z.infer<typeof actualizarEstadoPedidoSchema>;
+
+// Checkout del cliente (E05): elegir método de pago sobre una cotización aprobada.
+export const iniciarPagoSchema = z.object({
+  metodo: z.enum(METODOS_PAGO).refine((m) => METODOS_PAGO_HABILITADOS.includes(m), {
+    message: "Este método de pago todavía no está disponible.",
+  }),
+});
+export type IniciarPagoInput = z.infer<typeof iniciarPagoSchema>;
+
+// Confirmación de pago recibido (E05), hecha por el equipo desde /admin.
+export const confirmarPagoSchema = z.object({
+  nota: z.string().trim().max(500).optional().or(z.literal("")),
+});
+export type ConfirmarPagoInput = z.infer<typeof confirmarPagoSchema>;

@@ -37,6 +37,11 @@ export default async function MisPedidosPage() {
                   <span className="text-sm font-semibold">${p.total.toLocaleString("es-CL")}</span>
                 )}
                 <EstadoBadge estado={p.estado} />
+                {p.estado === "COTIZADO" && (
+                  <span className="rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white">
+                    Pagar ahora
+                  </span>
+                )}
               </div>
             </Link>
           ))}
