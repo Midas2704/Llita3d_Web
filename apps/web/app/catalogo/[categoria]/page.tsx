@@ -22,11 +22,11 @@ export default async function CategoriaPage({ params }: Params) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
-      <Link href="/catalogo" className="text-sm text-sky-600 hover:underline">
+      <Link href="/catalogo" className="text-sm text-primary hover:underline">
         ← Volver al catálogo
       </Link>
       <h1 className="mt-4 text-3xl font-bold">{categoria.nombre}</h1>
-      <p className="mt-2 text-neutral-600 dark:text-neutral-400">{categoria.descripcion}</p>
+      <p className="mt-2 text-muted-foreground">{categoria.descripcion}</p>
 
       <div className="mt-8 flex flex-wrap gap-3">
         {categorias.map((c) => (
@@ -35,8 +35,8 @@ export default async function CategoriaPage({ params }: Params) {
             href={`/catalogo/${c.slug}`}
             className={`rounded-full border px-4 py-2 text-sm ${
               c.slug === categoria.slug
-                ? "border-sky-600 text-sky-600"
-                : "border-neutral-300 hover:border-sky-600 hover:text-sky-600 dark:border-neutral-700"
+                ? "border-primary text-primary"
+                : "border-border hover:border-primary hover:text-primary"
             }`}
           >
             {c.nombre}
@@ -45,9 +45,9 @@ export default async function CategoriaPage({ params }: Params) {
       </div>
 
       {productosCategoria.length === 0 ? (
-        <p className="mt-10 text-neutral-500">
+        <p className="mt-10 text-muted-foreground">
           Aún no hay productos cargados en esta categoría. Puedes igualmente{" "}
-          <Link href="/cotizar" className="text-sky-600 hover:underline">
+          <Link href="/cotizar" className="text-primary hover:underline">
             pedir una cotización
           </Link>
           .
@@ -58,12 +58,12 @@ export default async function CategoriaPage({ params }: Params) {
             <Link
               key={p.slug}
               href={`/producto/${p.slug}`}
-              className="group overflow-hidden rounded-xl border border-neutral-200 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-sky-600/10 dark:border-neutral-800"
+              className="group overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
             >
               <PlaceholderImage seed={p.slug} label={p.nombre} className="h-44 w-full transition-transform duration-500 group-hover:scale-105" />
               <div className="p-4">
-                <p className="font-semibold group-hover:text-sky-600">{p.nombre}</p>
-                <p className="mt-1 text-sm text-neutral-500">
+                <p className="font-semibold group-hover:text-primary">{p.nombre}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
                   {p.precioDesde > 0 ? `Desde $${p.precioDesde.toLocaleString("es-CL")}` : "Cotiza tu proyecto"}
                 </p>
               </div>

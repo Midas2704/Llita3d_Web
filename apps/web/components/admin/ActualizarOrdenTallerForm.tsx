@@ -52,14 +52,14 @@ export default function ActualizarOrdenTallerForm({ orden }: { orden: OrdenTalle
   }
 
   return (
-    <form onSubmit={enviar} className="mt-4 space-y-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+    <form onSubmit={enviar} className="mt-4 space-y-3 rounded-xl border border-border p-4">
       <h3 className="font-semibold">Actualizar orden</h3>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <label className="block text-sm font-medium">
         Estado
         <select
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={estado}
           onChange={(e) => setEstado(e.target.value as EstadoOrdenTaller)}
         >
@@ -74,7 +74,7 @@ export default function ActualizarOrdenTallerForm({ orden }: { orden: OrdenTalle
       <label className="block text-sm font-medium">
         Impresora asignada
         <select
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={impresora}
           onChange={(e) => setImpresora(e.target.value as Impresora | "")}
         >
@@ -90,7 +90,7 @@ export default function ActualizarOrdenTallerForm({ orden }: { orden: OrdenTalle
       <label className="block text-sm font-medium">
         Material/filamento usado
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={materialUsado}
           onChange={(e) => setMaterialUsado(e.target.value)}
           placeholder="Ej: PLA Dorado"
@@ -102,7 +102,7 @@ export default function ActualizarOrdenTallerForm({ orden }: { orden: OrdenTalle
         <input
           type="number"
           min={0}
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={gramosUsados}
           onChange={(e) => setGramosUsados(e.target.value)}
         />
@@ -111,7 +111,7 @@ export default function ActualizarOrdenTallerForm({ orden }: { orden: OrdenTalle
       <label className="block text-sm font-medium">
         Nota (opcional)
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={nota}
           onChange={(e) => setNota(e.target.value)}
           placeholder="Ej: reimpresión por falla de adherencia."
@@ -121,7 +121,7 @@ export default function ActualizarOrdenTallerForm({ orden }: { orden: OrdenTalle
       <button
         type="submit"
         disabled={enviando}
-        className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700 disabled:opacity-60"
+        className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Guardando..." : "Guardar"}
       </button>

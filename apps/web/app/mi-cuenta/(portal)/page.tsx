@@ -15,7 +15,7 @@ export default async function MiCuentaPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold">Resumen</h1>
-      <p className="mt-1 text-sm text-neutral-500">
+      <p className="mt-1 text-sm text-muted-foreground">
         {pedidos.length === 0
           ? "Todavía no tienes pedidos registrados."
           : `Tienes ${activos.length} pedido(s) en curso de un total de ${pedidos.length}.`}
@@ -24,7 +24,7 @@ export default async function MiCuentaPage() {
       {pedidos.length === 0 ? (
         <Link
           href="/cotizar"
-          className="mt-6 inline-block rounded-full bg-sky-600 px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700"
+          className="mt-6 inline-block rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover"
         >
           Pide tu primera cotización
         </Link>
@@ -34,23 +34,23 @@ export default async function MiCuentaPage() {
             <Link
               key={p.id}
               href={`/mi-cuenta/pedidos/${p.id}`}
-              className="block rounded-xl border border-neutral-200 p-4 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-sky-600/10 dark:border-neutral-800"
+              className="block rounded-xl border border-border bg-surface p-4 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/20"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold">{p.productoNombre}</p>
-                  <p className="text-xs text-neutral-500">{p.referencia}</p>
+                  <p className="text-xs text-muted-foreground">{p.referencia}</p>
                 </div>
                 <EstadoBadge estado={p.estado} />
               </div>
-              <p className="mt-3 text-sm text-neutral-500">{p.cantidad} unidades</p>
+              <p className="mt-3 text-sm text-muted-foreground">{p.cantidad} unidades</p>
             </Link>
           ))}
         </RevealGrid>
       )}
 
       {pedidos.length > 4 && (
-        <Link href="/mi-cuenta/pedidos" className="mt-4 inline-block text-sm font-semibold text-sky-600 hover:underline">
+        <Link href="/mi-cuenta/pedidos" className="mt-4 inline-block text-sm font-semibold text-primary hover:underline">
           Ver todos mis pedidos →
         </Link>
       )}

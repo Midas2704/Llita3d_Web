@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 type PasswordInputProps = {
   value: string;
@@ -27,7 +28,7 @@ export default function PasswordInput({
         type={visible ? "text" : "password"}
         required={required}
         autoComplete={autoComplete}
-        className={`${className ?? ""} pr-16`}
+        className={`${className ?? ""} pr-11`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -36,9 +37,9 @@ export default function PasswordInput({
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
         aria-pressed={visible}
-        className="absolute inset-y-0 right-0 flex items-center px-3 text-xs font-semibold text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-100"
+        className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
       >
-        {visible ? "Ocultar" : "Ver"}
+        {visible ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
       </button>
     </div>
   );

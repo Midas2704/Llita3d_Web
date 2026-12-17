@@ -36,13 +36,13 @@ export default function OrdenTallerForm() {
   }
 
   return (
-    <form onSubmit={enviar} className="mt-6 max-w-xl space-y-4 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
-      {error && <p className="text-sm text-red-600">{error}</p>}
+    <form onSubmit={enviar} className="mt-6 max-w-xl space-y-4 rounded-xl border border-border p-4">
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <label className="block text-sm font-medium">
         Producto
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={productoNombre}
           onChange={(e) => setProductoNombre(e.target.value)}
           placeholder="Ej: Medalla circular deportiva"
@@ -54,7 +54,7 @@ export default function OrdenTallerForm() {
         <input
           type="number"
           min={1}
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={cantidad}
           onChange={(e) => setCantidad(e.target.value)}
         />
@@ -63,7 +63,7 @@ export default function OrdenTallerForm() {
       <label className="block text-sm font-medium">
         ID de pedido (opcional)
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={pedidoId}
           onChange={(e) => setPedidoId(e.target.value)}
           placeholder="Ej: ped-1001"
@@ -73,7 +73,7 @@ export default function OrdenTallerForm() {
       <button
         type="submit"
         disabled={enviando}
-        className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700 disabled:opacity-60"
+        className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Creando..." : "Crear orden"}
       </button>

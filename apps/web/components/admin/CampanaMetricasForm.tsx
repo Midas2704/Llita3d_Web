@@ -42,14 +42,14 @@ export default function CampanaMetricasForm({ campana }: { campana: Campana }) {
   }
 
   return (
-    <form onSubmit={enviar} className="mt-4 space-y-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+    <form onSubmit={enviar} className="mt-4 space-y-3 rounded-xl border border-border p-4">
       <h3 className="font-semibold">Actualizar campaña</h3>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <label className="block text-sm font-medium">
         Estado
         <select
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={estado}
           onChange={(e) => setEstado(e.target.value as EstadoCampana)}
         >
@@ -67,7 +67,7 @@ export default function CampanaMetricasForm({ campana }: { campana: Campana }) {
           <input
             type="number"
             min={0}
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
             value={clientesAlcanzados}
             onChange={(e) => setClientesAlcanzados(e.target.value)}
           />
@@ -77,7 +77,7 @@ export default function CampanaMetricasForm({ campana }: { campana: Campana }) {
           <input
             type="number"
             min={0}
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
             value={conversiones}
             onChange={(e) => setConversiones(e.target.value)}
           />
@@ -87,7 +87,7 @@ export default function CampanaMetricasForm({ campana }: { campana: Campana }) {
       <label className="block text-sm font-medium">
         Notas
         <textarea
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           rows={3}
           value={notas}
           onChange={(e) => setNotas(e.target.value)}
@@ -97,7 +97,7 @@ export default function CampanaMetricasForm({ campana }: { campana: Campana }) {
       <button
         type="submit"
         disabled={enviando}
-        className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700 disabled:opacity-60"
+        className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Guardando..." : "Guardar"}
       </button>

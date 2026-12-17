@@ -15,33 +15,33 @@ export default async function OportunidadAdminPage({ params }: Params) {
 
   return (
     <div>
-      <Link href="/admin/oportunidades" className="text-sm text-sky-600 hover:underline">
+      <Link href="/admin/oportunidades" className="text-sm text-primary hover:underline">
         ← Oportunidades
       </Link>
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{oportunidad.titulo}</h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-muted-foreground">
             {oportunidad.clienteNombre} · {oportunidad.clienteEmail} · {oportunidad.clienteTelefono}
           </p>
         </div>
         <EtapaBadge etapa={oportunidad.etapa} />
       </div>
 
-      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-neutral-200 p-4 text-sm sm:grid-cols-3 dark:border-neutral-800">
+      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-border p-4 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-neutral-500">Valor estimado</dt>
+          <dt className="text-muted-foreground">Valor estimado</dt>
           <dd className="font-semibold">
             {oportunidad.valorEstimado != null ? `$${oportunidad.valorEstimado.toLocaleString("es-CL")}` : "Por definir"}
           </dd>
         </div>
         <div>
-          <dt className="text-neutral-500">Origen</dt>
+          <dt className="text-muted-foreground">Origen</dt>
           <dd className="font-semibold">{ETIQUETAS_ORIGEN[oportunidad.origen]}</dd>
         </div>
         <div>
-          <dt className="text-neutral-500">Fecha de creación</dt>
+          <dt className="text-muted-foreground">Fecha de creación</dt>
           <dd className="font-semibold">{new Date(oportunidad.creadoEn).toLocaleDateString("es-CL")}</dd>
         </div>
       </dl>

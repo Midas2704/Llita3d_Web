@@ -51,52 +51,52 @@ export default function RegistroForm() {
       className="space-y-4"
     >
       {errorGeneral && (
-        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+        <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
           {errorGeneral}
         </p>
       )}
       <label className="block text-sm font-medium">
         Nombre completo
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.nombre}
           onChange={(e) => setForm({ ...form, nombre: e.target.value })}
         />
-        {campoError("nombre") && <p className="mt-1 text-sm text-red-600">{campoError("nombre")}</p>}
+        {campoError("nombre") && <p className="mt-1 text-sm text-destructive">{campoError("nombre")}</p>}
       </label>
       <label className="block text-sm font-medium">
         Correo electrónico
         <input
           type="email"
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
         />
-        {campoError("email") && <p className="mt-1 text-sm text-red-600">{campoError("email")}</p>}
+        {campoError("email") && <p className="mt-1 text-sm text-destructive">{campoError("email")}</p>}
       </label>
       <label className="block text-sm font-medium">
         Teléfono
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.telefono}
           onChange={(e) => setForm({ ...form, telefono: e.target.value })}
         />
-        {campoError("telefono") && <p className="mt-1 text-sm text-red-600">{campoError("telefono")}</p>}
+        {campoError("telefono") && <p className="mt-1 text-sm text-destructive">{campoError("telefono")}</p>}
       </label>
       <label className="block text-sm font-medium">
         Contraseña
         <PasswordInput
           autoComplete="new-password"
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.password}
           onChange={(password) => setForm({ ...form, password })}
         />
-        {campoError("password") && <p className="mt-1 text-sm text-red-600">{campoError("password")}</p>}
+        {campoError("password") && <p className="mt-1 text-sm text-destructive">{campoError("password")}</p>}
       </label>
       <button
         type="submit"
         disabled={enviando}
-        className="w-full rounded-full bg-sky-600 px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-[1.02] hover:bg-sky-700 disabled:opacity-60"
+        className="w-full rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-[1.02] hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Creando cuenta..." : "Crear cuenta"}
       </button>

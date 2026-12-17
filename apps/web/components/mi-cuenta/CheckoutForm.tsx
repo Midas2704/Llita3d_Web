@@ -40,9 +40,9 @@ export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
   }
 
   return (
-    <form onSubmit={confirmar} className="mt-4 space-y-4 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+    <form onSubmit={confirmar} className="mt-4 space-y-4 rounded-xl border border-border p-4">
       <h3 className="font-semibold">Elige tu método de pago</h3>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="space-y-2">
         {METODOS_PAGO.map((m) => {
@@ -52,9 +52,9 @@ export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
               key={m}
               className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${
                 habilitado
-                  ? "cursor-pointer border-neutral-300 dark:border-neutral-700"
-                  : "cursor-not-allowed border-neutral-200 text-neutral-400 dark:border-neutral-800"
-              } ${metodo === m && habilitado ? "ring-2 ring-sky-600" : ""}`}
+                  ? "cursor-pointer border-border"
+                  : "cursor-not-allowed border-border text-muted-foreground"
+              } ${metodo === m && habilitado ? "ring-2 ring-primary" : ""}`}
             >
               <span className="flex items-center gap-2">
                 <input
@@ -76,7 +76,7 @@ export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
       <button
         type="submit"
         disabled={enviando}
-        className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700 disabled:opacity-60"
+        className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Generando instrucciones..." : "Confirmar método de pago"}
       </button>

@@ -12,7 +12,7 @@ export default async function PerfilPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold">Mi perfil</h1>
-      <p className="mt-1 text-sm text-neutral-500">Actualiza tus datos de contacto.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Actualiza tus datos de contacto.</p>
       {cliente && (
         <PerfilForm
           inicial={{

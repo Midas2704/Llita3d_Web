@@ -35,17 +35,17 @@ export default function ConfirmarPagoForm({ pedido }: { pedido: Pedido }) {
   }
 
   return (
-    <form onSubmit={confirmar} className="mt-3 space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950">
-      <h3 className="font-semibold text-amber-900 dark:text-amber-200">Confirmar pago recibido</h3>
-      <p className="text-xs text-amber-800 dark:text-amber-300">
+    <form onSubmit={confirmar} className="mt-3 space-y-3 rounded-xl border border-warning/30 bg-warning/10 p-4">
+      <h3 className="font-semibold text-warning">Confirmar pago recibido</h3>
+      <p className="text-xs text-warning">
         Verifica el comprobante enviado por el cliente antes de confirmar. El pedido pasará a &quot;Pago confirmado&quot;.
       </p>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <label className="block text-sm font-medium">
         Nota (opcional)
         <input
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={nota}
           onChange={(e) => setNota(e.target.value)}
           placeholder="Ej: comprobante recibido por correo."
@@ -55,7 +55,7 @@ export default function ConfirmarPagoForm({ pedido }: { pedido: Pedido }) {
       <button
         type="submit"
         disabled={enviando}
-        className="rounded-full bg-amber-600 px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-amber-700 disabled:opacity-60"
+        className="rounded-full bg-warning px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-warning/90 disabled:opacity-60"
       >
         {enviando ? "Confirmando..." : "Confirmar pago"}
       </button>

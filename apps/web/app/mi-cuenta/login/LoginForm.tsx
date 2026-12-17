@@ -45,14 +45,14 @@ export default function LoginForm() {
       className="space-y-4"
     >
       {error && (
-        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">{error}</p>
+        <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>
       )}
       <label className="block text-sm font-medium">
         Correo electrónico
         <input
           type="email"
           required
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
         />
@@ -62,7 +62,7 @@ export default function LoginForm() {
         <PasswordInput
           required
           autoComplete="current-password"
-          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.password}
           onChange={(password) => setForm({ ...form, password })}
         />
@@ -70,17 +70,17 @@ export default function LoginForm() {
       <button
         type="submit"
         disabled={enviando}
-        className="w-full rounded-full bg-sky-600 px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-[1.02] hover:bg-sky-700 disabled:opacity-60"
+        className="w-full rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-[1.02] hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Ingresando..." : "Ingresar"}
       </button>
-      <p className="text-center text-sm text-neutral-500">
+      <p className="text-center text-sm text-muted-foreground">
         ¿No tienes cuenta?{" "}
-        <Link href="/mi-cuenta/registro" className="font-semibold text-sky-600 hover:underline">
+        <Link href="/mi-cuenta/registro" className="font-semibold text-primary hover:underline">
           Crea una aquí
         </Link>
       </p>
-      <p className="rounded-lg bg-sky-50 p-3 text-center text-xs text-sky-700 dark:bg-sky-950 dark:text-sky-300">
+      <p className="rounded-lg bg-primary/10 p-3 text-center text-xs text-primary">
         Demo: camila@example.com / Llita123
       </p>
     </motion.form>

@@ -19,14 +19,14 @@ export default async function PedidoAdminPage({ params }: Params) {
 
   return (
     <div>
-      <Link href="/admin/pedidos" className="text-sm text-sky-600 hover:underline">
+      <Link href="/admin/pedidos" className="text-sm text-primary hover:underline">
         ← Pedidos
       </Link>
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{pedido.productoNombre}</h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-muted-foreground">
             {pedido.referencia} · {pedido.clienteEmail}
           </p>
         </div>
@@ -34,27 +34,27 @@ export default async function PedidoAdminPage({ params }: Params) {
       </div>
 
       {ordenTaller && (
-        <p className="mt-3 text-sm text-neutral-500">
+        <p className="mt-3 text-sm text-muted-foreground">
           Orden de taller:{" "}
-          <Link href={`/admin/taller/${ordenTaller.id}`} className="font-semibold text-sky-600 hover:underline">
+          <Link href={`/admin/taller/${ordenTaller.id}`} className="font-semibold text-primary hover:underline">
             ver en Taller →
           </Link>
         </p>
       )}
 
-      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-neutral-200 p-4 text-sm sm:grid-cols-4 dark:border-neutral-800">
+      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-border p-4 text-sm sm:grid-cols-4">
         <div>
-          <dt className="text-neutral-500">Cantidad</dt>
+          <dt className="text-muted-foreground">Cantidad</dt>
           <dd className="font-semibold">{pedido.cantidad} unidades</dd>
         </div>
         <div>
-          <dt className="text-neutral-500">Total</dt>
+          <dt className="text-muted-foreground">Total</dt>
           <dd className="font-semibold">
             {pedido.total != null ? `$${pedido.total.toLocaleString("es-CL")}` : "Por cotizar"}
           </dd>
         </div>
         <div>
-          <dt className="text-neutral-500">Fecha de solicitud</dt>
+          <dt className="text-muted-foreground">Fecha de solicitud</dt>
           <dd className="font-semibold">{new Date(pedido.creadoEn).toLocaleDateString("es-CL")}</dd>
         </div>
       </dl>

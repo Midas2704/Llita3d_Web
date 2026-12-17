@@ -13,35 +13,35 @@ export default async function ItemInventarioAdminPage({ params }: Params) {
 
   return (
     <div>
-      <Link href="/admin/inventario" className="text-sm text-sky-600 hover:underline">
+      <Link href="/admin/inventario" className="text-sm text-primary hover:underline">
         ← Inventario
       </Link>
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{item.nombre}</h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-muted-foreground">
             {item.material} · {item.color}
           </p>
         </div>
         {stockBajo(item) && (
-          <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+          <span className="inline-block rounded-full bg-warning/15 px-3 py-1 text-xs font-semibold text-warning">
             ⚠ Stock bajo
           </span>
         )}
       </div>
 
-      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-neutral-200 p-4 text-sm sm:grid-cols-3 dark:border-neutral-800">
+      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-border p-4 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-neutral-500">Stock actual</dt>
+          <dt className="text-muted-foreground">Stock actual</dt>
           <dd className="font-semibold">{item.cantidadGramos} g</dd>
         </div>
         <div>
-          <dt className="text-neutral-500">Stock mínimo</dt>
+          <dt className="text-muted-foreground">Stock mínimo</dt>
           <dd className="font-semibold">{item.stockMinimoGramos} g</dd>
         </div>
         <div>
-          <dt className="text-neutral-500">Última actualización</dt>
+          <dt className="text-muted-foreground">Última actualización</dt>
           <dd className="font-semibold">{new Date(item.actualizadoEn).toLocaleDateString("es-CL")}</dd>
         </div>
       </dl>

@@ -53,17 +53,17 @@ export default async function AdminDashboardPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold">Resumen</h1>
-      <p className="mt-1 text-sm text-neutral-500">Vista general de catálogo y pedidos.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Vista general de catálogo y pedidos.</p>
 
       <RevealGrid className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map((k) => (
           <Link
             key={k.label}
             href={k.href}
-            className="block rounded-xl border border-neutral-200 p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg dark:border-neutral-800"
+            className="block rounded-xl border border-border bg-surface p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg"
           >
             <p className="text-3xl font-bold">{k.valor}</p>
-            <p className="mt-1 text-sm text-neutral-500">{k.label}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{k.label}</p>
           </Link>
         ))}
       </RevealGrid>

@@ -34,12 +34,12 @@ export default function NotaInternaForm({ clienteId }: { clienteId: string }) {
   }
 
   return (
-    <form onSubmit={enviar} className="mt-4 space-y-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+    <form onSubmit={enviar} className="mt-4 space-y-3 rounded-xl border border-border p-4">
       <h3 className="font-semibold">Agregar nota interna</h3>
-      <p className="text-xs text-neutral-500">Solo visible para el equipo, nunca para el cliente.</p>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      <p className="text-xs text-muted-foreground">Solo visible para el equipo, nunca para el cliente.</p>
+      {error && <p className="text-sm text-destructive">{error}</p>}
       <textarea
-        className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+        className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
         rows={3}
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
@@ -48,7 +48,7 @@ export default function NotaInternaForm({ clienteId }: { clienteId: string }) {
       <button
         type="submit"
         disabled={enviando || texto.trim().length < 3}
-        className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-sky-700 disabled:opacity-60"
+        className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover disabled:opacity-60"
       >
         {enviando ? "Guardando..." : "Guardar nota"}
       </button>
