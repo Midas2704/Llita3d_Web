@@ -9,7 +9,7 @@ export default function PortafolioPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       <h1 className="text-3xl font-bold">Portafolio</h1>
-      <p className="mt-2 text-neutral-600 dark:text-neutral-400">
+      <p className="mt-2 text-muted-foreground">
         Algunos de los trabajos reales que hemos realizado para nuestros clientes.
       </p>
 

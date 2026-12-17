@@ -28,14 +28,14 @@ export default function FiltroPortafolio({ trabajos }: { trabajos: TrabajoPortaf
             onClick={() => setFiltro(f.valor)}
             className={`relative rounded-full border px-4 py-2 text-sm transition-colors ${
               filtro === f.valor
-                ? "border-sky-600 text-sky-600"
-                : "border-neutral-300 hover:border-sky-600 hover:text-sky-600 dark:border-neutral-700"
+                ? "border-primary text-primary"
+                : "border-border hover:border-primary hover:text-primary"
             }`}
           >
             {filtro === f.valor && (
               <motion.span
                 layoutId="filtro-portafolio-activo"
-                className="absolute inset-0 -z-10 rounded-full bg-sky-50 dark:bg-sky-950"
+                className="absolute inset-0 -z-10 rounded-full bg-primary/10"
                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
               />
             )}
@@ -55,20 +55,20 @@ export default function FiltroPortafolio({ trabajos }: { trabajos: TrabajoPortaf
               exit={{ opacity: 0, scale: 0.96 }}
               whileHover={{ y: -4 }}
               transition={{ duration: 0.2 }}
-              className="overflow-hidden rounded-xl border border-neutral-200 shadow-sm transition-shadow hover:shadow-lg dark:border-neutral-800"
+              className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-shadow hover:border-primary/40 hover:shadow-lg"
             >
               <Link href={`/portafolio/${t.slug}`} className="group block">
                 <PlaceholderImage seed={t.slug} label={t.titulo} className="h-44 w-full" />
                 <div className="p-4">
-                  <p className="font-semibold group-hover:text-sky-600">{t.titulo}</p>
-                  <p className="mt-1 text-xs uppercase tracking-wide text-neutral-500">{t.categoria}</p>
+                  <p className="font-semibold group-hover:text-primary">{t.titulo}</p>
+                  <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">{t.categoria}</p>
                 </div>
               </Link>
             </motion.div>
           ))}
         </AnimatePresence>
         {visibles.length === 0 && (
-          <p className="text-neutral-500">No hay trabajos en esta categoría todavía.</p>
+          <p className="text-muted-foreground">No hay trabajos en esta categoría todavía.</p>
         )}
       </motion.div>
     </div>
