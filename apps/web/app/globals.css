@@ -45,7 +45,7 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
   }
 
   ::selection {
@@ -57,5 +57,34 @@
   /* Thin, brand-colored scrollbar for a slightly more polished feel. */
   .scrollbar-thin {
     scrollbar-color: hsl(var(--border-strong)) transparent;
+  }
+
+  /*
+   * Ambient site background: a faint print-bed grid plus soft blue glows,
+   * fixed so it reads as atmosphere rather than a flat black page.
+   */
+  .site-background {
+    background-color: hsl(var(--background));
+    background-image:
+      radial-gradient(1100px circle at 12% -10%, hsl(var(--primary) / 0.16), transparent 60%),
+      radial-gradient(900px circle at 112% 8%, hsl(var(--accent) / 0.12), transparent 55%),
+      radial-gradient(900px circle at 50% 115%, hsl(var(--primary) / 0.1), transparent 60%),
+      linear-gradient(hsl(var(--border) / 0.6) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / 0.6) 1px, transparent 1px);
+    background-size:
+      auto,
+      auto,
+      auto,
+      44px 44px,
+      44px 44px;
+    background-attachment: fixed, fixed, fixed, fixed, fixed;
+  }
+
+  /* Subtle grid overlay for decorative panels (CTA cards, etc). */
+  .bg-grid-pattern {
+    background-image:
+      linear-gradient(hsl(0 0% 100% / 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(0 0% 100% / 0.08) 1px, transparent 1px);
+    background-size: 32px 32px;
   }
 }

@@ -5,6 +5,7 @@ import { trabajosPortafolio } from "@/data/portafolio";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
+import { ArrowRight, Sparkles } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -41,18 +42,36 @@ export default async function Home() {
       </section>
 
       {/* RF-WEB-INI-003: acceso rápido a cotizaciones */}
-      <section className="bg-primary">
-        <div className="mx-auto max-w-6xl px-4 py-12 text-center text-white">
-          <h2 className="text-2xl font-bold">¿Tienes un proyecto en mente?</h2>
-          <p className="mt-2 text-primary-foreground/80">
-            Cuéntanos qué necesitas y te enviamos una cotización personalizada, sin costo.
-          </p>
-          <Link
-            href="/cotizar"
-            className="mt-6 inline-block rounded-full bg-surface px-6 py-3 text-sm font-semibold text-primary transition-transform hover:scale-105 hover:bg-primary/10"
-          >
-            Cotizar ahora
-          </Link>
+      <section className="mx-auto max-w-6xl px-4 py-16">
+        <div className="bg-grid-pattern relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-accent px-6 py-14 text-center shadow-xl shadow-primary/20 sm:px-12">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-background/20 blur-3xl"
+          />
+
+          <div className="relative">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">
+              <Sparkles size={14} aria-hidden />
+              Cotización sin costo
+            </span>
+            <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+              ¿Tienes un proyecto en mente?
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-primary-foreground/85">
+              Cuéntanos qué necesitas y te enviamos una cotización personalizada, sin costo.
+            </p>
+            <Link
+              href="/cotizar"
+              className="group mt-8 inline-flex items-center gap-2 rounded-full bg-surface px-6 py-3 text-sm font-semibold text-primary shadow-lg transition-transform hover:scale-105 hover:bg-background"
+            >
+              Cotizar ahora
+              <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+            </Link>
+          </div>
         </div>
       </section>
 
