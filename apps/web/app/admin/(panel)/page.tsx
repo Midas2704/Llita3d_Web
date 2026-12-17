@@ -5,25 +5,33 @@ import { listarClientes } from "@/lib/clientes";
 import { listarOportunidades } from "@/lib/oportunidades";
 import { listarOrdenesTaller } from "@/lib/taller";
 import { listarInventario, stockBajo } from "@/lib/inventario";
+import { listarIngresos, listarGastos } from "@/lib/finanzas";
+import { listarEnvios } from "@/lib/logistica";
 import RevealGrid from "@/components/RevealGrid";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Panel admin — Llita.3D" };
 
 export default async function AdminDashboardPage() {
-  const [pedidos, productos, clientes, oportunidades, ordenesTaller, inventario] = await Promise.all([
-    listarPedidos(),
-    listarProductos(),
-    listarClientes(),
-    listarOportunidades(),
-    listarOrdenesTaller(),
-    listarInventario(),
-  ]);
+  const [pedidos, productos, clientes, oportunidades, ordenesTaller, inventario, ingresos, gastos, envios] =
+    await Promise.all([
+      listarPedidos(),
+      listarProductos(),
+      listarClientes(),
+      listarOportunidades(),
+      listarOrdenesTaller(),
+      listarInventario(),
+      listarIngresos(),
+      listarGastos(),
+      listarEnvios(),
+    ]);
   const activos = pedidos.filter((p) => !["ENTREGADO", "CANCELADO"].includes(p.estado));
   const porCotizar = pedidos.filter((p) => p.estado === "SOLICITADO" || p.estado === "EN_COTIZACION");
   const oportunidadesAbiertas = oportunidades.filter((o) => !["GANADA", "PERDIDA"].includes(o.etapa));
   const ordenesEnTaller = ordenesTaller.filter((o) => o.estado === "EN_COLA" || o.estado === "IMPRIMIENDO");
   const filamentosStockBajo = inventario.filter(stockBajo);
+  const neto = ingresos.reduce((acc, i) => acc + i.monto, 0) - gastos.reduce((acc, g) => acc + g.monto, 0);
+  const enviosEnCamino = envios.filter((e) => e.estado === "PREPARANDO" || e.estado === "EN_CAMINO");
 
   const kpis = [
     { label: "Pedidos activos", valor: activos.length, href: "/admin/pedidos" },
@@ -34,6 +42,8 @@ export default async function AdminDashboardPage() {
     { label: "Oportunidades abiertas", valor: oportunidadesAbiertas.length, href: "/admin/oportunidades" },
     { label: "Órdenes en taller", valor: ordenesEnTaller.length, href: "/admin/taller" },
     { label: "Filamentos con stock bajo", valor: filamentosStockBajo.length, href: "/admin/inventario" },
+    { label: "Flujo de caja neto", valor: `$${neto.toLocaleString("es-CL")}`, href: "/admin/finanzas" },
+    { label: "Envíos en curso", valor: enviosEnCamino.length, href: "/admin/logistica" },
   ];
 
   return (

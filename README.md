@@ -198,3 +198,39 @@ pasar el pedido a producción.
 - No existe un rol `FINANZAS` propio en este panel todavía (ver
   `apps/web/lib/staff.ts`); la confirmación de pago usa los mismos roles que
   el resto de `/admin/pedidos` (`SUPERADMIN`, `COMERCIAL`).
+
+## Finanzas y logística (`/admin/finanzas`, `/admin/logistica`) — E07
+
+Vista financiera básica sobre los pedidos ya pagados, registro manual de
+gastos y gestión de envíos, agregadas al mismo panel admin.
+
+- **Finanzas** (`/admin/finanzas`): ingresos derivados de los pagos ya
+  confirmados en Pedidos (E05, `pedido.pago.confirmadoEn`), gastos de entrada
+  manual (`FILAMENTO`/`INSUMO`/`SERVICIO`/`OTRO`), flujo de caja simple
+  agrupado por mes y exportación a CSV de todos los movimientos
+  (`/api/admin/finanzas/export`). **Sin integración contable real ni emisión
+  de DTE** (pendiente RUT/razón social del negocio).
+- **Logística** (`/admin/logistica`): lista los pedidos `LISTO`/`ENTREGADO`
+  (o cualquiera que ya tenga un envío registrado) y permite asignar
+  transportista, número de tracking y estado de envío
+  (`PREPARANDO → EN_CAMINO → ENTREGADO`, con `DEVUELTO` como estado
+  alternativo). El estado y los datos de envío se reflejan en
+  `/mi-cuenta/pedidos/[id]` para que el cliente los vea.
+- Acceso restringido a los roles nuevos `FINANZAS` y `LOGISTICA` (agregados a
+  `apps/web/lib/staff.ts`), además de `SUPERADMIN`/`COMERCIAL` que ya tenían
+  acceso al resto del panel de pedidos.
+
+**Supuestos / pendientes (a confirmar con el negocio antes de producción):**
+
+- **Sin backend real todavía**: gastos y envíos se guardan en
+  `apps/web/.data/` (JSON local, ignorado por git y efímero en serverless),
+  igual que el resto de los módulos del panel. Falta reemplazarlo por
+  `apps/api` (dominios FIN/LOG) antes de producción.
+- **El envío se crea la primera vez que Logística carga datos para un
+  pedido**, no automáticamente al pasar a `LISTO`, porque no todos los
+  pedidos requieren despacho (algunos son retiro en taller). A confirmar si
+  debería ser automático.
+- **Los ingresos se calculan solo a partir de pagos confirmados en Pedidos**,
+  no de una contabilidad real (sin conciliación bancaria, sin boletas/DTE).
+- Credenciales demo adicionales: Finanzas `finanzas@llita3d.cl` / `Llita123`,
+  Logística `logistica@llita3d.cl` / `Llita123`.

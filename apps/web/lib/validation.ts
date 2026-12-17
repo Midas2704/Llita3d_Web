@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { METODOS_PAGO, METODOS_PAGO_HABILITADOS } from "./estados";
+import { CATEGORIAS_GASTO } from "./estadosFinanzas";
+import { ESTADOS_ENVIO } from "./estadosLogistica";
 
 // RF-WEB-COT-001..008: formulario de cotización (solicitud SOL, sin prometer precio/plazo).
 export const cotizacionSchema = z.object({
@@ -157,3 +159,21 @@ export const confirmarPagoSchema = z.object({
   nota: z.string().trim().max(500).optional().or(z.literal("")),
 });
 export type ConfirmarPagoInput = z.infer<typeof confirmarPagoSchema>;
+
+// Panel Finanzas (/admin/finanzas): E07.
+export const crearGastoSchema = z.object({
+  categoria: z.enum(CATEGORIAS_GASTO),
+  descripcion: z.string().trim().min(3, "Ingresa una descripción del gasto.").max(200),
+  monto: z.coerce.number({ message: "Ingresa un monto válido." }).positive("El monto debe ser mayor a 0."),
+  fecha: z.string().trim().min(1, "Ingresa la fecha del gasto."),
+});
+export type CrearGastoInput = z.infer<typeof crearGastoSchema>;
+
+// Panel Logística (/admin/logistica): E07.
+export const actualizarEnvioSchema = z.object({
+  transportista: z.string().trim().max(120).optional().or(z.literal("")),
+  tracking: z.string().trim().max(120).optional().or(z.literal("")),
+  estado: z.enum(ESTADOS_ENVIO).optional(),
+  nota: z.string().trim().max(500).optional().or(z.literal("")),
+});
+export type ActualizarEnvioInput = z.infer<typeof actualizarEnvioSchema>;

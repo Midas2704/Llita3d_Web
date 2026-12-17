@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerSesionCliente } from "@/lib/session";
 import { obtenerPedido } from "@/lib/pedidos";
+import { obtenerEnvioDePedido, ETIQUETAS_ESTADO_ENVIO } from "@/lib/logistica";
 import EstadoBadge from "@/components/EstadoBadge";
 import Timeline from "@/components/Timeline";
 import PagoInfo from "@/components/PagoInfo";
@@ -17,6 +18,8 @@ export default async function DetallePedidoPage({ params }: Params) {
   if (!pedido || !sesion || pedido.clienteEmail.toLowerCase() !== sesion.email.toLowerCase()) {
     notFound();
   }
+
+  const envio = await obtenerEnvioDePedido(pedido.id);
 
   return (
     <div>
@@ -69,6 +72,26 @@ export default async function DetallePedidoPage({ params }: Params) {
           <div className="mt-4">
             <PagoInfo pago={pedido.pago} />
           </div>
+        </div>
+      )}
+
+      {envio && (
+        <div className="mt-6 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+          <h2 className="text-lg font-semibold">Envío</h2>
+          <dl className="mt-3 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="text-neutral-500">Estado</dt>
+              <dd className="font-semibold">{ETIQUETAS_ESTADO_ENVIO[envio.estado]}</dd>
+            </div>
+            <div>
+              <dt className="text-neutral-500">Transportista</dt>
+              <dd className="font-semibold">{envio.transportista ?? "Sin asignar"}</dd>
+            </div>
+            <div>
+              <dt className="text-neutral-500">Tracking</dt>
+              <dd className="font-semibold">{envio.tracking ?? "—"}</dd>
+            </div>
+          </dl>
         </div>
       )}
 
