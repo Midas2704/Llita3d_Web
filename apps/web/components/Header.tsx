@@ -10,6 +10,7 @@ const links = [
   { href: "/catalogo", label: "Catálogo" },
   { href: "/tienda", label: "Tienda" },
   { href: "/materiales", label: "Materiales" },
+  { href: "/tarifas", label: "Tarifario" },
   { href: "/portafolio", label: "Portafolio" },
   { href: "/impresion-3d", label: "Impresión 3D" },
   { href: "/nosotros", label: "Nosotros" },
