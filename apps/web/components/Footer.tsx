@@ -2,23 +2,72 @@ import Link from "next/link";
 import Image from "next/image";
 import { AtSign, MessageCircle, Mail } from "lucide-react";
 
-export default function Footer() {
+type FooterProps = {
+  nombreNegocio?: string;
+  urlLogoIcon?: string | null;
+  whatsapp?: string;
+  redesSociales?: Record<string, string>;
+};
+
+function formatearWhatsapp(numero: string): string {
+  // "56948752240" -> "+56 9 4875 2240" (formato chileno); si no calza con
+  // ese patrón, se muestra el número tal cual.
+  const match = numero.match(/^56(\d)(\d{4})(\d{4})$/);
+  if (!match) return `+${numero}`;
+  return `+56 ${match[1]} ${match[2]} ${match[3]}`;
+}
+
+export default function Footer({
+  nombreNegocio = "Llita.3D",
+  urlLogoIcon = null,
+  whatsapp = "56948752240",
+  redesSociales = {},
+}: FooterProps) {
+  const redes = Object.entries(redesSociales).filter(([, url]) => url);
+
   return (
     <footer className="border-t border-border bg-surface">
       <div className="mx-auto max-w-6xl px-4 py-10 text-sm text-muted-foreground">
         <div className="grid gap-8 sm:grid-cols-3">
           <div>
             <p className="flex items-center gap-2 text-base font-bold text-foreground">
-              <Image
-                src="/logo-icon.jpg"
-                alt="Llita.3D"
-                width={28}
-                height={28}
-                className="h-7 w-7 shrink-0 rounded-md object-cover"
-              />
-              Llita.3D
+              {urlLogoIcon ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={urlLogoIcon}
+                  alt={nombreNegocio}
+                  width={28}
+                  height={28}
+                  className="h-7 w-7 shrink-0 rounded-md object-cover"
+                />
+              ) : (
+                <Image
+                  src="/logo-icon.jpg"
+                  alt={nombreNegocio}
+                  width={28}
+                  height={28}
+                  className="h-7 w-7 shrink-0 rounded-md object-cover"
+                />
+              )}
+              {nombreNegocio}
             </p>
             <p className="mt-2">Impresión 3D personalizada: medallas, trofeos, llaveros y más.</p>
+            {redes.length > 0 && (
+              <ul className="mt-3 flex flex-wrap gap-3">
+                {redes.map(([red, url]) => (
+                  <li key={red}>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="capitalize hover:text-primary"
+                    >
+                      {red}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           <div>
             <p className="font-semibold text-foreground">Navegación</p>
@@ -44,7 +93,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2">
                 <MessageCircle size={16} className="text-primary" aria-hidden />
-                WhatsApp: +56 9 4875 2240
+                WhatsApp: {formatearWhatsapp(whatsapp)}
               </li>
               <li className="flex items-center gap-2">
                 <Mail size={16} className="text-primary" aria-hidden />

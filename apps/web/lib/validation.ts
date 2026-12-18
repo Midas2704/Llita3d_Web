@@ -276,6 +276,25 @@ export const configuracionPagosSchema = z.object({
 });
 export type ConfiguracionPagosInput = z.infer<typeof configuracionPagosSchema>;
 
+// Configuración de marca (/admin/configuracion/marca).
+export const configuracionMarcaSchema = z.object({
+  nombreNegocio: z.string().trim().min(1, "Ingresa el nombre del negocio.").max(120).optional(),
+  slogan: z.string().trim().min(1, "Ingresa un slogan.").max(300).optional(),
+  whatsapp: z.string().trim().min(6, "Ingresa un número de WhatsApp válido.").max(20).optional(),
+  colorPrimario: z
+    .string()
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/, "El color debe ser un hex válido, por ejemplo #2F8AF9.")
+    .optional(),
+  colorAcento: z
+    .string()
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/, "El color debe ser un hex válido, por ejemplo #3EBAF4.")
+    .optional(),
+  redesSociales: z.record(z.string(), z.string()).optional(),
+});
+export type ConfiguracionMarcaInput = z.infer<typeof configuracionMarcaSchema>;
+
 // Panel Marketing (/admin/marketing): E08.
 export const crearCampanaSchema = z.object({
   nombre: z.string().trim().min(3, "Ingresa un nombre para la campaña.").max(150),
