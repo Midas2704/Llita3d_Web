@@ -50,3 +50,29 @@ export async function apiFetch<T>(path: string, opciones: Opciones = {}): Promis
   }
   return data as T;
 }
+
+// Variante para subir archivos (multipart/form-data), p. ej. imágenes del
+// portafolio. No se usa apiFetch porque esa siempre envía JSON.
+export async function apiFetchForm<T>(
+  path: string,
+  formData: FormData,
+  opciones: { method?: "POST" | "PUT"; token?: string } = {},
+): Promise<T> {
+  const url = new URL(`/api/v1${path}`, API_BASE_URL);
+  const headers: Record<string, string> = {};
+  if (opciones.token) headers["Authorization"] = `Bearer ${opciones.token}`;
+
+  const response = await fetch(url, {
+    method: opciones.method ?? "POST",
+    headers,
+    body: formData,
+    cache: "no-store",
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detalle = typeof data?.detail === "string" ? data.detail : "Ocurrió un error inesperado.";
+    throw new ApiError(response.status, detalle, data?.issues);
+  }
+  return data as T;
+}
