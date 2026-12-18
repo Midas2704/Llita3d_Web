@@ -1,10 +1,12 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_roles
+from app.core.security import hash_password
 from app.db.base import get_db
-from app.models.rbac import RoleName, User
+from app.models.rbac import Role, RoleName, User, UserRole
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -17,3 +19,42 @@ def list_users(db: Session = Depends(get_db)) -> list[dict]:
         {"id": str(u.id), "email": u.email, "full_name": u.full_name, "roles": u.role_names}
         for u in users
     ]
+
+
+class CrearStaffRequest(BaseModel):
+    email: EmailStr
+    full_name: str = Field(min_length=2, max_length=255)
+    password: str = Field(min_length=8, max_length=255)
+    role: RoleName
+
+
+@router.post(
+    "/users",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_roles(RoleName.SUPERADMIN))],
+)
+def crear_staff(payload: CrearStaffRequest, db: Session = Depends(get_db)) -> dict:
+    """Solo SUPERADMIN. Reemplaza las cuentas de staff hardcodeadas: crea una
+    cuenta real de staff con un único rol de los 9 de RBAC."""
+    if db.scalar(select(User).where(User.email == payload.email)) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ya existe un usuario con ese correo.")
+
+    role = db.scalar(select(Role).where(Role.name == payload.role))
+    if role is None:
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Rol no sembrado en la base de datos.")
+
+    user = User(
+        email=payload.email,
+        full_name=payload.full_name,
+        hashed_password=hash_password(payload.password),
+    )
+    db.add(user)
+    db.flush()
+    db.add(UserRole(user_id=user.id, role_id=role.id))
+    db.commit()
+    return {
+        "id": str(user.id),
+        "email": user.email,
+        "full_name": user.full_name,
+        "roles": [payload.role.value],
+    }

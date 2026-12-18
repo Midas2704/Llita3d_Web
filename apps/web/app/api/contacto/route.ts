@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { contactoSchema } from "@/lib/validation";
-import { generarReferencia, guardarEnvio } from "@/lib/submissions";
+import { crearMensajeContacto } from "@/lib/submissions";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -16,12 +16,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const referencia = generarReferencia("CTC");
-
-  await guardarEnvio("mensajes-contacto.json", {
-    referencia,
-    ...resultado.data,
-  });
+  const referencia = await crearMensajeContacto(resultado.data);
 
   return NextResponse.json({ referencia });
 }

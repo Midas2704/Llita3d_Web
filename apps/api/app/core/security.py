@@ -20,9 +20,16 @@ def verify_password(raw_password: str, hashed_password: str) -> bool:
         return False
 
 
-def create_access_token(subject: str, roles: list[str]) -> str:
+def create_access_token(
+    subject: str,
+    roles: list[str] | None = None,
+    token_type: str = "staff",
+    extra_claims: dict | None = None,
+) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=settings.jwt_expire_minutes)
-    payload = {"sub": subject, "roles": roles, "exp": expire}
+    payload = {"sub": subject, "roles": roles or [], "type": token_type, "exp": expire}
+    if extra_claims:
+        payload.update(extra_claims)
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 

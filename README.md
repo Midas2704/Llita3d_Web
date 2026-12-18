@@ -26,7 +26,14 @@ Entrega **E01 — Fundamentos técnicos**: repo, Docker, CI básico, base de dat
 
    Si el negocio define roles distintos, se ajustan en `apps/api/app/models/rbac.py` y la migración.
 
-2. **Autenticación**: JWT (access token) + hash de contraseña con Argon2id, sin registro público (los usuarios internos los crea un SUPERADMIN). El checkout/cliente público (E05) usará otro flujo, no cubierto aquí.
+2. **Autenticación**: JWT (access token) + hash de contraseña con Argon2id. Los
+   usuarios internos (staff) los crea un `SUPERADMIN` vía
+   `POST /api/v1/admin/users` (no hay registro público de staff). Los clientes
+   del portal (`/mi-cuenta`) se registran ellos mismos vía
+   `POST /api/v1/clientes/registro`; son una entidad separada (`Cliente`, sin
+   roles RBAC) y su JWT lleva `"type": "cliente"` en vez de `"type": "staff"`,
+   para que un token de uno no sirva para endpoints del otro. Ver
+   "Preparación para producción" más abajo.
 3. **Multi-tenant**: no aplica, negocio único.
 4. **No hay decisiones de negocio pendientes resueltas** (pasarela de pago, dominio/hosting, razón social) — fuera del alcance de E01.
 
@@ -64,12 +71,11 @@ Supuestos y pendientes de E02:
   recepción, según la regla de negocio DEP-02 (un admin cotiza después con
   producción/materiales/tiempos). Evita anticiparse a reglas de negocio aún
   no resueltas (método de pesaje, variantes SKU).
-- **Sin backend aún**: los formularios de `/cotizar` y `/contacto`
-  (`apps/web/app/api/*`) guardan las solicitudes en un archivo JSON local
-  (`apps/web/.data/`, ignorado por git) solo como placeholder de desarrollo.
-  Debe reemplazarse por la integración real con `apps/api` (creación de
-  solicitud `SOL` en el dominio CRM) antes de producción; en un despliegue
-  serverless ese archivo es efímero.
+- **Backend real (desde "Preparación para producción")**: los formularios de
+  `/cotizar` y `/contacto` guardan la solicitud en Postgres vía
+  `apps/api` (`POST /api/v1/submissions/cotizacion` y `/contacto`, tabla
+  `submissions`), no en un archivo JSON. Sigue pendiente la conversión manual
+  de una solicitud `SOL` en un pedido real (ver sección de producción).
 - **Carga de logos/imágenes de referencia (RF-WEB-COT-004) no completa**: el
   campo de archivo existe en la UI pero no persiste el archivo (falta
   definir almacenamiento de archivos).
@@ -102,28 +108,25 @@ dinámica.
 
 **Supuestos / pendientes (a confirmar con el negocio antes de producción):**
 
-- **Sin backend real todavía.** Clientes, pedidos y catálogo editable se
-  guardan en archivos JSON locales (`apps/web/.data/`, ignorado por git),
-  igual que los formularios de `/cotizar` y `/contacto`. Hay que reemplazarlo
-  por `apps/api` (dominios CRM/PRO/INV) antes de producción; en despliegue
-  serverless ese archivo es efímero.
-- **Autenticación de clientes es una demo propia** (sesión firmada con HMAC,
-  contraseñas con `bcryptjs`), separada del JWT+Argon2id de `apps/api`
-  porque ese backend solo define RBAC para roles internos, no para clientes
-  finales. Hay que decidir si el login de clientes vive en `apps/api` o en
-  un servicio aparte.
-- **Usuarios de staff del panel admin son una lista fija en código**
-  (`apps/web/lib/staff.ts`, 1 `SUPERADMIN` + 1 `COMERCIAL`, password demo
-  `Llita123`), no está conectada al RBAC real de `apps/api/app/models/rbac.py`.
-  Pendiente integrar login contra ese backend.
+- **Clientes y pedidos ya viven en Postgres** vía `apps/api` (desde
+  "Preparación para producción"). **El catálogo editable (`/admin/catalogo`)
+  sigue en JSON local** (`apps/web/.data/`), pendiente de migrar igual que
+  CRM/Taller/Inventario/Finanzas/Logística/Marketing (ver esa sección).
+- **Autenticación real unificada**: tanto el staff (`/admin`) como los
+  clientes (`/mi-cuenta`) inician sesión contra `apps/api` (JWT + Argon2id);
+  la cookie de sesión de Next.js guarda ese mismo JWT, no una firma propia.
+  Ya no existe `apps/web/lib/staff.ts` ni la sesión HMAC/bcryptjs anterior.
+- **Usuarios de staff**: ya no hay una lista fija en código. Un `SUPERADMIN`
+  los crea con `POST /api/v1/admin/users` (ver "Preparación para
+  producción" para el ejemplo con `curl`).
 - **Fotos de producto se guardan como `data:` URL embebidas** en el catálogo
   (sin límite de tamaño impuesto). Falta definir almacenamiento real de
   archivos/imágenes (bucket, CDN) antes de producción.
 - **Flujo de estados de pedido es un supuesto razonable**, no una regla de
   negocio aprobada: `SOLICITADO → EN_COTIZACION → COTIZADO → EN_PRODUCCION →
   LISTO → ENTREGADO`, con `CANCELADO` como estado terminal alternativo.
-- Credenciales demo: cliente `camila@example.com` / `Llita123`; admin
-  `admin@llita3d.cl` o `comercial@llita3d.cl` / `Llita123`.
+- No hay credenciales demo en el código. Para datos de prueba en desarrollo
+  local, ver `apps/api/scripts/seed_dev_data.py`.
 
 ## Módulo CRM (`/admin/clientes`, `/admin/oportunidades`) — E03
 
@@ -138,26 +141,25 @@ la especificación), agregado al mismo panel admin de E06.
   (`Nuevo lead → Contactado → Cotizando → Ganada/Perdida`), alta manual de
   oportunidades y detalle con línea de tiempo y formulario para cambiar de
   etapa, agregar nota y valor estimado.
-- Acceso restringido a los roles `SUPERADMIN`, `COMERCIAL` y `CRM` (se agregó
-  este último rol a `apps/web/lib/staff.ts`). Los enlaces de "Catálogo" y
-  "Pedidos" del panel solo se muestran a `SUPERADMIN`/`COMERCIAL`, y los de
-  "Clientes"/"Oportunidades" a los tres roles.
+- Acceso restringido a los roles `SUPERADMIN`, `COMERCIAL` y `CRM`. Los
+  enlaces de "Catálogo" y "Pedidos" del panel solo se muestran a
+  `SUPERADMIN`/`COMERCIAL`, y los de "Clientes"/"Oportunidades" a los tres
+  roles.
 
 **Supuestos / pendientes (a confirmar con el negocio antes de producción):**
 
-- **Sin backend real todavía**, igual que el resto del panel: oportunidades y
-  notas internas se guardan en `apps/web/.data/` (JSON local, ignorado por
-  git e efímero en serverless). Falta reemplazarlo por `apps/api` (dominio
-  CRM) antes de producción.
+- **Clientes ya vive en Postgres** (ver "Preparación para producción").
+  **Oportunidades y notas internas siguen en JSON local**
+  (`apps/web/.data/`, ignorado por git e efímero en serverless), pendiente
+  de migrar a `apps/api` (dominio CRM) igual que
+  Taller/Inventario/Finanzas/Logística/Marketing.
 - **No existe integración automática** entre los formularios públicos
-  (`/cotizar`, `/contacto`, que hoy solo guardan en `apps/web/lib/submissions.ts`)
-  y la creación de oportunidades: la semilla de datos de ejemplo solo ilustra
-  cómo se vería ese flujo. Pendiente decidir si esa integración se hace en
-  `apps/web` o en `apps/api`.
+  (`/cotizar`, `/contacto`, ya en Postgres vía `apps/api`) y la creación de
+  oportunidades/pedidos: sigue siendo una conversión manual del equipo
+  COMERCIAL. Pendiente decidir si se automatiza.
 - **Etapas del pipeline son un supuesto razonable**, no una regla de negocio
   aprobada: `NUEVO → CONTACTADO → COTIZANDO → GANADA/PERDIDA` (estas dos
   últimas, terminales).
-- Credenciales demo adicionales: CRM `crm@llita3d.cl` / `Llita123`.
 
 ## Checkout y pago (`/mi-cuenta/pedidos/[id]/pago`, `/admin/pedidos/[id]`) — E05
 
@@ -191,13 +193,17 @@ pasar el pedido a producción.
 
 **Supuestos / pendientes (a confirmar con el negocio antes de producción):**
 
-- **Datos bancarios de ejemplo** en `apps/web/lib/pagos.ts` (banco, cuenta,
-  titular) — reemplazar por los reales cuando exista razón social/RUT.
+- **Datos bancarios de ejemplo** en `apps/api/app/api/v1/pedidos.py` (banco,
+  cuenta, titular) — reemplazar por los reales cuando exista razón
+  social/RUT.
 - **Sin pasarela de pago real ni webhook**: la confirmación de pago es
   manual y confía en que el equipo revise el comprobante antes de confirmar.
-- No existe un rol `FINANZAS` propio en este panel todavía (ver
-  `apps/web/lib/staff.ts`); la confirmación de pago usa los mismos roles que
-  el resto de `/admin/pedidos` (`SUPERADMIN`, `COMERCIAL`).
+  Webpay/Mercado Pago siguen deshabilitados tanto en la UI ("Próximamente")
+  como en el backend (`METODOS_PAGO_HABILITADOS`, devuelve 422 si se
+  intenta usarlos).
+- Este panel (`/admin/pedidos`) solo expone la confirmación de pago a
+  `SUPERADMIN`/`COMERCIAL`; el backend ya acepta también `ATENCION_CLIENTE`
+  y `FINANZAS` si se decide exponerlo más adelante.
 
 ## Finanzas y logística (`/admin/finanzas`, `/admin/logistica`) — E07
 
@@ -216,21 +222,177 @@ gastos y gestión de envíos, agregadas al mismo panel admin.
   (`PREPARANDO → EN_CAMINO → ENTREGADO`, con `DEVUELTO` como estado
   alternativo). El estado y los datos de envío se reflejan en
   `/mi-cuenta/pedidos/[id]` para que el cliente los vea.
-- Acceso restringido a los roles nuevos `FINANZAS` y `LOGISTICA` (agregados a
-  `apps/web/lib/staff.ts`), además de `SUPERADMIN`/`COMERCIAL` que ya tenían
-  acceso al resto del panel de pedidos.
+- Acceso restringido a los roles nuevos `FINANZAS` y `LOGISTICA`, además de
+  `SUPERADMIN`/`COMERCIAL` que ya tenían acceso al resto del panel de
+  pedidos. Se crean con `POST /api/v1/admin/users` (ver "Preparación para
+  producción").
 
 **Supuestos / pendientes (a confirmar con el negocio antes de producción):**
 
-- **Sin backend real todavía**: gastos y envíos se guardan en
-  `apps/web/.data/` (JSON local, ignorado por git y efímero en serverless),
-  igual que el resto de los módulos del panel. Falta reemplazarlo por
-  `apps/api` (dominios FIN/LOG) antes de producción.
+- **Gastos y envíos siguen en JSON local** (`apps/web/.data/`, ignorado por
+  git y efímero en serverless). Pedidos (de donde Finanzas calcula los
+  ingresos) ya vive en Postgres; falta migrar Finanzas/Logística igual que
+  Taller/Inventario/Marketing (ver "Preparación para producción").
 - **El envío se crea la primera vez que Logística carga datos para un
   pedido**, no automáticamente al pasar a `LISTO`, porque no todos los
   pedidos requieren despacho (algunos son retiro en taller). A confirmar si
   debería ser automático.
 - **Los ingresos se calculan solo a partir de pagos confirmados en Pedidos**,
   no de una contabilidad real (sin conciliación bancaria, sin boletas/DTE).
-- Credenciales demo adicionales: Finanzas `finanzas@llita3d.cl` / `Llita123`,
-  Logística `logistica@llita3d.cl` / `Llita123`.
+
+## Preparación para producción
+
+Trabajo de este PR: integración real del checkout (clientes, pedidos,
+cotizaciones/contacto) con Postgres vía `apps/api`, autenticación unificada,
+limpieza de credenciales de ejemplo, Docker de producción y evaluación de
+hosting. **No es la migración completa de los 9 dominios** — ver qué quedó
+en JSON más abajo.
+
+### Qué se integró a Postgres (`apps/api`)
+
+- **Clientes** (`Cliente`, dominio CLI): registro/login/perfil reales con
+  Argon2id, endpoints `POST/GET /api/v1/clientes/*`.
+- **Pedidos y pagos** (`Pedido`, `EventoHistorialPedido`, `PagoPedido`,
+  dominio COM/FIN): todo el ciclo de vida (crear, listar, cambiar estado,
+  iniciar pago, confirmar pago) vive en `/api/v1/pedidos/*`. El backend
+  vuelve a validar que solo `TRANSFERENCIA` esté habilitada (no basta con
+  ocultarlo en la UI).
+- **Solicitudes de cotización y contacto** (`Submission`, dominio COM/CRM):
+  `/cotizar` y `/contacto` ahora crean un registro en Postgres
+  (`/api/v1/submissions/*`) en vez de un archivo JSON.
+- **Cuentas de staff reales**: `POST /api/v1/admin/users` (solo
+  `SUPERADMIN`) reemplaza la lista fija de 8 cuentas demo. Ejemplo:
+
+  ```bash
+  curl -X POST https://api.llita3d.cl/api/v1/admin/users \
+    -H "Authorization: Bearer $TOKEN_SUPERADMIN" \
+    -H "Content-Type: application/json" \
+    -d '{"email":"comercial@llita3d.cl","full_name":"Equipo Comercial","password":"una-clave-larga-y-unica","role":"COMERCIAL"}'
+  ```
+
+  Verificado con una prueba de extremo a extremo (`apps/api/tests/test_clientes_pedidos.py`):
+  registro/login de cliente, creación de pedido por staff, cotización, pago
+  por transferencia, rechazo de Webpay/Mercado Pago, confirmación de pago, y
+  creación de un `COMERCIAL` real. Se corrió además manualmente todo el
+  flujo a través de las rutas reales de `apps/web` (login admin, registro y
+  login de cliente, checkout) contra un Postgres real, sin Docker (ver nota
+  de Docker más abajo).
+
+### Qué sigue en JSON local (`apps/web/.data/`) — pendiente
+
+No se migró en este PR, para no arriesgar la calidad de un cambio tan
+grande de una sola vez: **catálogo editable, oportunidades/notas internas
+(CRM), taller, inventario, finanzas (gastos), logística y marketing**. Todo
+sigue funcionando igual que antes (JSON local), con la misma limitación ya
+documentada: en un despliegue serverless ese archivo es efímero: en los
+Dockerfiles de este repo no lo es (es un volumen/capa del contenedor), pero
+tampoco es resiliente a redeploys sin volumen persistente. Migrarlos sigue
+el mismo patrón ya usado para Clientes/Pedidos: modelo SQLAlchemy +
+migración Alembic + router FastAPI + reemplazar el cuerpo de las funciones
+de `apps/web/lib/*.ts` por llamadas a `apiFetch` (manteniendo la misma
+firma exportada, como se hizo en `lib/clientes.ts` y `lib/pedidos.ts`, para
+no tener que tocar las páginas que ya las consumen).
+
+### Autenticación unificada
+
+- `apps/web/lib/session.ts` guarda el JWT real de `apps/api` en una cookie
+  `httpOnly` (una para staff, otra para cliente) y lo valida con `jose`
+  usando el mismo `JWT_SECRET` que el backend — ya no hay una firma HMAC
+  propia ni `bcryptjs` en el frontend.
+- Los tokens llevan `"type": "staff"` o `"type": "cliente"`: un token de
+  cliente no puede usarse contra endpoints de staff ni viceversa (cubierto
+  por `test_cliente_token_no_accede_a_endpoints_de_staff`).
+- Todas las páginas/rutas de `/admin` y `/mi-cuenta` siguen funcionando
+  igual (no se tocó ninguna página, solo `lib/clientes.ts`, `lib/pedidos.ts`,
+  `lib/submissions.ts`, `lib/session.ts` y las rutas de login/registro).
+
+### Variables de entorno
+
+Ver `.env.example` actualizado. Las nuevas son `CORS_ALLOW_ORIGINS` (backend)
+y `API_INTERNAL_URL` (frontend → backend, URL interna de red). `JWT_SECRET`
+ahora lo comparten `apps/api` y `apps/web`: debe ser el mismo valor en
+ambos servicios.
+
+### Docker de producción
+
+- `apps/api/Dockerfile.prod` y `apps/web/Dockerfile.prod` (build multi-stage,
+  `output: "standalone"` en Next.js, usuario no-root).
+- `docker-compose.prod.yml`: sin puertos de Postgres expuestos, healthchecks,
+  y un servicio `cloudflared` para publicar `web` por Cloudflare Tunnel sin
+  abrir puertos 80/443 en el servidor (ver pasos de despliegue). Si se
+  prefiere terminar TLS en el propio servidor, reemplazar ese servicio por
+  Caddy/nginx + certbot.
+- **Limitación de esta sesión**: el entorno donde se preparó este PR no
+  tiene salida de red hacia `deb.debian.org`/apt dentro de contenedores
+  Docker, así que no se pudo correr `docker compose -f docker-compose.prod.yml up --build`
+  completo aquí. Se validó en cambio: (1) la imagen Python base y Node
+  Alpine se descargan y corren bien, (2) todo el backend y el flujo
+  completo cliente→pedido→pago se probó con Postgres real + `uvicorn` +
+  `next dev` fuera de Docker (incluyendo las migraciones `alembic upgrade
+  head`), y (3) `npm run build`/`npm run lint`/`pytest`/`ruff` pasan todos.
+  Antes de desplegar, conviene correr `docker compose -f docker-compose.prod.yml up --build`
+  una vez en un entorno con acceso normal a internet para confirmar que el
+  build de ambas imágenes también funciona ahí (debería, ya que usan
+  paquetes estándar de `apt`/`npm`, pero no quedó verificado en esta sesión).
+
+### Hosting: opciones evaluadas y recomendación
+
+Para un negocio con tráfico bajo/medio como este, dos opciones razonables:
+
+1. **VPS + Cloudflare Tunnel (recomendado, ~US$6-7/mes)**: por ejemplo un
+   Hetzner Cloud CX22 (2 vCPU, 4 GB RAM, ~€5.49-5.99/mes,
+   [hetzner.com/cloud](https://www.hetzner.com/cloud/)) u otro VPS similar.
+   Se corre `docker-compose.prod.yml` tal cual (ya incluye `cloudflared`),
+   conectando el túnel al dominio `llita3d.cl` ya en Cloudflare. Es la
+   opción más económica y da control total, a cambio de que alguien tenga
+   que mantener el servidor (actualizaciones de SO, backups de Postgres).
+2. **Railway (alternativa con menos mantenimiento, ~US$10-20/mes)**: plan
+   Hobby desde US$5/mes de suscripción + uso (RAM US$10/GB/mes, vCPU
+   US$20/vCPU/mes, ver
+   [docs.railway.com/reference/pricing/plans](https://docs.railway.com/reference/pricing/plans)).
+   Para `api`+`web`+Postgres de bajo tráfico, el costo real ronda
+   US$10-20/mes. No hay que mantener servidor ni TLS, pero requiere separar
+   `docker-compose.prod.yml` en servicios de Railway (no se hizo en este
+   PR). Más cara que un VPS, pero cero administración de sistema operativo.
+
+Se descartaron plataformas serverless puras (Vercel, Netlify, etc.) porque
+el backend necesita un proceso FastAPI persistente y Postgres con
+conexiones largas, no funciones serverless.
+
+### Pasos exactos de despliegue (VPS + Cloudflare, opción recomendada)
+
+1. **Crear el servidor**: un VPS con Docker (p. ej. Hetzner CX22, Ubuntu
+   22.04+, instalar Docker Engine y el plugin `docker compose`).
+2. **Clonar el repo y configurar `.env`**:
+   ```bash
+   git clone https://github.com/Midas2704/Llita3d_Web.git && cd Llita3d_Web
+   cp .env.example .env
+   # Editar .env: POSTGRES_PASSWORD, JWT_SECRET (openssl rand -hex 32),
+   # SEED_ADMIN_PASSWORD, CORS_ALLOW_ORIGINS=https://llita3d.cl,
+   # NEXT_PUBLIC_API_URL=https://api.llita3d.cl
+   ```
+3. **Crear el túnel de Cloudflare** (una sola vez, desde el dashboard):
+   Cloudflare Zero Trust → Networks → Tunnels → "Create a tunnel" → tipo
+   "Docker" → copiar el `TUNNEL_TOKEN` a `.env`. En la configuración del
+   túnel, agregar una ruta pública: hostname `llita3d.cl` (y `api.llita3d.cl`
+   si se quiere exponer la API directamente) → servicio `http://web:3000`
+   (y `http://api:8000` para el subdominio de la API).
+4. **Levantar el stack**:
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d --build
+   ```
+   Las migraciones corren solas al iniciar `api`
+   (`alembic upgrade head`, ver `apps/api/Dockerfile.prod`).
+5. **Primer login y cuentas de staff reales**: entrar a `https://llita3d.cl/admin/login`
+   con `admin@llita3d.cl` / el `SEED_ADMIN_PASSWORD` elegido, y crear ahí
+   mismo (por API, ver ejemplo de `curl` más arriba) una cuenta por cada rol
+   que el equipo necesite (`COMERCIAL`, `CRM`, `PRODUCCION`, etc.) con
+   contraseñas propias — no quedan credenciales de ejemplo en el código.
+6. **DNS**: con Cloudflare Tunnel no hace falta crear registros A/AAAA
+   manualmente — el túnel los gestiona al agregar la ruta pública (paso 3).
+   Si se prefiere no usar Tunnel, apuntar `llita3d.cl` (registro A/AAAA, o
+   CNAME si el proveedor lo soporta) a la IP del VPS con proxy de Cloudflare
+   activado, y usar Caddy/nginx + certbot en vez del servicio `cloudflared`.
+7. **Backups**: el volumen `postgres_data` no se respalda solo. Como mínimo,
+   programar un `pg_dump` diario (cron) a un bucket externo antes de recibir
+   pedidos/pagos reales.

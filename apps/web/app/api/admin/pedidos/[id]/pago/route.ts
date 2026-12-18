@@ -4,8 +4,9 @@ import { confirmarPago } from "@/lib/pedidos";
 import { obtenerSesionStaff } from "@/lib/session";
 
 // Confirmación manual de pago recibido (E05). Rol permitido: SUPERADMIN y
-// COMERCIAL, igual que el resto de /admin/pedidos (no existe un rol FINANZAS
-// propio en este panel todavía, ver lib/staff.ts).
+// COMERCIAL, igual que el resto de /admin/pedidos (el backend también
+// permite ATENCION_CLIENTE/FINANZAS, ver apps/api/app/api/v1/pedidos.py,
+// pero este panel no expone todavía esa pantalla a esos roles).
 const ROLES_PERMITIDOS = ["SUPERADMIN", "COMERCIAL"];
 
 type Params = { params: { id: string } };
