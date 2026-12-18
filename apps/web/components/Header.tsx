@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X } from "lucide-react";
@@ -12,27 +13,6 @@ const links = [
   { href: "/contacto", label: "Contacto" },
   { href: "/mi-cuenta", label: "Mi cuenta" },
 ];
-
-function Isotipo() {
-  return (
-    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden className="shrink-0">
-      <rect x="2" y="2" width="28" height="28" rx="8" fill="hsl(var(--primary))" />
-      <path
-        d="M16 7 L24 11.5 V20.5 L16 25 L8 20.5 V11.5 Z"
-        fill="none"
-        stroke="white"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M16 7 V16 M16 16 L24 11.5 M16 16 L8 11.5 M16 16 V25"
-        stroke="white"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 export default function Header() {
   const [conScroll, setConScroll] = useState(false);
@@ -60,7 +40,14 @@ export default function Header() {
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
-          <Isotipo />
+          <Image
+            src="/logo-icon.jpg"
+            alt="Llita.3D"
+            width={36}
+            height={36}
+            className="h-9 w-9 shrink-0 rounded-lg object-cover"
+            priority
+          />
           Llita<span className="text-primary">.3D</span>
         </Link>
 

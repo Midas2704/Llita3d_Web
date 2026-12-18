@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { AtSign, MessageCircle, Mail } from "lucide-react";
 
 export default function Footer() {
@@ -8,16 +9,13 @@ export default function Footer() {
         <div className="grid gap-8 sm:grid-cols-3">
           <div>
             <p className="flex items-center gap-2 text-base font-bold text-foreground">
-              <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden className="shrink-0">
-                <rect x="2" y="2" width="28" height="28" rx="8" fill="hsl(var(--primary))" />
-                <path
-                  d="M16 7 L24 11.5 V20.5 L16 25 L8 20.5 V11.5 Z"
-                  fill="none"
-                  stroke="white"
-                  strokeWidth="1.6"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <Image
+                src="/logo-icon.jpg"
+                alt="Llita.3D"
+                width={28}
+                height={28}
+                className="h-7 w-7 shrink-0 rounded-md object-cover"
+              />
               Llita.3D
             </p>
             <p className="mt-2">Impresión 3D personalizada: medallas, trofeos, llaveros y más.</p>
