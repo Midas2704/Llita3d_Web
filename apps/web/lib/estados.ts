@@ -39,12 +39,13 @@ export type EventoHistorial = {
   nota?: string;
 };
 
-// Métodos de pago. Por ahora solo TRANSFERENCIA está habilitada: no hay RUT,
-// razón social ni credenciales para contratar una pasarela real todavía.
-// WEBPAY y MERCADOPAGO quedan declarados para que el checkout ya muestre la
-// opción (deshabilitada, "Próximamente") y no haya que rediseñar la UI cuando
-// se contraten. Ver lib/pagos.ts: procesarPago().
-export const METODOS_PAGO = ["TRANSFERENCIA", "WEBPAY", "MERCADOPAGO"] as const;
+// Métodos de pago. TRANSFERENCIA siempre está habilitada. MERCADOPAGO y FLOW
+// dependen de credenciales configuradas en apps/api (MP_ACCESS_TOKEN,
+// FLOW_API_KEY): si faltan, el checkout (CheckoutForm) las muestra como
+// "Próximamente" según lo que devuelva GET /pedidos/{id}/pago/opciones.
+// WEBPAY queda declarado por compatibilidad con pedidos antiguos (enum de
+// Postgres), pero ya no se ofrece como opción nueva en el checkout.
+export const METODOS_PAGO = ["TRANSFERENCIA", "WEBPAY", "MERCADOPAGO", "FLOW"] as const;
 export type MetodoPago = (typeof METODOS_PAGO)[number];
 export const METODOS_PAGO_HABILITADOS: MetodoPago[] = ["TRANSFERENCIA"];
 
@@ -52,6 +53,27 @@ export const ETIQUETAS_METODO_PAGO: Record<MetodoPago, string> = {
   TRANSFERENCIA: "Transferencia bancaria",
   WEBPAY: "Webpay Plus (Transbank)",
   MERCADOPAGO: "Mercado Pago",
+  FLOW: "Flow",
+};
+
+// Medios que CheckoutForm ofrece como cards, en el orden pedido por Jefa.
+// WEBPAY no se incluye: no se seguirá contratando, solo queda en el enum por
+// pedidos antiguos que ya lo usaron.
+export const METODOS_PAGO_CHECKOUT = ["MERCADOPAGO", "FLOW", "TRANSFERENCIA"] as const satisfies readonly MetodoPago[];
+
+// Precio final por cada medio de pago para un pedido, calculado en el
+// backend (ver GET /pedidos/{id}/pago/opciones): transferencia tiene
+// descuento porque evita la comisión de pasarela.
+export type OpcionPago = {
+  metodo: MetodoPago;
+  habilitado: boolean;
+  monto: number;
+};
+
+export type OpcionesPago = {
+  totalBase: number;
+  descuentoTransferenciaPct: number;
+  opciones: OpcionPago[];
 };
 
 export type Pago = {

@@ -8,9 +8,15 @@ import CheckoutForm from "@/components/mi-cuenta/CheckoutForm";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pagar pedido — Llita.3D" };
 
-type Params = { params: { id: string } };
+type Params = { params: { id: string }; searchParams?: { mp_estado?: string } };
 
-export default async function PagoPedidoPage({ params }: Params) {
+const MENSAJE_MP_ESTADO: Record<string, string> = {
+  exito: "Mercado Pago confirmó tu pago. Puede tardar unos segundos en reflejarse aquí.",
+  pendiente: "Tu pago en Mercado Pago está pendiente de aprobación.",
+  error: "Mercado Pago no pudo procesar tu pago. Puedes intentar con otro método.",
+};
+
+export default async function PagoPedidoPage({ params, searchParams }: Params) {
   const sesion = await obtenerSesionCliente();
   const pedido = await obtenerPedido(params.id);
 
@@ -34,6 +40,12 @@ export default async function PagoPedidoPage({ params }: Params) {
 
       <h1 className="mt-4 text-2xl font-bold">Pagar pedido</h1>
       <p className="mt-1 text-sm text-muted-foreground">{pedido.referencia}</p>
+
+      {searchParams?.mp_estado && MENSAJE_MP_ESTADO[searchParams.mp_estado] && (
+        <p className="mt-4 rounded-lg bg-surface-elevated p-3 text-sm">
+          {MENSAJE_MP_ESTADO[searchParams.mp_estado]}
+        </p>
+      )}
 
       <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-border p-4 text-sm sm:grid-cols-3">
         <div>

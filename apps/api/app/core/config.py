@@ -12,9 +12,29 @@ class Settings(BaseSettings):
     cors_allow_origins: str = "http://localhost:3000"
     upload_dir: str = "uploads"
 
+    # --- Pasarelas de pago (E05 ampliado) ---
+    # Vacío = la opción no aparece habilitada en el checkout ("Próximamente").
+    mp_access_token: str = ""
+    mp_webhook_secret: str = ""
+    flow_api_key: str = ""
+    # URL pública del frontend, usada para construir las URLs de retorno
+    # (éxito/error/pendiente) que Mercado Pago muestra tras el pago.
+    public_web_url: str = "http://localhost:3000"
+    # URL pública de esta API, usada como notification_url del webhook de
+    # Mercado Pago (debe ser alcanzable desde internet, no una IP interna).
+    api_public_url: str = ""
+
     @property
     def cors_allow_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_allow_origins.split(",") if origin.strip()]
+
+    @property
+    def mercadopago_habilitado(self) -> bool:
+        return bool(self.mp_access_token)
+
+    @property
+    def flow_habilitado(self) -> bool:
+        return bool(self.flow_api_key)
 
 
 settings = Settings()
