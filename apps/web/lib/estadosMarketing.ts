@@ -23,6 +23,16 @@ export const ETIQUETAS_ESTADO_CAMPANA: Record<EstadoCampana, string> = {
   FINALIZADA: "Finalizada",
 };
 
+export type MensajeBanner = {
+  id: string;
+  texto: string;
+  icono: string;
+  activo: boolean;
+  orden: number;
+  creadoEn: string;
+  actualizadoEn: string;
+};
+
 export type Campana = {
   id: string;
   nombre: string;

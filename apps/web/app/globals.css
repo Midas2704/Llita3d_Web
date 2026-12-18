@@ -71,4 +71,25 @@
       radial-gradient(900px circle at 50% 115%, hsl(var(--primary) / 0.12), transparent 60%);
     background-attachment: fixed, fixed, fixed;
   }
+
+  /* Cinta animada del banner promocional (/admin/banner): la lista de
+     mensajes se duplica en el componente para que el bucle sea continuo. */
+  .animate-banner-scroll {
+    animation: banner-scroll 28s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-banner-scroll {
+      animation: none;
+    }
+  }
+}
+
+@keyframes banner-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }

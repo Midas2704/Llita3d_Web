@@ -34,6 +34,24 @@ class TrabajoPortafolio(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
+class MensajeBanner(Base):
+    """Mensaje del banner promocional (cinta animada) que se muestra en todo
+    el sitio público. Jefa los crea/edita desde /admin/banner sin tocar
+    código: cada mensaje queda guardado y se activa/desactiva cuando quiera
+    (p. ej. dejar listo un mensaje de Navidad y activarlo solo esos días).
+    Dominio MKT."""
+
+    __tablename__ = "mensajes_banner"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    texto: Mapped[str] = mapped_column(String(200), nullable=False)
+    icono: Mapped[str] = mapped_column(String(10), nullable=False, default="")
+    activo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    orden: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
 class Campana(Base):
     """Campaña de marketing (E08): sin integración real con plataformas de
     anuncios, las métricas se registran a mano. Dominio MKT."""
