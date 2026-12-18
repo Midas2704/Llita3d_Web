@@ -5,8 +5,8 @@ llaveros, pins, posavasos, escritorio, packs, proyectos). Sin fotos por ahora
 (usan el placeholder, igual que antes); precio_desde queda en 0 hasta que
 Jefa defina los precios.
 
-Revision ID: 0018
-Revises: 0017
+Revision ID: 0019
+Revises: 0018
 Create Date: 2026-12-18
 
 """
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0018"
-down_revision: Union[str, None] = "0017"
+revision: str = "0019"
+down_revision: Union[str, None] = "0018"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
