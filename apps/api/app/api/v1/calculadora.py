@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_roles
@@ -36,20 +37,25 @@ PARAMETROS_POR_DEFECTO = {
 
 def _asegurar_configuracion(db: Session) -> tuple[list[ConfiguracionPrecioMaterial], ParametrosCalculadora]:
     existentes = {m.material: m for m in db.scalars(select(ConfiguracionPrecioMaterial)).all()}
-    for material, precio in PRECIOS_GRAMO_POR_DEFECTO.items():
-        if material not in existentes:
-            fila = ConfiguracionPrecioMaterial(material=material, precio_gramo_clp=precio)
-            db.add(fila)
-            existentes[material] = fila
+    faltan_materiales = [m for m in PRECIOS_GRAMO_POR_DEFECTO if m not in existentes]
+    falta_parametros = db.get(ParametrosCalculadora, "global") is None
 
+    if faltan_materiales or falta_parametros:
+        for material in faltan_materiales:
+            precio = PRECIOS_GRAMO_POR_DEFECTO[material]
+            db.add(ConfiguracionPrecioMaterial(material=material, precio_gramo_clp=precio))
+        if falta_parametros:
+            db.add(ParametrosCalculadora(id="global", **PARAMETROS_POR_DEFECTO))
+        try:
+            db.commit()
+        except IntegrityError:
+            # Otra solicitud concurrente sembró la misma fila primero (p. ej.
+            # dos requests simultáneas contra una base recién creada): no es
+            # un error real, solo se vuelve a leer lo que quedó guardado.
+            db.rollback()
+
+    materiales = list(db.scalars(select(ConfiguracionPrecioMaterial)).all())
     parametros = db.get(ParametrosCalculadora, "global")
-    if parametros is None:
-        parametros = ParametrosCalculadora(id="global", **PARAMETROS_POR_DEFECTO)
-        db.add(parametros)
-
-    db.commit()
-    materiales = list(existentes.values())
-    db.refresh(parametros)
     return materiales, parametros
 
 
