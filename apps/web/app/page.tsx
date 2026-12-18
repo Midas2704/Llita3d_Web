@@ -43,30 +43,34 @@ export default async function Home() {
 
       {/* RF-WEB-INI-003: acceso rápido a cotizaciones */}
       <section className="mx-auto max-w-6xl px-4 py-16">
-        <div className="bg-glow-pattern relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-accent px-6 py-14 text-center shadow-xl shadow-primary/20 sm:px-12">
+        <div className="relative overflow-hidden rounded-3xl border border-primary/25 bg-surface/40 px-6 py-14 text-center shadow-xl shadow-primary/10 backdrop-blur-xl sm:px-12">
           <div
             aria-hidden
-            className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-3xl"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/25 via-transparent to-accent/20"
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-background/20 blur-3xl"
+            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-primary/30 blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-accent/20 blur-3xl"
           />
 
           <div className="relative">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
               <Sparkles size={14} aria-hidden />
               Cotización sin costo
             </span>
-            <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
               ¿Tienes un proyecto en mente?
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-primary-foreground/85">
+            <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
               Cuéntanos qué necesitas y te enviamos una cotización personalizada, sin costo.
             </p>
             <Link
               href="/cotizar"
-              className="group mt-8 inline-flex items-center gap-2 rounded-full bg-surface px-6 py-3 text-sm font-semibold text-primary shadow-lg transition-transform hover:scale-105 hover:bg-background"
+              className="group mt-8 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-105 hover:bg-primary-hover"
             >
               Cotizar ahora
               <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden />

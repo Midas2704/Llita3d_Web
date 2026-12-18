@@ -71,9 +71,4 @@
       radial-gradient(900px circle at 50% 115%, hsl(var(--primary) / 0.12), transparent 60%);
     background-attachment: fixed, fixed, fixed;
   }
-
-  /* Soft radial glow overlay for decorative panels (CTA cards, etc). */
-  .bg-glow-pattern {
-    background-image: radial-gradient(circle at 30% 20%, hsl(0 0% 100% / 0.16), transparent 55%);
-  }
 }
