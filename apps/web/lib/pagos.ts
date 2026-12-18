@@ -1,16 +1,13 @@
 import type { MetodoPago, Pedido } from "./estados";
 import { METODOS_PAGO_HABILITADOS } from "./estados";
 
-// Datos bancarios de ejemplo. SUPUESTO: reemplazar por los datos reales de
-// Llita.3D (RUT/razón social aún no definidos, ver memoria del proyecto) antes
-// de publicar en producción.
 const DATOS_TRANSFERENCIA = {
-  banco: "Banco Estado",
-  tipoCuenta: "Cuenta RUT",
-  numeroCuenta: "00000000000",
-  titular: "Por definir (RUT/razón social pendiente)",
-  rut: "Por definir",
-  email: "pagos@llita3d.cl",
+  banco: "Mercado Pago",
+  tipoCuenta: "Cuenta Vista",
+  numeroCuenta: "1071827240",
+  titular: "Angella Javiera Sánchez López",
+  rut: "20.776.101-K",
+  email: "angellasanchez220@gmail.com",
 };
 
 export type ResultadoPago = {

@@ -2,8 +2,7 @@
 
 import { MessageCircle } from "lucide-react";
 
-// Datos de ejemplo — mismo número placeholder usado en Footer/Contacto, pendiente de confirmar.
-const WHATSAPP_NUMERO = "56900000000";
+const WHATSAPP_NUMERO = "56948752240";
 const WHATSAPP_MENSAJE = "Hola, quiero cotizar un proyecto de impresión 3D.";
 
 export default function WhatsAppButton() {
