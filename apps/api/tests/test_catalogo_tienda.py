@@ -97,3 +97,61 @@ def test_tienda_flujo_completo_con_descuento_de_stock() -> None:
         headers={"Authorization": f"Bearer {cliente_token}"},
     )
     assert sin_stock.status_code == 409
+
+
+def test_descuento_por_producto_en_catalogo() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+
+    creado = client.post(
+        "/api/v1/catalogo",
+        headers=headers,
+        json={
+            "nombre": "Producto con descuento",
+            "categoriaSlug": "pruebas",
+            "precioDesde": 10000,
+            "precioOriginal": 10000,
+            "descuentoPct": 20,
+        },
+    )
+    assert creado.status_code == 201, creado.text
+    slug = creado.json()["slug"]
+    assert creado.json()["precioDesde"] == 8000
+    assert creado.json()["precioOriginal"] == 10000
+    assert creado.json()["descuentoPct"] == 20
+
+    publico = next(p for p in client.get("/api/v1/catalogo").json() if p["slug"] == slug)
+    assert publico["precioDesde"] == 8000
+
+    sin_descuento = client.patch(
+        f"/api/v1/catalogo/{slug}", headers=headers, json={"descuentoPct": 0}
+    )
+    assert sin_descuento.status_code == 200
+    assert sin_descuento.json()["precioDesde"] == 10000
+
+    client.delete(f"/api/v1/catalogo/{slug}", headers=headers)
+
+
+def test_descuento_por_producto_en_tienda() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+
+    creado = client.post(
+        "/api/v1/tienda",
+        headers=headers,
+        json={
+            "nombre": "Llavero con descuento",
+            "categoriaSlug": "llaveros",
+            "precio": 2000,
+            "precioOriginal": 2000,
+            "descuentoPct": 25,
+            "stock": 10,
+        },
+    )
+    assert creado.status_code == 201, creado.text
+    assert creado.json()["precio"] == 1500
+    producto_id = creado.json()["id"]
+
+    actualizado = client.patch(
+        f"/api/v1/tienda/{producto_id}", headers=headers, json={"descuentoPct": 50}
+    )
+    assert actualizado.status_code == 200, actualizado.text
+    assert actualizado.json()["precio"] == 1000

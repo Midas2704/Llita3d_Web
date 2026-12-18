@@ -7,12 +7,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import Principal, get_current_cliente, get_current_principal, require_roles
+from app.api.v1.configuracion import obtener_configuracion_pagos
 from app.core.audit import registrar_auditoria
 from app.core.config import settings
 from app.core.rate_limit import client_ip
 from app.db.base import get_db
 from app.models.comercial import (
-    DESCUENTO_TRANSFERENCIA,
     METODOS_PAGO_HABILITADOS,
     CalificacionPedido,
     Cliente,
@@ -22,8 +22,10 @@ from app.models.comercial import (
     PagoPedido,
     Pedido,
 )
+from app.models.logistica import TarifaEnvio
 from app.models.rbac import RoleName, User
 from app.schemas.comercial import (
+    ActualizarEnvioPedidoRequest,
     ActualizarEstadoPedidoRequest,
     CalificarPedidoRequest,
     CompraDirectaRequest,
@@ -208,6 +210,46 @@ def actualizar_estado(
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 
+def _total_con_envio(pedido: Pedido) -> float:
+    return float(pedido.total) + float(pedido.costo_envio or 0)
+
+
+@router.patch("/{pedido_id}/envio", response_model=PedidoResponse)
+def actualizar_envio(
+    pedido_id: str,
+    payload: ActualizarEnvioPedidoRequest,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> PedidoResponse:
+    """Cliente elige región de envío (o retiro en taller, costo 0) antes de
+    pagar. Solo se puede cambiar mientras no haya un pago en curso."""
+    pedido = _obtener_o_404(db, pedido_id)
+    if pedido.cliente_id != cliente.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+    if pedido.estado != EstadoPedido.COTIZADO:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Este pedido no tiene una cotización aprobada lista para pago."
+        )
+
+    if not payload.regionEnvio:
+        pedido.region_envio = None
+        pedido.costo_envio = 0
+    else:
+        tarifa = db.scalar(
+            select(TarifaEnvio).where(TarifaEnvio.region == payload.regionEnvio, TarifaEnvio.activa.is_(True))
+        )
+        if tarifa is None:
+            raise HTTPException(
+                status.HTTP_404_NOT_FOUND, "No hay una tarifa de envío activa para esa región."
+            )
+        pedido.region_envio = tarifa.region
+        pedido.costo_envio = tarifa.precio
+
+    db.add(pedido)
+    db.commit()
+    return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
+
+
 def _habilitado(metodo: MetodoPago) -> bool:
     if metodo == MetodoPago.MERCADOPAGO:
         return settings.mercadopago_habilitado
@@ -230,11 +272,12 @@ def opciones_pago(
     if pedido.total is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "El pedido no tiene un total definido.")
 
-    total = float(pedido.total)
-    monto_transferencia = round(total * (1 - DESCUENTO_TRANSFERENCIA), 2)
+    total = _total_con_envio(pedido)
+    descuento_transferencia = float(obtener_configuracion_pagos(db).descuento_transferencia_pct)
+    monto_transferencia = round(total * (1 - descuento_transferencia), 2)
     return OpcionesPagoResponse(
         totalBase=total,
-        descuentoTransferenciaPct=DESCUENTO_TRANSFERENCIA,
+        descuentoTransferenciaPct=descuento_transferencia,
         opciones=[
             OpcionPagoResponse(
                 metodo=MetodoPago.TRANSFERENCIA, habilitado=True, monto=monto_transferencia
@@ -277,7 +320,8 @@ def iniciar_pago(
         )
 
     referencia = f"PAG-{pedido.referencia}"
-    monto = round(float(pedido.total) * (1 - DESCUENTO_TRANSFERENCIA), 2)
+    descuento_transferencia = float(obtener_configuracion_pagos(db).descuento_transferencia_pct)
+    monto = round(_total_con_envio(pedido) * (1 - descuento_transferencia), 2)
     instrucciones = _instrucciones_transferencia(monto, referencia)
 
     pago = PagoPedido(
@@ -313,7 +357,7 @@ def iniciar_pago_mercadopago(
     pedido = _validar_pedido_para_pago(db, pedido_id, cliente)
 
     referencia = f"PAG-{pedido.referencia}"
-    monto = float(pedido.total)
+    monto = _total_con_envio(pedido)
     base_web = settings.public_web_url.rstrip("/")
     volver = f"{base_web}/mi-cuenta/pedidos/{pedido.id}/pago"
     try:

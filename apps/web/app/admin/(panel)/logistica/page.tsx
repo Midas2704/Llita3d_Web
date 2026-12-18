@@ -18,10 +18,20 @@ export default async function LogisticaAdminPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold">Logística y envíos</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Pedidos listos para despacho o ya despachados. {relevantes.length} pedido(s).
-      </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Logística y envíos</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Pedidos listos para despacho o ya despachados. {relevantes.length} pedido(s).
+          </p>
+        </div>
+        <Link
+          href="/admin/logistica/tarifas"
+          className="shrink-0 rounded-full border border-border px-4 py-2 text-sm font-semibold transition-colors hover:border-primary hover:text-primary"
+        >
+          Tarifas de envío
+        </Link>
+      </div>
 
       <div className="mt-6 overflow-x-auto rounded-xl border border-border">
         <table className="w-full text-sm">

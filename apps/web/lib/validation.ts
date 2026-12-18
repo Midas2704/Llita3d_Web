@@ -72,6 +72,8 @@ export const productoSchema = z.object({
   personalizacion: z.array(z.string().trim().min(1)).default([]),
   colores: z.array(z.string().trim().min(1)).default([]),
   precioDesde: z.coerce.number({ message: "Ingresa un precio válido." }).min(0),
+  precioOriginal: z.coerce.number().min(0).nullable().optional(),
+  descuentoPct: z.coerce.number().int().min(0).max(100).nullable().optional(),
   descuentoVolumen: z.string().trim().max(300).optional().or(z.literal("")).default(""),
   plazoEstimado: z.string().trim().max(100).optional().or(z.literal("")).default(""),
   imagenes: z.array(z.string()).default([]),
@@ -195,6 +197,12 @@ export const iniciarPagoSchema = z.object({
 });
 export type IniciarPagoInput = z.infer<typeof iniciarPagoSchema>;
 
+// Checkout del cliente: elegir región de envío (o retiro en taller) antes de pagar.
+export const actualizarEnvioPedidoSchema = z.object({
+  regionEnvio: z.string().trim().max(80).nullable().optional(),
+});
+export type ActualizarEnvioPedidoInput = z.infer<typeof actualizarEnvioPedidoSchema>;
+
 // Confirmación de pago recibido (E05), hecha por el equipo desde /admin.
 export const confirmarPagoSchema = z.object({
   nota: z.string().trim().max(500).optional().or(z.literal("")),
@@ -221,6 +229,8 @@ export const productoTiendaSchema = z.object({
   descripcion: z.string().trim().min(10, "La descripción debe tener al menos 10 caracteres.").max(2000),
   categoriaSlug: z.string().trim().min(1, "Selecciona una categoría."),
   precio: z.coerce.number({ message: "Ingresa un precio válido." }).min(1, "Ingresa un precio válido."),
+  precioOriginal: z.coerce.number().min(0).nullable().optional(),
+  descuentoPct: z.coerce.number().int().min(0).max(100).nullable().optional(),
   estado: z.enum(ESTADOS_PRODUCTO_TIENDA),
   stock: z.coerce.number({ message: "Ingresa un stock válido." }).int().min(0),
   imagen: z.string().nullable().default(null),
@@ -244,6 +254,27 @@ export const actualizarEnvioSchema = z.object({
   nota: z.string().trim().max(500).optional().or(z.literal("")),
 });
 export type ActualizarEnvioInput = z.infer<typeof actualizarEnvioSchema>;
+
+// Tarifas de envío por región (/admin/logistica/tarifas).
+export const crearTarifaEnvioSchema = z.object({
+  region: z.string().trim().min(1, "Ingresa el nombre de la región.").max(80),
+  precio: z.coerce.number({ message: "Ingresa un precio válido." }).min(0),
+  activa: z.boolean().default(true),
+});
+export type CrearTarifaEnvioInput = z.infer<typeof crearTarifaEnvioSchema>;
+
+export const actualizarTarifaEnvioSchema = z.object({
+  region: z.string().trim().min(1).max(80).optional(),
+  precio: z.coerce.number().min(0).optional(),
+  activa: z.boolean().optional(),
+});
+export type ActualizarTarifaEnvioInput = z.infer<typeof actualizarTarifaEnvioSchema>;
+
+// Configuración de pagos (/admin/configuracion/pagos).
+export const configuracionPagosSchema = z.object({
+  descuentoTransferenciaPct: z.coerce.number().min(0).max(1),
+});
+export type ConfiguracionPagosInput = z.infer<typeof configuracionPagosSchema>;
 
 // Panel Marketing (/admin/marketing): E08.
 export const crearCampanaSchema = z.object({

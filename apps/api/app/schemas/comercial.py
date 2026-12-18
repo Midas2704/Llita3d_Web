@@ -103,6 +103,8 @@ class PedidoResponse(BaseModel):
     cantidad: int
     estado: EstadoPedido
     total: float | None
+    regionEnvio: str | None = None
+    costoEnvio: float | None = None
     creadoEn: datetime
     historial: list[EventoHistorialResponse]
     pago: PagoResponse | None = None
@@ -119,6 +121,8 @@ class PedidoResponse(BaseModel):
             cantidad=pedido.cantidad,
             estado=pedido.estado,
             total=float(pedido.total) if pedido.total is not None else None,
+            regionEnvio=pedido.region_envio,
+            costoEnvio=float(pedido.costo_envio) if pedido.costo_envio is not None else None,
             creadoEn=pedido.created_at,
             historial=[EventoHistorialResponse.from_model(e) for e in pedido.historial],
             pago=PagoResponse.from_model(pedido.pago) if pedido.pago else None,
@@ -143,6 +147,11 @@ class ActualizarEstadoPedidoRequest(BaseModel):
 
 class IniciarPagoRequest(BaseModel):
     metodo: MetodoPago
+
+
+class ActualizarEnvioPedidoRequest(BaseModel):
+    # None/vacío = "Retiro en taller / Sin envío" (costo 0).
+    regionEnvio: str | None = Field(default=None, max_length=80)
 
 
 class ConfirmarPagoRequest(BaseModel):

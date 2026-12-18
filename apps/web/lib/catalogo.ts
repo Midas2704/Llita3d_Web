@@ -13,6 +13,8 @@ export type Producto = {
   personalizacion: string[];
   colores: string[];
   precioDesde: number;
+  precioOriginal?: number | null;
+  descuentoPct?: number | null;
   descuentoVolumen: string;
   plazoEstimado: string;
   imagenes: string[];

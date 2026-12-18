@@ -37,9 +37,23 @@ export default async function Home() {
               <PlaceholderImage seed={p.slug} label={p.nombre} className="h-40 w-full transition-transform duration-500 group-hover:scale-105" />
               <div className="p-4">
                 <p className="font-semibold group-hover:text-primary">{p.nombre}</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Desde ${p.precioDesde.toLocaleString("es-CL")}
-                </p>
+                {p.descuentoPct ? (
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                    <span className="text-muted-foreground line-through">
+                      ${(p.precioOriginal ?? 0).toLocaleString("es-CL")}
+                    </span>
+                    <span className="font-semibold text-primary">
+                      Desde ${p.precioDesde.toLocaleString("es-CL")}
+                    </span>
+                    <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">
+                      -{p.descuentoPct}%
+                    </span>
+                  </p>
+                ) : (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Desde ${p.precioDesde.toLocaleString("es-CL")}
+                  </p>
+                )}
               </div>
             </Link>
           ))}

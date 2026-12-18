@@ -27,6 +27,8 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
     personalizacion: producto?.personalizacion.join(", ") ?? "",
     colores: producto?.colores.join(", ") ?? "",
     precioDesde: String(producto?.precioDesde ?? 0),
+    precioOriginal: producto?.precioOriginal != null ? String(producto.precioOriginal) : "",
+    descuentoPct: producto?.descuentoPct != null ? String(producto.descuentoPct) : "",
     descuentoVolumen: producto?.descuentoVolumen ?? "",
     plazoEstimado: producto?.plazoEstimado ?? "",
   });
@@ -62,6 +64,9 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
 
     const payload = {
       ...form,
+      precioDesde: Number(form.precioDesde),
+      precioOriginal: form.precioOriginal.trim() ? Number(form.precioOriginal) : null,
+      descuentoPct: form.descuentoPct.trim() ? Number(form.descuentoPct) : null,
       especificaciones: aLista(form.especificaciones),
       personalizacion: aLista(form.personalizacion),
       colores: aLista(form.colores),
@@ -194,6 +199,43 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
             onChange={(e) => setForm({ ...form, plazoEstimado: e.target.value })}
           />
         </label>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 rounded-lg border border-border p-3">
+        <label className="block text-sm font-medium">
+          Precio original (opcional)
+          <input
+            type="number"
+            min={0}
+            placeholder="Ej: 10000"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+            value={form.precioOriginal}
+            onChange={(e) => setForm({ ...form, precioOriginal: e.target.value })}
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          % de descuento (opcional)
+          <input
+            type="number"
+            min={0}
+            max={100}
+            placeholder="Ej: 20"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+            value={form.descuentoPct}
+            onChange={(e) => setForm({ ...form, descuentoPct: e.target.value })}
+          />
+        </label>
+        {Number(form.precioOriginal) > 0 && Number(form.descuentoPct) > 0 && (
+          <p className="col-span-2 text-sm">
+            Precio final: <span className="line-through text-muted-foreground">
+              ${Number(form.precioOriginal).toLocaleString("es-CL")}
+            </span>{" "}
+            <span className="font-semibold text-accent">
+              ${Math.round(Number(form.precioOriginal) * (1 - Number(form.descuentoPct) / 100)).toLocaleString("es-CL")}
+            </span>{" "}
+            <span className="text-xs text-muted-foreground">({form.descuentoPct}% dcto)</span>
+          </p>
+        )}
       </div>
 
       <label className="block text-sm font-medium">

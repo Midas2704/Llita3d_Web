@@ -86,7 +86,19 @@ export default function TiendaGrid({
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{p.descripcion}</p>
-                <p className="mt-2 font-semibold text-primary">${p.precio.toLocaleString("es-CL")}</p>
+                {p.descuentoPct ? (
+                  <p className="mt-2 flex flex-wrap items-center gap-2">
+                    <span className="text-sm text-muted-foreground line-through">
+                      ${(p.precioOriginal ?? 0).toLocaleString("es-CL")}
+                    </span>
+                    <span className="font-semibold text-primary">${p.precio.toLocaleString("es-CL")}</span>
+                    <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">
+                      -{p.descuentoPct}% dcto
+                    </span>
+                  </p>
+                ) : (
+                  <p className="mt-2 font-semibold text-primary">${p.precio.toLocaleString("es-CL")}</p>
+                )}
                 <ComprarButton producto={p} sesionActiva={sesionActiva} />
               </div>
             </div>

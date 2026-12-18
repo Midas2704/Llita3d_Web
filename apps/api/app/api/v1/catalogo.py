@@ -30,6 +30,17 @@ def _slugificar(texto: str) -> str:
     return slug.strip("-")
 
 
+def _precio_con_descuento(precio_base: int, precio_original: int | None, descuento_pct: int | None) -> int:
+    """Si hay un % de descuento activo, el precio final se calcula desde
+    precio_original para no tener que tocar el checkout/cotizador, que solo
+    leen el precio final (precio_desde/precio)."""
+    if descuento_pct and precio_original is not None:
+        return round(float(precio_original) * (1 - descuento_pct / 100))
+    if precio_original is not None:
+        return round(float(precio_original))
+    return precio_base
+
+
 @router.get("", response_model=list[ProductoResponse])
 def listar(db: Session = Depends(get_db)) -> list[ProductoResponse]:
     productos = db.scalars(select(ProductoCatalogo).order_by(ProductoCatalogo.creado_en)).all()
@@ -63,7 +74,9 @@ def crear(
         especificaciones=payload.especificaciones,
         personalizacion=payload.personalizacion,
         colores=payload.colores,
-        precio_desde=payload.precioDesde,
+        precio_desde=_precio_con_descuento(payload.precioDesde, payload.precioOriginal, payload.descuentoPct),
+        precio_original=payload.precioOriginal,
+        descuento_pct=payload.descuentoPct,
         descuento_volumen=payload.descuentoVolumen,
         plazo_estimado=payload.plazoEstimado,
         imagenes=payload.imagenes,
@@ -93,12 +106,18 @@ def actualizar(
         "personalizacion": "personalizacion",
         "colores": "colores",
         "precioDesde": "precio_desde",
+        "precioOriginal": "precio_original",
+        "descuentoPct": "descuento_pct",
         "descuentoVolumen": "descuento_volumen",
         "plazoEstimado": "plazo_estimado",
         "imagenes": "imagenes",
     }
     for campo, valor in datos.items():
         setattr(producto, columnas[campo], valor)
+    if {"precioDesde", "precioOriginal", "descuentoPct"} & datos.keys():
+        producto.precio_desde = _precio_con_descuento(
+            producto.precio_desde, producto.precio_original, producto.descuento_pct
+        )
     db.commit()
     db.refresh(producto)
     return ProductoResponse.from_model(producto)
@@ -139,7 +158,9 @@ def crear_tienda(
         nombre=payload.nombre,
         descripcion=payload.descripcion,
         categoria_slug=payload.categoriaSlug,
-        precio=payload.precio,
+        precio=_precio_con_descuento(payload.precio, payload.precioOriginal, payload.descuentoPct),
+        precio_original=payload.precioOriginal,
+        descuento_pct=payload.descuentoPct,
         estado=payload.estado,
         stock=payload.stock,
         imagen=payload.imagen,
@@ -166,12 +187,18 @@ def actualizar_tienda(
         "descripcion": "descripcion",
         "categoriaSlug": "categoria_slug",
         "precio": "precio",
+        "precioOriginal": "precio_original",
+        "descuentoPct": "descuento_pct",
         "estado": "estado",
         "stock": "stock",
         "imagen": "imagen",
     }
     for campo, valor in datos.items():
         setattr(producto, columnas[campo], valor)
+    if {"precio", "precioOriginal", "descuentoPct"} & datos.keys():
+        producto.precio = _precio_con_descuento(
+            producto.precio, producto.precio_original, producto.descuento_pct
+        )
     db.commit()
     db.refresh(producto)
     return ProductoTiendaResponse.from_model(producto)
