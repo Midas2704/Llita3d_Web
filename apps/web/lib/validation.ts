@@ -3,6 +3,7 @@ import { METODOS_PAGO, METODOS_PAGO_HABILITADOS } from "./estados";
 import { CATEGORIAS_GASTO } from "./estadosFinanzas";
 import { ESTADOS_ENVIO } from "./estadosLogistica";
 import { CANALES_CAMPANA, ESTADOS_CAMPANA } from "./estadosMarketing";
+import { MATERIALES_IMPRESION } from "./estadosCalculadora";
 
 // RF-WEB-COT-001..008: formulario de cotización (solicitud SOL, sin prometer precio/plazo).
 export const cotizacionSchema = z.object({
@@ -103,6 +104,8 @@ export const crearOrdenTallerSchema = z.object({
     .number({ message: "Ingresa una cantidad válida." })
     .int("La cantidad debe ser un número entero.")
     .min(1, "La cantidad mínima es 1 unidad."),
+  fechaEntregaEstimada: z.string().trim().max(10).optional().or(z.literal("")),
+  tiempoEstimadoHoras: z.coerce.number().min(0).optional(),
 });
 export type CrearOrdenTallerInput = z.infer<typeof crearOrdenTallerSchema>;
 
@@ -111,13 +114,27 @@ export const actualizarOrdenTallerSchema = z.object({
   impresora: z.enum(["Bambu Lab A1 · #1", "Bambu Lab A1 · #2"]).nullable().optional(),
   materialUsado: z.string().trim().max(120).optional().or(z.literal("")),
   gramosUsados: z.coerce.number().min(0).optional(),
+  fechaEntregaEstimada: z.string().trim().max(10).optional().or(z.literal("")),
+  tiempoEstimadoHoras: z.coerce.number().min(0).optional(),
   nota: z.string().trim().max(500).optional().or(z.literal("")),
 });
 export type ActualizarOrdenTallerInput = z.infer<typeof actualizarOrdenTallerSchema>;
 
+export const moverOrdenEnColaSchema = z.object({
+  id: z.string().trim().min(1),
+  impresora: z.enum(["Bambu Lab A1 · #1", "Bambu Lab A1 · #2"]),
+  direccion: z.enum(["arriba", "abajo"]),
+});
+export type MoverOrdenEnColaInput = z.infer<typeof moverOrdenEnColaSchema>;
+
 export const crearItemInventarioSchema = z.object({
   nombre: z.string().trim().min(2, "Ingresa el nombre del filamento.").max(120),
   color: z.string().trim().min(2, "Ingresa el color.").max(60),
+  colorHex: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Ingresa un color hexadecimal válido (ej: #D4AF37)."),
+  marca: z.string().trim().min(2, "Ingresa la marca.").max(60),
   material: z.enum(["PLA", "PETG", "TPU", "ABS", "OTRO"]),
   cantidadGramos: z.coerce.number({ message: "Ingresa una cantidad válida." }).min(0),
   stockMinimoGramos: z.coerce.number({ message: "Ingresa un mínimo válido." }).min(0),
@@ -128,6 +145,25 @@ export const ajustarStockInventarioSchema = z.object({
   deltaGramos: z.coerce.number({ message: "Ingresa una cantidad válida." }),
 });
 export type AjustarStockInventarioInput = z.infer<typeof ajustarStockInventarioSchema>;
+
+// Panel Calculadora de precio (/admin/calculadora).
+export const actualizarConfiguracionCalculadoraSchema = z.object({
+  materiales: z
+    .array(
+      z.object({
+        material: z.enum(MATERIALES_IMPRESION),
+        precioGramoClp: z.coerce.number({ message: "Ingresa un precio válido." }).min(0),
+      }),
+    )
+    .min(1),
+  parametros: z.object({
+    costoHoraMaquinaClp: z.coerce.number({ message: "Ingresa un costo válido." }).min(0),
+    costoKwhClp: z.coerce.number({ message: "Ingresa un costo válido." }).min(0),
+    potenciaMaquinaKw: z.coerce.number({ message: "Ingresa una potencia válida." }).min(0),
+    overheadPct: z.coerce.number({ message: "Ingresa un porcentaje válido." }).min(0),
+  }),
+});
+export type ActualizarConfiguracionCalculadoraInput = z.infer<typeof actualizarConfiguracionCalculadoraSchema>;
 
 export const actualizarEstadoPedidoSchema = z.object({
   estado: z.enum([

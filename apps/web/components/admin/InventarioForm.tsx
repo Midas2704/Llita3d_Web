@@ -8,6 +8,8 @@ export default function InventarioForm() {
   const router = useRouter();
   const [nombre, setNombre] = useState("");
   const [color, setColor] = useState("");
+  const [colorHex, setColorHex] = useState("#2563EB");
+  const [marca, setMarca] = useState("");
   const [material, setMaterial] = useState<MaterialFilamento>("PLA");
   const [cantidadGramos, setCantidadGramos] = useState("1000");
   const [stockMinimoGramos, setStockMinimoGramos] = useState("300");
@@ -25,6 +27,8 @@ export default function InventarioForm() {
         body: JSON.stringify({
           nombre,
           color,
+          colorHex,
+          marca,
           material,
           cantidadGramos: Number(cantidadGramos),
           stockMinimoGramos: Number(stockMinimoGramos),
@@ -61,12 +65,34 @@ export default function InventarioForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           Color
+          <div className="mt-1 flex items-center gap-2">
+            <input
+              type="color"
+              className="h-10 w-12 shrink-0 rounded-lg border border-border bg-surface"
+              value={colorHex}
+              onChange={(e) => setColorHex(e.target.value)}
+              aria-label="Color de la bobina"
+            />
+            <input
+              className="w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+              value={color}
+              onChange={(e) => setColor(e.target.value)}
+              placeholder="Ej: Dorado"
+            />
+          </div>
+        </label>
+        <label className="block text-sm font-medium">
+          Marca
           <input
             className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
-            value={color}
-            onChange={(e) => setColor(e.target.value)}
+            value={marca}
+            onChange={(e) => setMarca(e.target.value)}
+            placeholder="Ej: Bambu Lab"
           />
         </label>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           Material
           <select

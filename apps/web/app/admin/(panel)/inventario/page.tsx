@@ -36,6 +36,35 @@ export default async function InventarioAdminPage() {
         </div>
       )}
 
+      <div className="mt-6 rounded-xl border border-border p-4">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          Paleta de colores disponibles
+        </h2>
+        <div className="mt-3 flex flex-wrap gap-3">
+          {items.map((item) => (
+            <Link
+              key={item.id}
+              href={`/admin/inventario/${item.id}`}
+              title={`${item.nombre} · ${item.marca} · ${item.cantidadGramos} g`}
+              className={`flex w-28 flex-col items-center gap-2 rounded-lg border p-2 text-center transition-transform hover:-translate-y-0.5 ${
+                stockBajo(item) ? "border-warning/40" : "border-border"
+              }`}
+            >
+              <span
+                className="h-12 w-12 rounded-full border border-border shadow-inner"
+                style={{ backgroundColor: item.colorHex }}
+                aria-hidden
+              />
+              <span className="text-xs font-semibold leading-tight">{item.color}</span>
+              <span className="text-[10px] text-muted-foreground leading-tight">
+                {item.material} · {item.marca}
+              </span>
+            </Link>
+          ))}
+          {items.length === 0 && <p className="text-sm text-muted-foreground">Sin filamentos registrados.</p>}
+        </div>
+      </div>
+
       <div className="mt-6 overflow-x-auto rounded-xl border border-border">
         <table className="w-full text-sm">
           <thead className="bg-surface text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -43,6 +72,7 @@ export default async function InventarioAdminPage() {
               <th className="px-4 py-3">Filamento</th>
               <th className="px-4 py-3">Material</th>
               <th className="px-4 py-3">Color</th>
+              <th className="px-4 py-3">Marca</th>
               <th className="px-4 py-3">Stock</th>
               <th className="px-4 py-3">Mínimo</th>
             </tr>
@@ -56,7 +86,17 @@ export default async function InventarioAdminPage() {
                   </Link>
                 </td>
                 <td className="px-4 py-3">{item.material}</td>
-                <td className="px-4 py-3">{item.color}</td>
+                <td className="px-4 py-3">
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className="h-3 w-3 rounded-full border border-border"
+                      style={{ backgroundColor: item.colorHex }}
+                      aria-hidden
+                    />
+                    {item.color}
+                  </span>
+                </td>
+                <td className="px-4 py-3">{item.marca}</td>
                 <td className={`px-4 py-3 font-semibold ${stockBajo(item) ? "text-warning" : ""}`}>
                   {item.cantidadGramos} g
                 </td>
@@ -65,7 +105,7 @@ export default async function InventarioAdminPage() {
             ))}
             {items.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
+                <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
                   Sin filamentos registrados.
                 </td>
               </tr>

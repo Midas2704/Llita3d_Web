@@ -9,4 +9,9 @@ from app.models.comercial import (  # noqa: F401
     Submission,
     TipoSubmission,
 )
+from app.models.produccion import (  # noqa: F401
+    ConfiguracionPrecioMaterial,
+    MaterialImpresion,
+    ParametrosCalculadora,
+)
 from app.models.rbac import Permission, Role, RolePermission, User, UserRole  # noqa: F401

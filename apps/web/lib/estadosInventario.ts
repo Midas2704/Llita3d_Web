@@ -8,6 +8,11 @@ export type ItemInventario = {
   id: string;
   nombre: string;
   color: string;
+  // Color aproximado en hexadecimal, solo para la vista de paleta (galería de
+  // colores disponibles). Supuesto: el color real de la bobina puede variar
+  // levemente según el lote del fabricante.
+  colorHex: string;
+  marca: string;
   material: MaterialFilamento;
   cantidadGramos: number;
   stockMinimoGramos: number;

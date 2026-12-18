@@ -18,11 +18,18 @@ export default async function ItemInventarioAdminPage({ params }: Params) {
       </Link>
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{item.nombre}</h1>
-          <p className="text-sm text-muted-foreground">
-            {item.material} · {item.color}
-          </p>
+        <div className="flex items-center gap-3">
+          <span
+            className="h-10 w-10 shrink-0 rounded-full border border-border shadow-inner"
+            style={{ backgroundColor: item.colorHex }}
+            aria-hidden
+          />
+          <div>
+            <h1 className="text-2xl font-bold">{item.nombre}</h1>
+            <p className="text-sm text-muted-foreground">
+              {item.material} · {item.color} · {item.marca}
+            </p>
+          </div>
         </div>
         {stockBajo(item) && (
           <span className="inline-block rounded-full bg-warning/15 px-3 py-1 text-xs font-semibold text-warning">

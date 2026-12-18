@@ -31,6 +31,8 @@ export async function PATCH(request: Request, { params }: Params) {
     impresora: resultado.data.impresora,
     materialUsado: resultado.data.materialUsado || undefined,
     gramosUsados: resultado.data.gramosUsados,
+    fechaEntregaEstimada: resultado.data.fechaEntregaEstimada || undefined,
+    tiempoEstimadoHoras: resultado.data.tiempoEstimadoHoras,
     nota: resultado.data.nota,
   });
   if (!orden) {

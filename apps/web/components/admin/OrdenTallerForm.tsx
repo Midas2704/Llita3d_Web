@@ -8,6 +8,8 @@ export default function OrdenTallerForm() {
   const [pedidoId, setPedidoId] = useState("");
   const [productoNombre, setProductoNombre] = useState("");
   const [cantidad, setCantidad] = useState("1");
+  const [fechaEntregaEstimada, setFechaEntregaEstimada] = useState("");
+  const [tiempoEstimadoHoras, setTiempoEstimadoHoras] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,7 +21,13 @@ export default function OrdenTallerForm() {
       const res = await fetch("/api/admin/taller", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pedidoId, productoNombre, cantidad: Number(cantidad) }),
+        body: JSON.stringify({
+          pedidoId,
+          productoNombre,
+          cantidad: Number(cantidad),
+          fechaEntregaEstimada,
+          tiempoEstimadoHoras: tiempoEstimadoHoras === "" ? undefined : Number(tiempoEstimadoHoras),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -69,6 +77,29 @@ export default function OrdenTallerForm() {
           placeholder="Ej: ped-1001"
         />
       </label>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm font-medium">
+          Fecha estimada de entrega (opcional)
+          <input
+            type="date"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+            value={fechaEntregaEstimada}
+            onChange={(e) => setFechaEntregaEstimada(e.target.value)}
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          Tiempo estimado de impresión en horas (opcional)
+          <input
+            type="number"
+            min={0}
+            step={0.5}
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+            value={tiempoEstimadoHoras}
+            onChange={(e) => setTiempoEstimadoHoras(e.target.value)}
+          />
+        </label>
+      </div>
 
       <button
         type="submit"

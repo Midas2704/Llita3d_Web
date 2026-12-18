@@ -17,6 +17,10 @@ export default function ActualizarOrdenTallerForm({ orden }: { orden: OrdenTalle
   const [impresora, setImpresora] = useState<Impresora | "">(orden.impresora ?? "");
   const [materialUsado, setMaterialUsado] = useState(orden.materialUsado ?? "");
   const [gramosUsados, setGramosUsados] = useState(orden.gramosUsados != null ? String(orden.gramosUsados) : "");
+  const [fechaEntregaEstimada, setFechaEntregaEstimada] = useState(orden.fechaEntregaEstimada ?? "");
+  const [tiempoEstimadoHoras, setTiempoEstimadoHoras] = useState(
+    orden.tiempoEstimadoHoras != null ? String(orden.tiempoEstimadoHoras) : "",
+  );
   const [nota, setNota] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +38,8 @@ export default function ActualizarOrdenTallerForm({ orden }: { orden: OrdenTalle
           impresora: impresora === "" ? null : impresora,
           materialUsado,
           gramosUsados: gramosUsados === "" ? undefined : Number(gramosUsados),
+          fechaEntregaEstimada,
+          tiempoEstimadoHoras: tiempoEstimadoHoras === "" ? undefined : Number(tiempoEstimadoHoras),
           nota,
         }),
       });
@@ -105,6 +111,28 @@ export default function ActualizarOrdenTallerForm({ orden }: { orden: OrdenTalle
           className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={gramosUsados}
           onChange={(e) => setGramosUsados(e.target.value)}
+        />
+      </label>
+
+      <label className="block text-sm font-medium">
+        Fecha estimada de entrega (opcional)
+        <input
+          type="date"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+          value={fechaEntregaEstimada}
+          onChange={(e) => setFechaEntregaEstimada(e.target.value)}
+        />
+      </label>
+
+      <label className="block text-sm font-medium">
+        Tiempo estimado de impresión en horas (opcional)
+        <input
+          type="number"
+          min={0}
+          step={0.5}
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+          value={tiempoEstimadoHoras}
+          onChange={(e) => setTiempoEstimadoHoras(e.target.value)}
         />
       </label>
 

@@ -16,7 +16,7 @@ export class ApiError extends Error {
 }
 
 type Opciones = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   token?: string;
   body?: unknown;
   params?: Record<string, string | undefined>;
