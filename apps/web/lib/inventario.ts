@@ -15,6 +15,8 @@ const SEMILLA: ItemInventario[] = [
     id: "inv-4001",
     nombre: "PLA Dorado",
     color: "Dorado",
+    colorHex: "#D4AF37",
+    marca: "Bambu Lab",
     material: "PLA",
     cantidadGramos: 1800,
     stockMinimoGramos: 500,
@@ -24,6 +26,8 @@ const SEMILLA: ItemInventario[] = [
     id: "inv-4002",
     nombre: "PETG Negro",
     color: "Negro",
+    colorHex: "#1A1A1A",
+    marca: "Bambu Lab",
     material: "PETG",
     cantidadGramos: 300,
     stockMinimoGramos: 500,
@@ -33,6 +37,8 @@ const SEMILLA: ItemInventario[] = [
     id: "inv-4003",
     nombre: "TPU Transparente",
     color: "Transparente",
+    colorHex: "#E8E8E8",
+    marca: "eSun",
     material: "TPU",
     cantidadGramos: 950,
     stockMinimoGramos: 300,
@@ -56,6 +62,8 @@ export function stockBajo(item: ItemInventario): boolean {
 export async function crearItemInventario(datos: {
   nombre: string;
   color: string;
+  colorHex: string;
+  marca: string;
   material: MaterialFilamento;
   cantidadGramos: number;
   stockMinimoGramos: number;
@@ -65,6 +73,8 @@ export async function crearItemInventario(datos: {
     id: `inv-${Date.now()}`,
     nombre: datos.nombre,
     color: datos.color,
+    colorHex: datos.colorHex,
+    marca: datos.marca,
     material: datos.material,
     cantidadGramos: datos.cantidadGramos,
     stockMinimoGramos: datos.stockMinimoGramos,

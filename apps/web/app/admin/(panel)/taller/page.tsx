@@ -14,12 +14,20 @@ export default async function TallerAdminPage() {
           <h1 className="text-2xl font-bold">Órdenes de taller</h1>
           <p className="mt-1 text-sm text-muted-foreground">{ordenes.length} orden(es) en total.</p>
         </div>
-        <Link
-          href="/admin/taller/nuevo"
-          className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover"
-        >
-          + Nueva orden
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            href="/admin/taller/cola"
+            className="rounded-full border border-border px-5 py-2 text-sm font-semibold transition-colors hover:border-primary hover:text-primary"
+          >
+            Cola por máquina
+          </Link>
+          <Link
+            href="/admin/taller/nuevo"
+            className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover"
+          >
+            + Nueva orden
+          </Link>
+        </div>
       </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">

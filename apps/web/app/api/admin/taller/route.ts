@@ -33,6 +33,8 @@ export async function POST(request: Request) {
     pedidoReferencia: pedido?.referencia ?? null,
     productoNombre: resultado.data.productoNombre,
     cantidad: resultado.data.cantidad,
+    fechaEntregaEstimada: resultado.data.fechaEntregaEstimada || null,
+    tiempoEstimadoHoras: resultado.data.tiempoEstimadoHoras,
   });
   return NextResponse.json({ orden });
 }

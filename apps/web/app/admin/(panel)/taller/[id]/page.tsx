@@ -48,6 +48,18 @@ export default async function OrdenTallerAdminPage({ params }: Params) {
           <dt className="text-muted-foreground">Creada</dt>
           <dd className="font-semibold">{new Date(orden.creadoEn).toLocaleDateString("es-CL")}</dd>
         </div>
+        <div>
+          <dt className="text-muted-foreground">Entrega estimada</dt>
+          <dd className="font-semibold">
+            {orden.fechaEntregaEstimada ? new Date(orden.fechaEntregaEstimada).toLocaleDateString("es-CL") : "—"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Tiempo estimado</dt>
+          <dd className="font-semibold">
+            {orden.tiempoEstimadoHoras != null ? `${orden.tiempoEstimadoHoras} h` : "—"}
+          </dd>
+        </div>
       </dl>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
