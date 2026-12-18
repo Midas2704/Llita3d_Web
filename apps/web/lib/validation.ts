@@ -20,6 +20,9 @@ export const cotizacionSchema = z.object({
   nombre: z.string().trim().min(2, "Ingresa tu nombre completo.").max(120),
   email: z.string().trim().email("Ingresa un correo válido."),
   telefono: z.string().trim().min(6, "Ingresa un teléfono de contacto válido.").max(30),
+  // Resultado del análisis de imagen con IA (RF-WEB-COT-IA), solo si Jefa
+  // configuró OPENAI_API_KEY y el cliente lo generó en el formulario.
+  analisisIA: z.string().trim().max(1000).optional().or(z.literal("")),
 });
 
 export type CotizacionInput = z.infer<typeof cotizacionSchema>;
