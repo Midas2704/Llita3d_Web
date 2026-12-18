@@ -1,58 +1,29 @@
-import { leerColeccion, escribirColeccion } from "./store";
+import { apiFetch, ApiError } from "./apiClient";
+import { obtenerTokenStaff } from "./session";
 import { MATERIALES_FILAMENTO, type ItemInventario, type MaterialFilamento } from "./estadosInventario";
 
 export { MATERIALES_FILAMENTO };
 export type { ItemInventario, MaterialFilamento };
 
-// Inventario de filamentos del módulo Taller/Inventario (E04), con almacenamiento
-// temporal en archivo local mientras no exista el backend FastAPI/Postgres de
-// Inventario (rol INVENTARIO, ver apps/api/app/models/rbac.py). Sin backend real
-// aún, igual que CRM (E03) y Taller: ver lib/store.ts.
-const ARCHIVO = "inventario.json";
-
-const SEMILLA: ItemInventario[] = [
-  {
-    id: "inv-4001",
-    nombre: "PLA Dorado",
-    color: "Dorado",
-    colorHex: "#D4AF37",
-    marca: "Bambu Lab",
-    material: "PLA",
-    cantidadGramos: 1800,
-    stockMinimoGramos: 500,
-    actualizadoEn: "2026-12-10T10:00:00.000Z",
-  },
-  {
-    id: "inv-4002",
-    nombre: "PETG Negro",
-    color: "Negro",
-    colorHex: "#1A1A1A",
-    marca: "Bambu Lab",
-    material: "PETG",
-    cantidadGramos: 300,
-    stockMinimoGramos: 500,
-    actualizadoEn: "2026-12-12T15:00:00.000Z",
-  },
-  {
-    id: "inv-4003",
-    nombre: "TPU Transparente",
-    color: "Transparente",
-    colorHex: "#E8E8E8",
-    marca: "eSun",
-    material: "TPU",
-    cantidadGramos: 950,
-    stockMinimoGramos: 300,
-    actualizadoEn: "2026-12-14T09:00:00.000Z",
-  },
-];
+// Inventario de filamentos del módulo Taller/Inventario (E04), dominio INV.
+// Antes en archivo local, ahora en Postgres (ver apps/api/app/models/produccion.py).
+// Solo staff con rol SUPERADMIN/PRODUCCION/INVENTARIO puede leer o escribir.
 
 export async function listarInventario(): Promise<ItemInventario[]> {
-  return leerColeccion(ARCHIVO, SEMILLA);
+  const token = await obtenerTokenStaff();
+  if (!token) return [];
+  return apiFetch<ItemInventario[]>("/inventario", { token });
 }
 
 export async function obtenerItemInventario(id: string): Promise<ItemInventario | undefined> {
-  const items = await listarInventario();
-  return items.find((i) => i.id === id);
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  try {
+    return await apiFetch<ItemInventario>(`/inventario/${encodeURIComponent(id)}`, { token });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return undefined;
+    throw error;
+  }
 }
 
 export function stockBajo(item: ItemInventario): boolean {
@@ -67,34 +38,26 @@ export async function crearItemInventario(datos: {
   material: MaterialFilamento;
   cantidadGramos: number;
   stockMinimoGramos: number;
-}): Promise<ItemInventario> {
-  const items = await listarInventario();
-  const nuevo: ItemInventario = {
-    id: `inv-${Date.now()}`,
-    nombre: datos.nombre,
-    color: datos.color,
-    colorHex: datos.colorHex,
-    marca: datos.marca,
-    material: datos.material,
-    cantidadGramos: datos.cantidadGramos,
-    stockMinimoGramos: datos.stockMinimoGramos,
-    actualizadoEn: new Date().toISOString(),
-  };
-  items.push(nuevo);
-  await escribirColeccion(ARCHIVO, items);
-  return nuevo;
+}): Promise<ItemInventario | undefined> {
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  return apiFetch<ItemInventario>("/inventario", { method: "POST", token, body: datos });
 }
 
 export async function ajustarStockInventario(
   id: string,
   deltaGramos: number,
 ): Promise<ItemInventario | undefined> {
-  const items = await listarInventario();
-  const idx = items.findIndex((i) => i.id === id);
-  if (idx === -1) return undefined;
-  const item = items[idx];
-  item.cantidadGramos = Math.max(0, item.cantidadGramos + deltaGramos);
-  item.actualizadoEn = new Date().toISOString();
-  await escribirColeccion(ARCHIVO, items);
-  return item;
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  try {
+    return await apiFetch<ItemInventario>(`/inventario/${encodeURIComponent(id)}/ajustar-stock`, {
+      method: "PATCH",
+      token,
+      body: { deltaGramos },
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return undefined;
+    throw error;
+  }
 }

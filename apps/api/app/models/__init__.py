@@ -1,4 +1,5 @@
 from app.models.audit import AuditLog  # noqa: F401
+from app.models.catalogo import ProductoCatalogo, ProductoTienda  # noqa: F401
 from app.models.comercial import (  # noqa: F401
     Cliente,
     EstadoPedido,
@@ -9,10 +10,15 @@ from app.models.comercial import (  # noqa: F401
     Submission,
     TipoSubmission,
 )
-from app.models.marketing import TrabajoPortafolio  # noqa: F401
+from app.models.crm import NotaInterna, Oportunidad  # noqa: F401
+from app.models.finanzas import Gasto  # noqa: F401
+from app.models.logistica import Envio  # noqa: F401
+from app.models.marketing import Campana, TrabajoPortafolio  # noqa: F401
 from app.models.produccion import (  # noqa: F401
     ConfiguracionPrecioMaterial,
+    ItemInventario,
     MaterialImpresion,
+    OrdenTaller,
     ParametrosCalculadora,
 )
 from app.models.rbac import Permission, Role, RolePermission, User, UserRole  # noqa: F401

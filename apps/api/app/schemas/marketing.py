@@ -43,3 +43,46 @@ class OrdenItem(BaseModel):
 
 class ReordenarPortafolioRequest(BaseModel):
     items: list[OrdenItem]
+
+
+class CampanaResponse(BaseModel):
+    id: str
+    nombre: str
+    canal: str
+    estado: str
+    fechaInicio: str
+    fechaFin: str | None
+    clientesAlcanzados: int
+    conversiones: int
+    notas: str
+    creadoEn: str
+
+    @classmethod
+    def from_model(cls, campana) -> "CampanaResponse":
+        return cls(
+            id=str(campana.id),
+            nombre=campana.nombre,
+            canal=campana.canal,
+            estado=campana.estado,
+            fechaInicio=campana.fecha_inicio.isoformat(),
+            fechaFin=campana.fecha_fin.isoformat() if campana.fecha_fin else None,
+            clientesAlcanzados=campana.clientes_alcanzados,
+            conversiones=campana.conversiones,
+            notas=campana.notas,
+            creadoEn=campana.created_at.isoformat(),
+        )
+
+
+class CrearCampanaRequest(BaseModel):
+    nombre: str = Field(min_length=2, max_length=200)
+    canal: str
+    fechaInicio: str
+    fechaFin: str | None = None
+    notas: str = ""
+
+
+class ActualizarCampanaRequest(BaseModel):
+    estado: str | None = None
+    clientesAlcanzados: int | None = Field(default=None, ge=0)
+    conversiones: int | None = Field(default=None, ge=0)
+    notas: str | None = None

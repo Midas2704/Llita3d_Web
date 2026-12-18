@@ -9,10 +9,16 @@ from app.api.v1 import (
     auth,
     calculadora,
     calificaciones,
+    catalogo,
     clientes,
+    crm,
+    finanzas,
+    logistica,
+    marketing,
     pedidos,
     portafolio,
     submissions,
+    taller,
     webhooks,
 )
 from app.core.config import settings
@@ -39,6 +45,14 @@ app.include_router(calculadora.router, prefix="/api/v1")
 app.include_router(calificaciones.router, prefix="/api/v1")
 app.include_router(portafolio.router, prefix="/api/v1")
 app.include_router(webhooks.router, prefix="/api/v1")
+app.include_router(catalogo.router, prefix="/api/v1")
+app.include_router(catalogo.router_tienda, prefix="/api/v1")
+app.include_router(crm.router, prefix="/api/v1")
+app.include_router(taller.router, prefix="/api/v1")
+app.include_router(taller.router_inventario, prefix="/api/v1")
+app.include_router(finanzas.router, prefix="/api/v1")
+app.include_router(logistica.router, prefix="/api/v1")
+app.include_router(marketing.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")

@@ -1,10 +1,16 @@
 import enum
-from datetime import datetime, timezone
+import uuid
+from datetime import date, datetime, timezone
 
-from sqlalchemy import DateTime, Enum, Numeric, String
+from sqlalchemy import Date, DateTime, Enum, Integer, Numeric, String
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+
+
+def _uuid() -> uuid.UUID:
+    return uuid.uuid4()
 
 
 def _now() -> datetime:
@@ -52,3 +58,47 @@ class ParametrosCalculadora(Base):
     potencia_maquina_kw: Mapped[float] = mapped_column(Numeric(6, 3), nullable=False)
     overhead_pct: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class OrdenTaller(Base):
+    """Orden de producción del taller (E04): impresión de un pedido en una de
+    las 2 Bambu Lab A1. Dominio PRO. El historial de estados y la cola por
+    impresora (prioridad/fecha de entrega) vienen de PR #21; se guardan igual
+    que antes, salvo el historial que pasa de array en archivo a JSONB (mismo
+    criterio que Oportunidad.historial: solo de lectura, no se consulta aparte)."""
+
+    __tablename__ = "ordenes_taller"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    pedido_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
+    pedido_referencia: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    producto_nombre: Mapped[str] = mapped_column(String(200), nullable=False)
+    cantidad: Mapped[int] = mapped_column(Integer, nullable=False)
+    estado: Mapped[str] = mapped_column(String(20), nullable=False, default="EN_COLA")
+    impresora: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    material_usado: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    gramos_usados: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
+    fecha_entrega_estimada: Mapped[date | None] = mapped_column(Date, nullable=True)
+    tiempo_estimado_horas: Mapped[float | None] = mapped_column(Numeric(6, 2), nullable=True)
+    hora_inicio_impresion: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    prioridad: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    historial: Mapped[list[dict]] = mapped_column(JSONB, nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ItemInventario(Base):
+    """Bobina de filamento del inventario del taller (E04), dominio INV."""
+
+    __tablename__ = "items_inventario"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    nombre: Mapped[str] = mapped_column(String(120), nullable=False)
+    color: Mapped[str] = mapped_column(String(60), nullable=False)
+    color_hex: Mapped[str] = mapped_column(String(7), nullable=False, default="#000000")
+    marca: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    material: Mapped[MaterialImpresion] = mapped_column(
+        Enum(MaterialImpresion, name="material_impresion"), nullable=False
+    )
+    cantidad_gramos: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    stock_minimo_gramos: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
