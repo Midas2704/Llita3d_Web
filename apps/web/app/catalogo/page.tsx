@@ -14,8 +14,11 @@ export default async function CatalogoPage() {
   const productos = await listarProductos();
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
-      <h1 className="text-3xl font-bold">Catálogo</h1>
-      <p className="mt-2 text-muted-foreground">
+      <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
+        Catálogo
+      </span>
+      <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Explora nuestro catálogo</h1>
+      <p className="mt-4 text-muted-foreground">
         Explora nuestros productos por categoría. Todos son personalizables.
       </p>
 
