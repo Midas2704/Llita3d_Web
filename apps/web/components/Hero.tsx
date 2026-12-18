@@ -5,9 +5,17 @@ import { motion } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
 import PrintIllustration from "@/components/PrintIllustration";
 
+type HeroProps = {
+  nombreNegocio?: string;
+  slogan?: string;
+};
+
 // Hero animado de la home: texto que entra en cascada + formas flotantes de fondo,
 // para que la primera pantalla se sienta dinámica en vez de una imagen estática.
-export default function Hero() {
+export default function Hero({
+  nombreNegocio = "Llita.3D",
+  slogan = "Medallas, trofeos, llaveros, pins y merchandising corporativo, impresos en 3D y personalizados a tu medida.",
+}: HeroProps) {
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-surface-elevated to-background">
       <motion.div
@@ -40,7 +48,7 @@ export default function Hero() {
           transition={{ duration: 0.5, delay: 0.08 }}
           className="mt-5 max-w-2xl text-4xl font-extrabold tracking-tight text-foreground sm:text-6xl"
         >
-          Dale forma a tu idea con <span className="text-primary">Llita.3D</span>
+          Dale forma a tu idea con <span className="text-primary">{nombreNegocio}</span>
         </motion.h1>
         <motion.p
           initial={{ opacity: 0, y: 16 }}
@@ -48,8 +56,7 @@ export default function Hero() {
           transition={{ duration: 0.5, delay: 0.16 }}
           className="mt-5 max-w-xl text-lg text-muted-foreground"
         >
-          Medallas, trofeos, llaveros, pins y merchandising corporativo, impresos en 3D
-          y personalizados a tu medida.
+          {slogan}
         </motion.p>
         <motion.div
           initial={{ opacity: 0, y: 16 }}
