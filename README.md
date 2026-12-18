@@ -335,64 +335,86 @@ ambos servicios.
   build de ambas imágenes también funciona ahí (debería, ya que usan
   paquetes estándar de `apt`/`npm`, pero no quedó verificado en esta sesión).
 
-### Hosting: opciones evaluadas y recomendación
+### Hosting: decisión — Hetzner Cloud
 
-Para un negocio con tráfico bajo/medio como este, dos opciones razonables:
-
-1. **VPS + Cloudflare Tunnel (recomendado, ~US$6-7/mes)**: por ejemplo un
-   Hetzner Cloud CX22 (2 vCPU, 4 GB RAM, ~€5.49-5.99/mes,
-   [hetzner.com/cloud](https://www.hetzner.com/cloud/)) u otro VPS similar.
-   Se corre `docker-compose.prod.yml` tal cual (ya incluye `cloudflared`),
-   conectando el túnel al dominio `llita3d.cl` ya en Cloudflare. Es la
-   opción más económica y da control total, a cambio de que alguien tenga
-   que mantener el servidor (actualizaciones de SO, backups de Postgres).
-2. **Railway (alternativa con menos mantenimiento, ~US$10-20/mes)**: plan
-   Hobby desde US$5/mes de suscripción + uso (RAM US$10/GB/mes, vCPU
-   US$20/vCPU/mes, ver
-   [docs.railway.com/reference/pricing/plans](https://docs.railway.com/reference/pricing/plans)).
-   Para `api`+`web`+Postgres de bajo tráfico, el costo real ronda
-   US$10-20/mes. No hay que mantener servidor ni TLS, pero requiere separar
-   `docker-compose.prod.yml` en servicios de Railway (no se hizo en este
-   PR). Más cara que un VPS, pero cero administración de sistema operativo.
+Jefa eligió **Hetzner Cloud**. Plan recomendado: **CX23** (2 vCPU, 4 GB RAM,
+40 GB SSD NVMe, desde ~€5.99/mes, ~US$6-7/mes,
+[hetzner.com/cloud](https://www.hetzner.com/cloud/)) con **Ubuntu 22.04
+LTS**. Es más que suficiente para Postgres+FastAPI+Next.js en un negocio de
+tráfico bajo/medio; si el panel admin se siente lento con varios usuarios de
+staff a la vez, subir de tamaño es un cambio de plan sin tocar nada del
+despliegue.
 
 Se descartaron plataformas serverless puras (Vercel, Netlify, etc.) porque
 el backend necesita un proceso FastAPI persistente y Postgres con
-conexiones largas, no funciones serverless.
+conexiones largas, no funciones serverless. Railway queda como alternativa
+si en el futuro se prefiere pagar más por cero administración de sistema
+operativo.
 
-### Pasos exactos de despliegue (VPS + Cloudflare, opción recomendada)
+### Pasos exactos de despliegue (Hetzner Cloud + Cloudflare Tunnel)
 
-1. **Crear el servidor**: un VPS con Docker (p. ej. Hetzner CX22, Ubuntu
-   22.04+, instalar Docker Engine y el plugin `docker compose`).
-2. **Clonar el repo y configurar `.env`**:
+1. **Crear el servidor en Hetzner Cloud**:
+   - Entrar a [console.hetzner.cloud](https://console.hetzner.cloud) →
+     crear proyecto → "Add Server" → ubicación (p. ej. Falkenstein/Nuremberg,
+     Alemania, o Ashburn si se prefiere EE.UU.), imagen **Ubuntu 22.04**,
+     tipo **CX23** (ajustar según tráfico real, ver arriba), agregar una
+     clave SSH propia (recomendado, en vez de contraseña).
+   - Al crearlo, Hetzner entrega una IP pública. Conectarse por SSH y
+     aplicar actualizaciones del sistema:
+     ```bash
+     ssh root@<ip-del-servidor>
+     apt-get update && apt-get upgrade -y
+     ```
+   - (Recomendado) crear un usuario sin privilegios de root para operar el
+     servidor en vez de usar `root` directamente, y habilitar el firewall
+     básico (`ufw allow OpenSSH && ufw enable`) ya que Cloudflare Tunnel no
+     necesita abrir los puertos 80/443. Hetzner también ofrece un Firewall
+     gestionado desde la consola (Networking > Firewalls) como capa extra.
+2. **Instalar Docker Engine y el plugin Compose** (Ubuntu 22.04):
+   ```bash
+   curl -fsSL https://get.docker.com | sh
+   apt-get install -y docker-compose-plugin
+   ```
+3. **Clonar el repo y configurar `.env`**:
    ```bash
    git clone https://github.com/Midas2704/Llita3d_Web.git && cd Llita3d_Web
    cp .env.example .env
    # Editar .env: POSTGRES_PASSWORD, JWT_SECRET (openssl rand -hex 32),
    # SEED_ADMIN_PASSWORD, CORS_ALLOW_ORIGINS=https://llita3d.cl,
-   # NEXT_PUBLIC_API_URL=https://api.llita3d.cl
+   # NEXT_PUBLIC_API_URL=https://api.llita3d.cl, PUBLIC_WEB_URL=https://llita3d.cl,
+   # API_PUBLIC_URL=https://api.llita3d.cl (si se expone la API directamente),
+   # más las credenciales de Mercado Pago/Flow/OpenAI que ya estén listas
+   # (dejarlas vacías si aún no — las funciones quedan como "Próximamente").
    ```
-3. **Crear el túnel de Cloudflare** (una sola vez, desde el dashboard):
+4. **Crear el túnel de Cloudflare** (una sola vez, desde el dashboard):
    Cloudflare Zero Trust → Networks → Tunnels → "Create a tunnel" → tipo
    "Docker" → copiar el `TUNNEL_TOKEN` a `.env`. En la configuración del
    túnel, agregar una ruta pública: hostname `llita3d.cl` (y `api.llita3d.cl`
    si se quiere exponer la API directamente) → servicio `http://web:3000`
    (y `http://api:8000` para el subdominio de la API).
-4. **Levantar el stack**:
+5. **Levantar el stack**:
    ```bash
    docker compose -f docker-compose.prod.yml up -d --build
    ```
    Las migraciones corren solas al iniciar `api`
    (`alembic upgrade head`, ver `apps/api/Dockerfile.prod`).
-5. **Primer login y cuentas de staff reales**: entrar a `https://llita3d.cl/admin/login`
+6. **Primer login y cuentas de staff reales**: entrar a `https://llita3d.cl/admin/login`
    con `admin@llita3d.cl` / el `SEED_ADMIN_PASSWORD` elegido, y crear ahí
    mismo (por API, ver ejemplo de `curl` más arriba) una cuenta por cada rol
    que el equipo necesite (`COMERCIAL`, `CRM`, `PRODUCCION`, etc.) con
    contraseñas propias — no quedan credenciales de ejemplo en el código.
-6. **DNS**: con Cloudflare Tunnel no hace falta crear registros A/AAAA
-   manualmente — el túnel los gestiona al agregar la ruta pública (paso 3).
+7. **DNS**: con Cloudflare Tunnel no hace falta crear registros A/AAAA
+   manualmente — el túnel los gestiona al agregar la ruta pública (paso 4).
    Si se prefiere no usar Tunnel, apuntar `llita3d.cl` (registro A/AAAA, o
-   CNAME si el proveedor lo soporta) a la IP del VPS con proxy de Cloudflare
-   activado, y usar Caddy/nginx + certbot en vez del servicio `cloudflared`.
-7. **Backups**: el volumen `postgres_data` no se respalda solo. Como mínimo,
-   programar un `pg_dump` diario (cron) a un bucket externo antes de recibir
+   CNAME si el proveedor lo soporta) a la IP del VPS de Hetzner con proxy
+   de Cloudflare activado, y usar Caddy/nginx + certbot en vez del servicio
+   `cloudflared`.
+8. **Backups**: el volumen `postgres_data` no se respalda solo. Como mínimo,
+   programar un `pg_dump` diario (cron) a un bucket externo (o al servicio
+   de snapshots/backups de Hetzner, si se contrata) antes de recibir
    pedidos/pagos reales.
+9. **Verificación post-despliegue**: confirmar que `docker compose -f
+   docker-compose.prod.yml ps` muestra los 4 servicios healthy, que
+   `https://llita3d.cl` carga el sitio y que `https://llita3d.cl/admin/login`
+   permite entrar con el `SEED_ADMIN_PASSWORD`. Revisar logs con
+   `docker compose -f docker-compose.prod.yml logs -f api web` si algo falla.
