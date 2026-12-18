@@ -337,13 +337,21 @@ ambos servicios.
 
 ### Hosting: decisión — Hetzner Cloud
 
-Jefa eligió **Hetzner Cloud**. Plan recomendado: **CX23** (2 vCPU, 4 GB RAM,
-40 GB SSD NVMe, desde ~€5.99/mes, ~US$6-7/mes,
+Jefa eligió **Hetzner Cloud**. Plan recomendado: **CAX11** (Arm64/Ampere,
+2 vCPU, 4 GB RAM, 40 GB SSD NVMe, desde ~€6.49/mes, ~US$7/mes,
 [hetzner.com/cloud](https://www.hetzner.com/cloud/)) con **Ubuntu 22.04
 LTS**. Es más que suficiente para Postgres+FastAPI+Next.js en un negocio de
 tráfico bajo/medio; si el panel admin se siente lento con varios usuarios de
 staff a la vez, subir de tamaño es un cambio de plan sin tocar nada del
 despliegue.
+
+**Nota Arm64**: al ser CAX11 un servidor Arm (no x86/amd64), se verificaron
+las imágenes base de `docker-compose.prod.yml` y los `Dockerfile.prod`:
+`python:3.12-slim`, `node:20-alpine` y `postgres:16-alpine` son imágenes
+multi-arquitectura oficiales (publican variante `linux/arm64`), igual que
+`cloudflare/cloudflared:latest`. No se necesita ningún cambio en el código
+ni en los Dockerfiles para correr en Arm64; Docker descarga automáticamente
+la variante correcta según la arquitectura del servidor.
 
 Se descartaron plataformas serverless puras (Vercel, Netlify, etc.) porque
 el backend necesita un proceso FastAPI persistente y Postgres con
@@ -355,10 +363,12 @@ operativo.
 
 1. **Crear el servidor en Hetzner Cloud**:
    - Entrar a [console.hetzner.cloud](https://console.hetzner.cloud) →
-     crear proyecto → "Add Server" → ubicación (p. ej. Falkenstein/Nuremberg,
-     Alemania, o Ashburn si se prefiere EE.UU.), imagen **Ubuntu 22.04**,
-     tipo **CX23** (ajustar según tráfico real, ver arriba), agregar una
-     clave SSH propia (recomendado, en vez de contraseña).
+     crear proyecto → "Add Server" → ubicación **Falkenstein, Alemania**
+     (los servidores Arm64/CAX empezaron ahí; Hetzner los va sumando a otras
+     ubicaciones, confirmar disponibilidad al momento de crear el servidor),
+     imagen **Ubuntu 22.04**, tipo **CAX11** (categoría "Shared vCPU — Arm64",
+     ajustar tamaño según tráfico real, ver arriba), agregar una clave SSH
+     propia (recomendado, en vez de contraseña).
    - Al crearlo, Hetzner entrega una IP pública. Conectarse por SSH y
      aplicar actualizaciones del sistema:
      ```bash
