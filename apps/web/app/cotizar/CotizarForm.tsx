@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Producto } from "@/data/productos";
@@ -20,6 +20,22 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [referencia, setReferencia] = useState<string | null>(null);
 
+  // Cotizador asistido por IA: solo aparece si Jefa configuró OPENAI_API_KEY.
+  const [iaDisponible, setIaDisponible] = useState(false);
+  const [iaIntentosRestantes, setIaIntentosRestantes] = useState(3);
+  const [iaAnalizando, setIaAnalizando] = useState(false);
+  const [iaError, setIaError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/cotizar/ia")
+      .then((res) => res.json())
+      .then((data) => {
+        setIaDisponible(Boolean(data.disponible));
+        if (typeof data.intentosRestantes === "number") setIaIntentosRestantes(data.intentosRestantes);
+      })
+      .catch(() => setIaDisponible(false));
+  }, []);
+
   const [form, setForm] = useState({
     producto: productoInicial,
     cantidad: "",
@@ -30,7 +46,40 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
     nombre: "",
     email: "",
     telefono: "",
+    analisisIA: "",
   });
+
+  async function analizarImagenConIA(archivo: File) {
+    setIaError(null);
+    setIaAnalizando(true);
+    try {
+      const imagen = await new Promise<string>((resolve, reject) => {
+        const lector = new FileReader();
+        lector.onload = () => resolve(String(lector.result));
+        lector.onerror = () => reject(new Error("No pudimos leer la imagen."));
+        lector.readAsDataURL(archivo);
+      });
+
+      const res = await fetch("/api/cotizar/ia", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imagen }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setIaError(data.error ?? "No pudimos analizar la imagen.");
+        return;
+      }
+
+      actualizar("analisisIA", data.resultado);
+      if (typeof data.intentosRestantes === "number") setIaIntentosRestantes(data.intentosRestantes);
+    } catch {
+      setIaError("No pudimos analizar la imagen. Intenta nuevamente.");
+    } finally {
+      setIaAnalizando(false);
+    }
+  }
 
   function irA(nuevoPaso: number) {
     setDireccion(nuevoPaso > paso ? 1 : -1);
@@ -229,6 +278,31 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
               </span>
             </label>
 
+            {iaDisponible && (
+              <div className="mt-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
+                <p className="text-sm font-medium">Analizar foto de la pieza con IA (opcional, beta)</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Sube una foto y te sugerimos material y complejidad aproximados. Es solo una referencia,
+                  no reemplaza la cotización final. Tienes {iaIntentosRestantes} intento(s) disponibles.
+                </p>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={iaAnalizando || iaIntentosRestantes <= 0}
+                  className="mt-2 block w-full text-sm disabled:opacity-60"
+                  onChange={(e) => {
+                    const archivo = e.target.files?.[0];
+                    if (archivo) void analizarImagenConIA(archivo);
+                  }}
+                />
+                {iaAnalizando && <p className="mt-2 text-xs text-primary">Analizando imagen...</p>}
+                {iaError && <p className="mt-2 text-xs text-destructive">{iaError}</p>}
+                {form.analisisIA && (
+                  <p className="mt-2 rounded-md bg-surface p-2 text-xs text-foreground/90">{form.analisisIA}</p>
+                )}
+              </div>
+            )}
+
             <label className="mt-4 block text-sm font-medium">
               Fecha requerida de entrega (opcional)
               <input
@@ -307,13 +381,19 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
             </label>
 
             <label className="mt-4 block text-sm font-medium">
-              Teléfono
+              Teléfono (obligatorio)
               <input
                 type="tel"
+                required
+                minLength={6}
                 className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
                 value={form.telefono}
                 onChange={(e) => actualizar("telefono", e.target.value)}
               />
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Te escribiremos por WhatsApp a este número con tu cotización y los datos para pagar por
+                transferencia.
+              </span>
               {campoError("telefono") && <p className="mt-1 text-sm text-destructive">{campoError("telefono")}</p>}
             </label>
 
