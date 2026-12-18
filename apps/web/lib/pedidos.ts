@@ -89,3 +89,38 @@ export async function crearPedido(datos: {
   if (!token) return undefined;
   return apiFetch<Pedido>("/pedidos", { method: "POST", token, body: datos });
 }
+
+// Compra inmediata desde /tienda (sin cotización): el precio ya es conocido,
+// así que el pedido nace directo en estado COTIZADO y queda listo para pago.
+export async function comprarDirecto(datos: {
+  productoSlug: string;
+  productoNombre: string;
+  cantidad: number;
+  precioUnitario: number;
+}): Promise<Pedido> {
+  const token = await obtenerTokenCliente();
+  if (!token) throw new Error("Debes iniciar sesión para comprar.");
+  return apiFetch<Pedido>("/pedidos/compra-directa", { method: "POST", token, body: datos });
+}
+
+// El cliente confirma que recibió su pedido (LISTO -> ENTREGADO), lo que
+// habilita la calificación.
+export async function marcarPedidoRecibido(id: string): Promise<Pedido> {
+  const token = await obtenerTokenCliente();
+  if (!token) throw new Error("No autenticado.");
+  return apiFetch<Pedido>(`/pedidos/${id}/recibir`, { method: "POST", token });
+}
+
+export async function calificarPedido(
+  id: string,
+  estrellas: number,
+  comentario?: string,
+): Promise<Pedido> {
+  const token = await obtenerTokenCliente();
+  if (!token) throw new Error("No autenticado.");
+  return apiFetch<Pedido>(`/pedidos/${id}/calificar`, {
+    method: "POST",
+    token,
+    body: { estrellas, comentario: comentario || undefined },
+  });
+}

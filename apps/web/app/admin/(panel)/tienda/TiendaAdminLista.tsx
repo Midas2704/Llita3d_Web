@@ -1,0 +1,76 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import RevealGrid from "@/components/RevealGrid";
+import PlaceholderImage from "@/components/PlaceholderImage";
+import { ETIQUETAS_ESTADO_TIENDA, type ProductoTienda } from "@/lib/estadosTienda";
+
+const COLORES_ESTADO: Record<ProductoTienda["estado"], string> = {
+  DISPONIBLE: "bg-success/15 text-success",
+  AGOTADO: "bg-destructive/15 text-destructive",
+  EN_PRODUCCION: "bg-warning/15 text-warning",
+  PROXIMAMENTE: "bg-surface-elevated text-foreground/90",
+};
+
+export default function TiendaAdminLista({ productos }: { productos: ProductoTienda[] }) {
+  const router = useRouter();
+  const [eliminando, setEliminando] = useState<string | null>(null);
+
+  async function eliminar(id: string) {
+    if (!confirm("¿Eliminar este producto de la tienda?")) return;
+    setEliminando(id);
+    try {
+      await fetch(`/api/admin/tienda/${id}`, { method: "DELETE" });
+      router.refresh();
+    } finally {
+      setEliminando(null);
+    }
+  }
+
+  if (productos.length === 0) {
+    return <p className="mt-8 text-muted-foreground">Aún no hay productos en la tienda. Sube el primero.</p>;
+  }
+
+  return (
+    <RevealGrid className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {productos.map((p) => (
+        <div key={p.id} className="overflow-hidden rounded-xl border border-border">
+          {p.imagen ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={p.imagen} alt={p.nombre} className="h-36 w-full object-cover" />
+          ) : (
+            <PlaceholderImage seed={p.id} label={p.nombre} className="h-36 w-full" />
+          )}
+          <div className="p-4">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-semibold">{p.nombre}</p>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${COLORES_ESTADO[p.estado]}`}>
+                {ETIQUETAS_ESTADO_TIENDA[p.estado]}
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              ${p.precio.toLocaleString("es-CL")} · Stock: {p.stock}
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Link
+                href={`/admin/tienda/${p.id}/editar`}
+                className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition-colors hover:border-primary hover:text-primary"
+              >
+                Editar
+              </Link>
+              <button
+                onClick={() => eliminar(p.id)}
+                disabled={eliminando === p.id}
+                className="rounded-full border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:border-destructive/50 disabled:opacity-50"
+              >
+                {eliminando === p.id ? "Eliminando..." : "Eliminar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ))}
+    </RevealGrid>
+  );
+}

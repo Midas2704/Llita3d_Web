@@ -4,6 +4,7 @@ import { CATEGORIAS_GASTO } from "./estadosFinanzas";
 import { ESTADOS_ENVIO } from "./estadosLogistica";
 import { CANALES_CAMPANA, ESTADOS_CAMPANA } from "./estadosMarketing";
 import { MATERIALES_IMPRESION } from "./estadosCalculadora";
+import { ESTADOS_PRODUCTO_TIENDA } from "./estadosTienda";
 
 // RF-WEB-COT-001..008: formulario de cotización (solicitud SOL, sin prometer precio/plazo).
 export const cotizacionSchema = z.object({
@@ -196,6 +197,32 @@ export const confirmarPagoSchema = z.object({
   nota: z.string().trim().max(500).optional().or(z.literal("")),
 });
 export type ConfirmarPagoInput = z.infer<typeof confirmarPagoSchema>;
+
+// Calificación del cliente al recibir un pedido (1-5 estrellas + comentario opcional).
+export const calificarPedidoSchema = z.object({
+  estrellas: z.coerce.number().int().min(1, "Elige al menos 1 estrella.").max(5),
+  comentario: z.string().trim().max(500).optional().or(z.literal("")),
+});
+export type CalificarPedidoInput = z.infer<typeof calificarPedidoSchema>;
+
+// Compra inmediata desde /tienda.
+export const comprarTiendaSchema = z.object({
+  productoId: z.string().trim().min(1),
+  cantidad: z.coerce.number().int().min(1, "La cantidad mínima es 1 unidad."),
+});
+export type ComprarTiendaInput = z.infer<typeof comprarTiendaSchema>;
+
+// Gestión de productos de /admin/tienda.
+export const productoTiendaSchema = z.object({
+  nombre: z.string().trim().min(2, "Ingresa el nombre del producto.").max(120),
+  descripcion: z.string().trim().min(10, "La descripción debe tener al menos 10 caracteres.").max(2000),
+  categoriaSlug: z.string().trim().min(1, "Selecciona una categoría."),
+  precio: z.coerce.number({ message: "Ingresa un precio válido." }).min(1, "Ingresa un precio válido."),
+  estado: z.enum(ESTADOS_PRODUCTO_TIENDA),
+  stock: z.coerce.number({ message: "Ingresa un stock válido." }).int().min(0),
+  imagen: z.string().nullable().default(null),
+});
+export type ProductoTiendaInput = z.infer<typeof productoTiendaSchema>;
 
 // Panel Finanzas (/admin/finanzas): E07.
 export const crearGastoSchema = z.object({

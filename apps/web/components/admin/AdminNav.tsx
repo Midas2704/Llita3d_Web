@@ -17,6 +17,7 @@ import {
   Megaphone,
   BarChart3,
   ShieldCheck,
+  Store,
   LogOut,
 } from "lucide-react";
 
@@ -34,6 +35,7 @@ const links = [
     roles: ["SUPERADMIN", "COMERCIAL", "CRM", "PRODUCCION", "INVENTARIO", "FINANZAS", "LOGISTICA", "MARKETING"],
   },
   { href: "/admin/catalogo", label: "Catálogo", icon: Package, roles: ["SUPERADMIN", "COMERCIAL"] },
+  { href: "/admin/tienda", label: "Tienda", icon: Store, roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/pedidos", label: "Pedidos", icon: ClipboardList, roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/clientes", label: "Clientes", icon: Users, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
   { href: "/admin/oportunidades", label: "Oportunidades", icon: Target, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },

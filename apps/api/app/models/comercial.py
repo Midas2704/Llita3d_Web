@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -86,6 +86,9 @@ class Pedido(Base):
     pago: Mapped["PagoPedido | None"] = relationship(
         back_populates="pedido", uselist=False, cascade="all, delete-orphan"
     )
+    calificacion: Mapped["CalificacionPedido | None"] = relationship(
+        back_populates="pedido", uselist=False, cascade="all, delete-orphan"
+    )
 
 
 class EventoHistorialPedido(Base):
@@ -115,6 +118,23 @@ class PagoPedido(Base):
     nota_confirmacion: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     pedido: Mapped[Pedido] = relationship(back_populates="pago")
+
+
+class CalificacionPedido(Base):
+    """Calificación (1-5 estrellas + comentario opcional) que el cliente deja
+    al recibir un pedido (estado ENTREGADO). Una por pedido."""
+
+    __tablename__ = "calificaciones_pedido"
+    __table_args__ = (CheckConstraint("estrellas BETWEEN 1 AND 5", name="ck_calificacion_estrellas"),)
+
+    pedido_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("pedidos.id"), primary_key=True
+    )
+    estrellas: Mapped[int] = mapped_column(Integer, nullable=False)
+    comentario: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    pedido: Mapped[Pedido] = relationship(back_populates="calificacion")
 
 
 class Submission(Base):

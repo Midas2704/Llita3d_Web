@@ -8,6 +8,7 @@ import { Menu, X } from "lucide-react";
 
 const links = [
   { href: "/catalogo", label: "Catálogo" },
+  { href: "/tienda", label: "Tienda" },
   { href: "/materiales", label: "Materiales" },
   { href: "/portafolio", label: "Portafolio" },
   { href: "/impresion-3d", label: "Impresión 3D" },
