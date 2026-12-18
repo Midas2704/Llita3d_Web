@@ -7,8 +7,11 @@ export const metadata = {
 export default function ContactoPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
-      <h1 className="text-3xl font-bold">Contacto</h1>
-      <p className="mt-2 text-muted-foreground">
+      <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
+        Contacto
+      </span>
+      <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Hablemos de tu proyecto</h1>
+      <p className="mt-4 text-muted-foreground">
         ¿Tienes una consulta general? Escríbenos. Si ya sabes lo que necesitas fabricar,
         mejor usa el{" "}
         <a href="/cotizar" className="text-primary hover:underline">
