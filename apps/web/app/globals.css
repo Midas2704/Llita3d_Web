@@ -62,6 +62,10 @@
   /*
    * Ambient site background: soft blue glows (no grid lines). The logo
    * watermark itself is rendered by <LogoWatermark /> in the root layout.
+   *
+   * background-attachment: fixed is only applied from md up: on mobile,
+   * the browser's address bar resizes the viewport while scrolling, which
+   * makes a fixed background jump and look stretched vertically.
    */
   .site-background {
     background-color: hsl(var(--background));
@@ -69,6 +73,11 @@
       radial-gradient(1100px circle at 12% -10%, hsl(var(--primary) / 0.18), transparent 60%),
       radial-gradient(900px circle at 112% 8%, hsl(var(--accent) / 0.14), transparent 55%),
       radial-gradient(900px circle at 50% 115%, hsl(var(--primary) / 0.12), transparent 60%);
-    background-attachment: fixed, fixed, fixed;
+  }
+
+  @media (min-width: 768px) {
+    .site-background {
+      background-attachment: fixed, fixed, fixed;
+    }
   }
 }
