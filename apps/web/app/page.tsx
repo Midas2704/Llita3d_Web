@@ -6,7 +6,6 @@ import { obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
-import Testimonios from "@/components/Testimonios";
 import Faq from "@/components/Faq";
 import { ArrowRight, Sparkles } from "lucide-react";
 
@@ -140,9 +139,6 @@ export default async function Home() {
           </div>
         </section>
       )}
-
-      {/* RF-WEB-INI-005/006: clientes/marcas y testimonios (contenido de ejemplo) */}
-      <Testimonios />
 
       <Faq />
 
