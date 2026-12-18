@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
+import PrintIllustration from "@/components/PrintIllustration";
 
 // Hero animado de la home: texto que entra en cascada + formas flotantes de fondo,
 // para que la primera pantalla se sienta dinámica en vez de una imagen estática.
@@ -22,7 +23,8 @@ export default function Hero() {
         transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
       />
 
-      <div className="relative mx-auto max-w-6xl px-4 py-20 sm:py-28">
+      <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:py-28 lg:grid-cols-2 lg:items-center">
+      <div>
         <motion.p
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -69,6 +71,15 @@ export default function Hero() {
             Ver catálogo
           </Link>
         </motion.div>
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.6, delay: 0.3 }}
+      >
+        <PrintIllustration />
+      </motion.div>
       </div>
     </section>
   );
