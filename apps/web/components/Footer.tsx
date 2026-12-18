@@ -43,7 +43,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2">
                 <MessageCircle size={16} className="text-primary" aria-hidden />
-                WhatsApp: +56 9 0000 0000 (dato de ejemplo)
+                WhatsApp: +56 9 4875 2240
               </li>
               <li className="flex items-center gap-2">
                 <Mail size={16} className="text-primary" aria-hidden />
