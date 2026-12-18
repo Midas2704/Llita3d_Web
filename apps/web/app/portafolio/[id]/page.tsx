@@ -1,21 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { trabajosPortafolio, getTrabajo } from "@/data/portafolio";
-import PlaceholderImage from "@/components/PlaceholderImage";
+import { obtenerTrabajoPublico, urlImagenPortafolio } from "@/lib/portafolio";
 
-export function generateStaticParams() {
-  return trabajosPortafolio.map((t) => ({ slug: t.slug }));
-}
+export const dynamic = "force-dynamic";
 
-type Params = { params: { slug: string } };
+type Params = { params: { id: string } };
 
-export function generateMetadata({ params }: Params) {
-  const trabajo = getTrabajo(params.slug);
+export async function generateMetadata({ params }: Params) {
+  const trabajo = await obtenerTrabajoPublico(params.id);
   return { title: trabajo ? `${trabajo.titulo} — Llita.3D` : "Portafolio — Llita.3D" };
 }
 
-export default function TrabajoPage({ params }: Params) {
-  const trabajo = getTrabajo(params.slug);
+export default async function TrabajoPage({ params }: Params) {
+  const trabajo = await obtenerTrabajoPublico(params.id);
   if (!trabajo) notFound();
 
   return (
@@ -26,11 +23,11 @@ export default function TrabajoPage({ params }: Params) {
       <h1 className="mt-4 text-3xl font-bold">{trabajo.titulo}</h1>
       <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">{trabajo.categoria}</p>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        {trabajo.imagenes.map((img) => (
-          <PlaceholderImage key={img} seed={img} label={trabajo.titulo} className="h-56 w-full rounded-xl" />
-        ))}
-      </div>
+      <img
+        src={urlImagenPortafolio(trabajo.imagenUrl)}
+        alt={trabajo.titulo}
+        className="mt-6 h-80 w-full rounded-xl object-cover sm:h-96"
+      />
 
       <p className="mt-6 text-muted-foreground">{trabajo.descripcion}</p>
 

@@ -5,6 +5,12 @@ RUN npm ci
 
 FROM node:20-alpine AS builder
 WORKDIR /app
+# NEXT_PUBLIC_API_URL se inyecta en el bundle del navegador en build time
+# (lo necesitan las imágenes del portafolio en /uploads, servidas directo
+# desde apps/api): debe pasarse como build arg, no basta con env_file en
+# runtime.
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

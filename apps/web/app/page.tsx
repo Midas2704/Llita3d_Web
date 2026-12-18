@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { categorias } from "@/data/categorias";
 import { listarProductos } from "@/lib/catalogo";
-import { trabajosPortafolio } from "@/data/portafolio";
+import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
@@ -14,7 +14,8 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const productos = await listarProductos();
   const destacados = productos.slice(0, 4);
-  const recientes = trabajosPortafolio.slice(0, 3);
+  const portafolio = await listarPortafolioPublico();
+  const recientes = portafolio.slice(0, 3);
 
   return (
     <div>
@@ -92,16 +93,23 @@ export default async function Home() {
         <RevealGrid className="mt-6 grid gap-6 sm:grid-cols-3">
           {recientes.map((t) => (
             <Link
-              key={t.slug}
-              href={`/portafolio/${t.slug}`}
+              key={t.id}
+              href={`/portafolio/${t.id}`}
               className="group overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
             >
-              <PlaceholderImage seed={t.slug} label={t.titulo} className="h-40 w-full transition-transform duration-500 group-hover:scale-105" />
+              <img
+                src={urlImagenPortafolio(t.imagenUrl)}
+                alt={t.titulo}
+                className="h-40 w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
               <div className="p-4">
                 <p className="font-semibold group-hover:text-primary">{t.titulo}</p>
               </div>
             </Link>
           ))}
+          {recientes.length === 0 && (
+            <p className="text-sm text-muted-foreground">Pronto compartiremos trabajos recientes aquí.</p>
+          )}
         </RevealGrid>
       </section>
 

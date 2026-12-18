@@ -3,18 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import PlaceholderImage from "@/components/PlaceholderImage";
-import type { TrabajoPortafolio } from "@/data/portafolio";
-
-const filtros: { valor: TrabajoPortafolio["categoria"] | "todos"; etiqueta: string }[] = [
-  { valor: "todos", etiqueta: "Todos" },
-  { valor: "deportivo", etiqueta: "Deportivo" },
-  { valor: "corporativo", etiqueta: "Corporativo" },
-  { valor: "especial", etiqueta: "Diseños especiales" },
-];
+import { urlImagenPortafolio, type TrabajoPortafolio } from "@/lib/portafolioCliente";
 
 export default function FiltroPortafolio({ trabajos }: { trabajos: TrabajoPortafolio[] }) {
-  const [filtro, setFiltro] = useState<(typeof filtros)[number]["valor"]>("todos");
+  const categorias = Array.from(new Set(trabajos.map((t) => t.categoria))).sort();
+  const filtros: { valor: string; etiqueta: string }[] = [
+    { valor: "todos", etiqueta: "Todos" },
+    ...categorias.map((c) => ({ valor: c, etiqueta: c.charAt(0).toUpperCase() + c.slice(1) })),
+  ];
+  const [filtro, setFiltro] = useState("todos");
 
   const visibles = trabajos.filter((t) => filtro === "todos" || t.categoria === filtro);
 
@@ -48,7 +45,7 @@ export default function FiltroPortafolio({ trabajos }: { trabajos: TrabajoPortaf
         <AnimatePresence mode="popLayout">
           {visibles.map((t) => (
             <motion.div
-              key={t.slug}
+              key={t.id}
               layout
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -57,8 +54,12 @@ export default function FiltroPortafolio({ trabajos }: { trabajos: TrabajoPortaf
               transition={{ duration: 0.2 }}
               className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-shadow hover:border-primary/40 hover:shadow-lg"
             >
-              <Link href={`/portafolio/${t.slug}`} className="group block">
-                <PlaceholderImage seed={t.slug} label={t.titulo} className="h-44 w-full" />
+              <Link href={`/portafolio/${t.id}`} className="group block">
+                <img
+                  src={urlImagenPortafolio(t.imagenUrl)}
+                  alt={t.titulo}
+                  className="h-44 w-full object-cover"
+                />
                 <div className="p-4">
                   <p className="font-semibold group-hover:text-primary">{t.titulo}</p>
                   <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">{t.categoria}</p>
