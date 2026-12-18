@@ -335,15 +335,14 @@ ambos servicios.
   build de ambas imágenes también funciona ahí (debería, ya que usan
   paquetes estándar de `apt`/`npm`, pero no quedó verificado en esta sesión).
 
-### Hosting: decisión — Clouding.io
+### Hosting: decisión — Hetzner Cloud
 
-Jefa eligió **Clouding.io** (VPS español, factura en euros, útil para
-cumplimiento/latencia si hay algo relacionado con España/LatAm). Plan
-recomendado: **2 GB RAM / 1 vCore / 30 GB SSD NVMe** (~€0.011/hora, tope
-~€8/mes) con **Ubuntu 22.04 LTS**. Es el mínimo cómodo para
-Postgres+FastAPI+Next.js en un negocio de tráfico bajo/medio; si el panel
-admin se siente lento con varios usuarios de staff a la vez, subir a 4 GB
-RAM / 2 vCore (~€16/mes tope) es un cambio de plan sin tocar nada del
+Jefa eligió **Hetzner Cloud**. Plan recomendado: **CX22** (2 vCPU, 4 GB RAM,
+40 GB SSD NVMe, ~€5.49-5.99/mes, ~US$6-7/mes,
+[hetzner.com/cloud](https://www.hetzner.com/cloud/)) con **Ubuntu 22.04
+LTS**. Es más que suficiente para Postgres+FastAPI+Next.js en un negocio de
+tráfico bajo/medio; si el panel admin se siente lento con varios usuarios de
+staff a la vez, subir de tamaño es un cambio de plan sin tocar nada del
 despliegue.
 
 Se descartaron plataformas serverless puras (Vercel, Netlify, etc.) porque
@@ -352,15 +351,16 @@ conexiones largas, no funciones serverless. Railway queda como alternativa
 si en el futuro se prefiere pagar más por cero administración de sistema
 operativo.
 
-### Pasos exactos de despliegue (Clouding.io + Cloudflare Tunnel)
+### Pasos exactos de despliegue (Hetzner Cloud + Cloudflare Tunnel)
 
-1. **Crear el servidor en Clouding.io**:
-   - Entrar a [clouding.io](https://clouding.io) → crear cuenta → en el
-     configurador del panel (portal.clouding.io), elegir licencia **Linux**,
-     imagen **Ubuntu 22.04 LTS**, y el tamaño **2 GB RAM / 1 vCore / 30 GB
-     SSD NVMe** (ajustar según tráfico real, ver arriba).
-   - Al crearlo, Clouding entrega una IP pública y la contraseña/clave SSH
-     de `root`. Conectarse por SSH y aplicar actualizaciones del sistema:
+1. **Crear el servidor en Hetzner Cloud**:
+   - Entrar a [console.hetzner.cloud](https://console.hetzner.cloud) →
+     crear proyecto → "Add Server" → ubicación (p. ej. Falkenstein/Nuremberg,
+     Alemania, o Ashburn si se prefiere EE.UU.), imagen **Ubuntu 22.04**,
+     tipo **CX22** (ajustar según tráfico real, ver arriba), agregar una
+     clave SSH propia (recomendado, en vez de contraseña).
+   - Al crearlo, Hetzner entrega una IP pública. Conectarse por SSH y
+     aplicar actualizaciones del sistema:
      ```bash
      ssh root@<ip-del-servidor>
      apt-get update && apt-get upgrade -y
@@ -368,7 +368,8 @@ operativo.
    - (Recomendado) crear un usuario sin privilegios de root para operar el
      servidor en vez de usar `root` directamente, y habilitar el firewall
      básico (`ufw allow OpenSSH && ufw enable`) ya que Cloudflare Tunnel no
-     necesita abrir los puertos 80/443.
+     necesita abrir los puertos 80/443. Hetzner también ofrece un Firewall
+     gestionado desde la consola (Networking > Firewalls) como capa extra.
 2. **Instalar Docker Engine y el plugin Compose** (Ubuntu 22.04):
    ```bash
    curl -fsSL https://get.docker.com | sh
@@ -405,12 +406,12 @@ operativo.
 7. **DNS**: con Cloudflare Tunnel no hace falta crear registros A/AAAA
    manualmente — el túnel los gestiona al agregar la ruta pública (paso 4).
    Si se prefiere no usar Tunnel, apuntar `llita3d.cl` (registro A/AAAA, o
-   CNAME si el proveedor lo soporta) a la IP del VPS de Clouding con proxy
+   CNAME si el proveedor lo soporta) a la IP del VPS de Hetzner con proxy
    de Cloudflare activado, y usar Caddy/nginx + certbot en vez del servicio
    `cloudflared`.
 8. **Backups**: el volumen `postgres_data` no se respalda solo. Como mínimo,
    programar un `pg_dump` diario (cron) a un bucket externo (o al servicio
-   de snapshots/backups de Clouding, si se contrata) antes de recibir
+   de snapshots/backups de Hetzner, si se contrata) antes de recibir
    pedidos/pagos reales.
 9. **Verificación post-despliegue**: confirmar que `docker compose -f
    docker-compose.prod.yml ps` muestra los 4 servicios healthy, que
