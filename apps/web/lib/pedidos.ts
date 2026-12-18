@@ -6,6 +6,7 @@ import {
   type EstadoPedido,
   type EventoHistorial,
   type MetodoPago,
+  type OpcionesPago,
   type Pedido,
 } from "./estados";
 
@@ -66,6 +67,30 @@ export async function iniciarPago(id: string, _clienteEmail: string, metodo: Met
   const token = await obtenerTokenCliente();
   if (!token) throw new Error("Pedido no encontrado.");
   return apiFetch<Pedido>(`/pedidos/${id}/pago`, { method: "POST", token, body: { metodo } });
+}
+
+// Precio final por cada medio de pago (transferencia con descuento, ver
+// apps/api .../pedidos.py: GET /pedidos/{id}/pago/opciones).
+export async function obtenerOpcionesPago(id: string): Promise<OpcionesPago | undefined> {
+  const token = await obtenerTokenCliente();
+  if (!token) return undefined;
+  try {
+    return await apiFetch<OpcionesPago>(`/pedidos/${id}/pago/opciones`, { token });
+  } catch {
+    return undefined;
+  }
+}
+
+// Mercado Pago (Checkout Pro): crea la preferencia en el backend y devuelve
+// el link al que hay que redirigir al cliente para que pague.
+export async function iniciarPagoMercadoPago(id: string): Promise<string> {
+  const token = await obtenerTokenCliente();
+  if (!token) throw new Error("No autenticado.");
+  const respuesta = await apiFetch<{ initPoint: string }>(`/pedidos/${id}/pago/mercadopago`, {
+    method: "POST",
+    token,
+  });
+  return respuesta.initPoint;
 }
 
 // Confirmación de pago recibido (E05): la hace el equipo (COMERCIAL/FINANZAS)

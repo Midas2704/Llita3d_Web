@@ -8,14 +8,17 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import Principal, get_current_cliente, get_current_principal, require_roles
 from app.core.audit import registrar_auditoria
+from app.core.config import settings
 from app.core.rate_limit import client_ip
 from app.db.base import get_db
 from app.models.comercial import (
+    DESCUENTO_TRANSFERENCIA,
     METODOS_PAGO_HABILITADOS,
     CalificacionPedido,
     Cliente,
     EstadoPedido,
     EventoHistorialPedido,
+    MetodoPago,
     PagoPedido,
     Pedido,
 )
@@ -27,8 +30,12 @@ from app.schemas.comercial import (
     ConfirmarPagoRequest,
     CrearPedidoRequest,
     IniciarPagoRequest,
+    MercadoPagoPreferenceResponse,
+    OpcionesPagoResponse,
+    OpcionPagoResponse,
     PedidoResponse,
 )
+from app.services.mercadopago import MercadoPagoError, crear_preferencia
 
 router = APIRouter(prefix="/pedidos", tags=["pedidos"])
 
@@ -201,6 +208,58 @@ def actualizar_estado(
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 
+def _habilitado(metodo: MetodoPago) -> bool:
+    if metodo == MetodoPago.MERCADOPAGO:
+        return settings.mercadopago_habilitado
+    if metodo == MetodoPago.FLOW:
+        return settings.flow_habilitado
+    return metodo in METODOS_PAGO_HABILITADOS
+
+
+@router.get("/{pedido_id}/pago/opciones", response_model=OpcionesPagoResponse)
+def opciones_pago(
+    pedido_id: str,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> OpcionesPagoResponse:
+    """Precio final por cada medio de pago: transferencia tiene descuento
+    porque evita la comisión de pasarela (ver DESCUENTO_TRANSFERENCIA)."""
+    pedido = _obtener_o_404(db, pedido_id)
+    if pedido.cliente_id != cliente.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+    if pedido.total is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "El pedido no tiene un total definido.")
+
+    total = float(pedido.total)
+    monto_transferencia = round(total * (1 - DESCUENTO_TRANSFERENCIA), 2)
+    return OpcionesPagoResponse(
+        totalBase=total,
+        descuentoTransferenciaPct=DESCUENTO_TRANSFERENCIA,
+        opciones=[
+            OpcionPagoResponse(
+                metodo=MetodoPago.TRANSFERENCIA, habilitado=True, monto=monto_transferencia
+            ),
+            OpcionPagoResponse(
+                metodo=MetodoPago.MERCADOPAGO, habilitado=_habilitado(MetodoPago.MERCADOPAGO), monto=total
+            ),
+            OpcionPagoResponse(metodo=MetodoPago.FLOW, habilitado=_habilitado(MetodoPago.FLOW), monto=total),
+        ],
+    )
+
+
+def _validar_pedido_para_pago(db: Session, pedido_id: str, cliente: Cliente) -> Pedido:
+    pedido = _obtener_o_404(db, pedido_id)
+    if pedido.cliente_id != cliente.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+    if pedido.estado != EstadoPedido.COTIZADO:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Este pedido no tiene una cotización aprobada lista para pago."
+        )
+    if pedido.total is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "El pedido no tiene un total definido.")
+    return pedido
+
+
 @router.post("/{pedido_id}/pago", response_model=PedidoResponse)
 def iniciar_pago(
     pedido_id: str,
@@ -208,27 +267,23 @@ def iniciar_pago(
     cliente: Cliente = Depends(get_current_cliente),
     db: Session = Depends(get_db),
 ) -> PedidoResponse:
-    pedido = _obtener_o_404(db, pedido_id)
-    if pedido.cliente_id != cliente.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
-    if payload.metodo not in METODOS_PAGO_HABILITADOS:
+    """Transferencia bancaria (manual, se confirma luego desde /admin). Para
+    Mercado Pago usa POST /{id}/pago/mercadopago, que crea la preferencia y
+    redirige al cliente en vez de generar instrucciones de transferencia."""
+    pedido = _validar_pedido_para_pago(db, pedido_id, cliente)
+    if payload.metodo != MetodoPago.TRANSFERENCIA or not _habilitado(payload.metodo):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, "Este método de pago todavía no está disponible."
         )
-    if pedido.estado != EstadoPedido.COTIZADO:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "Este pedido no tiene una cotización aprobada lista para pago."
-        )
-    if pedido.total is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "El pedido no tiene un total definido.")
 
     referencia = f"PAG-{pedido.referencia}"
-    instrucciones = _instrucciones_transferencia(float(pedido.total), referencia)
+    monto = round(float(pedido.total) * (1 - DESCUENTO_TRANSFERENCIA), 2)
+    instrucciones = _instrucciones_transferencia(monto, referencia)
 
     pago = PagoPedido(
         pedido_id=pedido.id,
         metodo=payload.metodo,
-        monto=pedido.total,
+        monto=monto,
         referencia=referencia,
         instrucciones=instrucciones,
     )
@@ -243,6 +298,67 @@ def iniciar_pago(
     db.add(pedido)
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
+
+
+@router.post("/{pedido_id}/pago/mercadopago", response_model=MercadoPagoPreferenceResponse)
+def iniciar_pago_mercadopago(
+    pedido_id: str,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> MercadoPagoPreferenceResponse:
+    if not settings.mercadopago_habilitado:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "Mercado Pago todavía no está disponible."
+        )
+    pedido = _validar_pedido_para_pago(db, pedido_id, cliente)
+
+    referencia = f"PAG-{pedido.referencia}"
+    monto = float(pedido.total)
+    base_web = settings.public_web_url.rstrip("/")
+    volver = f"{base_web}/mi-cuenta/pedidos/{pedido.id}/pago"
+    try:
+        preferencia = crear_preferencia(
+            referencia=referencia,
+            descripcion=f"{pedido.producto_nombre} ({pedido.referencia})",
+            monto=monto,
+            back_urls={
+                "success": f"{volver}?mp_estado=exito",
+                "failure": f"{volver}?mp_estado=error",
+                "pending": f"{volver}?mp_estado=pendiente",
+            },
+            notification_url=(
+                f"{settings.api_public_url.rstrip('/')}/api/v1/webhooks/mercadopago"
+                if settings.api_public_url
+                else None
+            ),
+        )
+    except MercadoPagoError:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY, "No pudimos conectar con Mercado Pago. Intenta nuevamente."
+        )
+
+    init_point = preferencia.get("init_point") or preferencia.get("sandbox_init_point")
+    if not init_point:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Mercado Pago no devolvió un link de pago.")
+
+    pago = PagoPedido(
+        pedido_id=pedido.id,
+        metodo=MetodoPago.MERCADOPAGO,
+        monto=monto,
+        referencia=referencia,
+        instrucciones="Pago gestionado por Mercado Pago. Se confirmará automáticamente al aprobarse.",
+    )
+    pedido.estado = EstadoPedido.PENDIENTE_PAGO
+    evento = EventoHistorialPedido(
+        pedido_id=pedido.id,
+        estado=EstadoPedido.PENDIENTE_PAGO,
+        nota="Cliente seleccionó mercadopago como método de pago.",
+    )
+    db.add(pago)
+    db.add(evento)
+    db.add(pedido)
+    db.commit()
+    return MercadoPagoPreferenceResponse(initPoint=init_point)
 
 
 @router.post(
@@ -330,15 +446,13 @@ def calificar(
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 
-# Datos bancarios de ejemplo. SUPUESTO: reemplazar por los datos reales de
-# Llita.3D (RUT/razón social aún no definidos) antes de publicar en producción.
 _DATOS_TRANSFERENCIA = {
-    "banco": "Banco Estado",
-    "tipoCuenta": "Cuenta RUT",
-    "numeroCuenta": "00000000000",
-    "titular": "Por definir (RUT/razón social pendiente)",
-    "rut": "Por definir",
-    "email": "pagos@llita3d.cl",
+    "banco": "Mercado Pago",
+    "tipoCuenta": "Cuenta Vista",
+    "numeroCuenta": "1071827240",
+    "titular": "Angella Javiera Sánchez López",
+    "rut": "20.776.101-K",
+    "email": "angellasanchez220@gmail.com",
 }
 
 

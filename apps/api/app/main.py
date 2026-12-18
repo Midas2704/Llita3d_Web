@@ -13,6 +13,7 @@ from app.api.v1 import (
     pedidos,
     portafolio,
     submissions,
+    webhooks,
 )
 from app.core.config import settings
 
@@ -37,6 +38,7 @@ app.include_router(submissions.router, prefix="/api/v1")
 app.include_router(calculadora.router, prefix="/api/v1")
 app.include_router(calificaciones.router, prefix="/api/v1")
 app.include_router(portafolio.router, prefix="/api/v1")
+app.include_router(webhooks.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")

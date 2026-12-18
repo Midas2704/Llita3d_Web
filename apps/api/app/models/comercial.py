@@ -34,9 +34,21 @@ class MetodoPago(str, enum.Enum):
     TRANSFERENCIA = "TRANSFERENCIA"
     WEBPAY = "WEBPAY"
     MERCADOPAGO = "MERCADOPAGO"
+    FLOW = "FLOW"
 
 
+# TRANSFERENCIA siempre está disponible. MERCADOPAGO y FLOW dependen de que
+# haya credenciales configuradas (ver app.core.config.settings) y se evalúan
+# en tiempo de ejecución en el router de pedidos, no acá.
 METODOS_PAGO_HABILITADOS = {MetodoPago.TRANSFERENCIA}
+
+# Los precios del catálogo ya incluyen la comisión de pasarela (Mercado
+# Pago/Flow cobran ~3.5% por transacción). Pagar por transferencia evita esa
+# comisión, así que se traspasa como descuento al cliente en vez de guardarla
+# como margen extra. No es IVA (eso depende de que el negocio esté habilitado
+# para emitir boletas/facturas, regla de negocio aún pendiente): es
+# simplemente el costo de la pasarela, visible solo en los métodos que la usan.
+DESCUENTO_TRANSFERENCIA = 0.035
 
 
 class TipoSubmission(str, enum.Enum):

@@ -161,6 +161,22 @@ class CompraDirectaRequest(BaseModel):
     precioUnitario: float = Field(gt=0)
 
 
+class OpcionPagoResponse(BaseModel):
+    metodo: MetodoPago
+    habilitado: bool
+    monto: float
+
+
+class OpcionesPagoResponse(BaseModel):
+    totalBase: float
+    descuentoTransferenciaPct: float
+    opciones: list[OpcionPagoResponse]
+
+
+class MercadoPagoPreferenceResponse(BaseModel):
+    initPoint: str
+
+
 class ResumenCalificacionesResponse(BaseModel):
     total: int
     promedio: float
