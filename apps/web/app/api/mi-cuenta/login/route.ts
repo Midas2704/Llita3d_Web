@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { loginClienteSchema } from "@/lib/validation";
-import { buscarClientePorEmail, verificarPassword } from "@/lib/clientes";
-import { crearSesionCliente } from "@/lib/session";
+import { loginCliente } from "@/lib/clientes";
+import { ApiError } from "@/lib/apiClient";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -17,11 +17,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const cliente = await buscarClientePorEmail(resultado.data.email);
-  if (!cliente || !verificarPassword(cliente, resultado.data.password)) {
-    return NextResponse.json({ error: "Correo o contraseña incorrectos." }, { status: 401 });
+  try {
+    await loginCliente(resultado.data.email, resultado.data.password);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    const mensaje = error instanceof ApiError ? error.message : "No pudimos iniciar sesión.";
+    return NextResponse.json({ error: mensaje }, { status: error instanceof ApiError ? error.status : 500 });
   }
-
-  await crearSesionCliente({ tipo: "cliente", email: cliente.email, nombre: cliente.nombre });
-  return NextResponse.json({ ok: true });
 }

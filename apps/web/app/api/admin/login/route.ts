@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { loginStaffSchema } from "@/lib/validation";
-import { buscarStaffPorEmail, verificarPasswordStaff } from "@/lib/staff";
+import { apiFetch, ApiError } from "@/lib/apiClient";
 import { crearSesionStaff } from "@/lib/session";
 
 export async function POST(request: Request) {
@@ -17,11 +17,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const staff = buscarStaffPorEmail(resultado.data.email);
-  if (!staff || !verificarPasswordStaff(staff, resultado.data.password)) {
-    return NextResponse.json({ error: "Correo o contraseña incorrectos." }, { status: 401 });
+  try {
+    const { access_token } = await apiFetch<{ access_token: string }>("/auth/login", {
+      method: "POST",
+      body: resultado.data,
+    });
+    await crearSesionStaff(access_token);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    const mensaje = error instanceof ApiError ? error.message : "No pudimos iniciar sesión.";
+    return NextResponse.json({ error: mensaje }, { status: error instanceof ApiError ? error.status : 500 });
   }
-
-  await crearSesionStaff({ tipo: "staff", email: staff.email, nombre: staff.nombre, rol: staff.rol });
-  return NextResponse.json({ ok: true });
 }

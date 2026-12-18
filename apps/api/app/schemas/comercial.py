@@ -1,0 +1,141 @@
+from datetime import datetime
+
+from pydantic import BaseModel, EmailStr, Field
+
+from app.models.comercial import EstadoPedido, MetodoPago, TipoSubmission
+
+
+class RegistroClienteRequest(BaseModel):
+    nombre: str = Field(min_length=2, max_length=120)
+    email: EmailStr
+    telefono: str = Field(min_length=6, max_length=30)
+    password: str = Field(min_length=6, max_length=100)
+
+
+class LoginClienteRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1)
+
+
+class ActualizarPerfilClienteRequest(BaseModel):
+    nombre: str = Field(min_length=2, max_length=120)
+    telefono: str = Field(min_length=6, max_length=30)
+    direccion: str = Field(default="", max_length=200)
+
+
+class ClienteResponse(BaseModel):
+    id: str
+    nombre: str
+    email: str
+    telefono: str
+    direccion: str
+    creadoEn: datetime
+
+    @classmethod
+    def from_model(cls, cliente) -> "ClienteResponse":
+        return cls(
+            id=str(cliente.id),
+            nombre=cliente.nombre,
+            email=cliente.email,
+            telefono=cliente.telefono,
+            direccion=cliente.direccion,
+            creadoEn=cliente.created_at,
+        )
+
+
+class ClienteConTokenResponse(BaseModel):
+    cliente: ClienteResponse
+    access_token: str
+
+
+class EventoHistorialResponse(BaseModel):
+    estado: EstadoPedido
+    fecha: datetime
+    nota: str | None = None
+
+    @classmethod
+    def from_model(cls, evento) -> "EventoHistorialResponse":
+        return cls(estado=evento.estado, fecha=evento.fecha, nota=evento.nota)
+
+
+class PagoResponse(BaseModel):
+    metodo: MetodoPago
+    monto: float
+    referencia: str
+    instrucciones: str
+    creadoEn: datetime
+    confirmadoEn: datetime | None = None
+    notaConfirmacion: str | None = None
+
+    @classmethod
+    def from_model(cls, pago) -> "PagoResponse":
+        return cls(
+            metodo=pago.metodo,
+            monto=float(pago.monto),
+            referencia=pago.referencia,
+            instrucciones=pago.instrucciones,
+            creadoEn=pago.creado_en,
+            confirmadoEn=pago.confirmado_en,
+            notaConfirmacion=pago.nota_confirmacion,
+        )
+
+
+class PedidoResponse(BaseModel):
+    id: str
+    referencia: str
+    clienteEmail: str
+    productoSlug: str
+    productoNombre: str
+    cantidad: int
+    estado: EstadoPedido
+    total: float | None
+    creadoEn: datetime
+    historial: list[EventoHistorialResponse]
+    pago: PagoResponse | None = None
+
+    @classmethod
+    def from_model(cls, pedido) -> "PedidoResponse":
+        return cls(
+            id=str(pedido.id),
+            referencia=pedido.referencia,
+            clienteEmail=pedido.cliente.email,
+            productoSlug=pedido.producto_slug,
+            productoNombre=pedido.producto_nombre,
+            cantidad=pedido.cantidad,
+            estado=pedido.estado,
+            total=float(pedido.total) if pedido.total is not None else None,
+            creadoEn=pedido.created_at,
+            historial=[EventoHistorialResponse.from_model(e) for e in pedido.historial],
+            pago=PagoResponse.from_model(pedido.pago) if pedido.pago else None,
+        )
+
+
+class CrearPedidoRequest(BaseModel):
+    clienteEmail: EmailStr
+    productoSlug: str = Field(min_length=1, max_length=120)
+    productoNombre: str = Field(min_length=1, max_length=200)
+    cantidad: int = Field(ge=1)
+
+
+class ActualizarEstadoPedidoRequest(BaseModel):
+    estado: EstadoPedido
+    nota: str | None = Field(default=None, max_length=500)
+    total: float | None = Field(default=None, ge=0)
+
+
+class IniciarPagoRequest(BaseModel):
+    metodo: MetodoPago
+
+
+class ConfirmarPagoRequest(BaseModel):
+    nota: str | None = Field(default=None, max_length=500)
+
+
+class CrearSubmissionRequest(BaseModel):
+    datos: dict
+
+
+class SubmissionResponse(BaseModel):
+    referencia: str
+    tipo: TipoSubmission
+    recibidoEn: datetime

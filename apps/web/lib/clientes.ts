@@ -1,79 +1,77 @@
-import { leerColeccion, escribirColeccion } from "./store";
-import bcrypt from "bcryptjs";
+import { apiFetch } from "./apiClient";
+import { crearSesionCliente, obtenerTokenCliente, obtenerTokenStaff } from "./session";
 
 export type Cliente = {
   id: string;
   nombre: string;
   email: string;
-  passwordHash: string;
   telefono: string;
   direccion: string;
   creadoEn: string;
 };
 
-const ARCHIVO = "clientes.json";
-
-// Cliente demo precargado para poder probar el portal sin registrarse.
-// Password demo: "Llita123" — solo para pruebas locales, ver README.
-const SEMILLA: Cliente[] = [
-  {
-    id: "cli-demo-1",
-    nombre: "Camila Rojas",
-    email: "camila@example.com",
-    passwordHash: bcrypt.hashSync("Llita123", 10),
-    telefono: "+56 9 1234 5678",
-    direccion: "Av. Siempre Viva 123, Santiago",
-    creadoEn: "2026-11-01T12:00:00.000Z",
-  },
-];
-
 export async function listarClientes(): Promise<Cliente[]> {
-  return leerColeccion(ARCHIVO, SEMILLA);
-}
-
-export async function buscarClientePorEmail(email: string): Promise<Cliente | undefined> {
-  const clientes = await listarClientes();
-  return clientes.find((c) => c.email.toLowerCase() === email.toLowerCase());
+  const token = await obtenerTokenStaff();
+  if (!token) return [];
+  return apiFetch<Cliente[]>("/clientes", { token });
 }
 
 export async function buscarClientePorId(id: string): Promise<Cliente | undefined> {
-  const clientes = await listarClientes();
-  return clientes.find((c) => c.id === id);
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  try {
+    return await apiFetch<Cliente>(`/clientes/${id}`, { token });
+  } catch {
+    return undefined;
+  }
 }
 
-export async function crearCliente(datos: {
+// Usado solo para que un cliente vea su propio perfil (/mi-cuenta/perfil):
+// el parámetro `email` se ignora, el backend siempre responde con el dueño
+// del token.
+export async function buscarClientePorEmail(_email: string): Promise<Cliente | undefined> {
+  const token = await obtenerTokenCliente();
+  if (!token) return undefined;
+  try {
+    return await apiFetch<Cliente>("/clientes/me", { token });
+  } catch {
+    return undefined;
+  }
+}
+
+export async function registrarCliente(datos: {
   nombre: string;
   email: string;
   password: string;
   telefono: string;
 }): Promise<Cliente> {
-  const clientes = await listarClientes();
-  const nuevo: Cliente = {
-    id: `cli-${Date.now()}`,
-    nombre: datos.nombre,
-    email: datos.email,
-    passwordHash: bcrypt.hashSync(datos.password, 10),
-    telefono: datos.telefono,
-    direccion: "",
-    creadoEn: new Date().toISOString(),
-  };
-  clientes.push(nuevo);
-  await escribirColeccion(ARCHIVO, clientes);
-  return nuevo;
+  const { cliente, access_token } = await apiFetch<{ cliente: Cliente; access_token: string }>(
+    "/clientes/registro",
+    { method: "POST", body: datos },
+  );
+  await crearSesionCliente(access_token);
+  return cliente;
 }
 
+export async function loginCliente(email: string, password: string): Promise<Cliente> {
+  const { cliente, access_token } = await apiFetch<{ cliente: Cliente; access_token: string }>(
+    "/clientes/login",
+    { method: "POST", body: { email, password } },
+  );
+  await crearSesionCliente(access_token);
+  return cliente;
+}
+
+// `email` se ignora: siempre actualiza el perfil del dueño del token de sesión.
 export async function actualizarPerfilCliente(
-  email: string,
-  datos: Partial<Pick<Cliente, "nombre" | "telefono" | "direccion">>,
+  _email: string,
+  datos: { nombre: string; telefono: string; direccion?: string },
 ): Promise<Cliente | undefined> {
-  const clientes = await listarClientes();
-  const idx = clientes.findIndex((c) => c.email.toLowerCase() === email.toLowerCase());
-  if (idx === -1) return undefined;
-  clientes[idx] = { ...clientes[idx], ...datos };
-  await escribirColeccion(ARCHIVO, clientes);
-  return clientes[idx];
-}
-
-export function verificarPassword(cliente: Cliente, password: string): boolean {
-  return bcrypt.compareSync(password, cliente.passwordHash);
+  const token = await obtenerTokenCliente();
+  if (!token) return undefined;
+  return apiFetch<Cliente>("/clientes/me", {
+    method: "PATCH",
+    token,
+    body: { nombre: datos.nombre, telefono: datos.telefono, direccion: datos.direccion ?? "" },
+  });
 }

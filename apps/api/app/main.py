@@ -1,13 +1,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import admin, auth
+from app.api.v1 import admin, auth, clientes, pedidos, submissions
+from app.core.config import settings
 
 app = FastAPI(title="Llita 3D API", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=settings.cors_allow_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -15,6 +16,9 @@ app.add_middleware(
 
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(admin.router, prefix="/api/v1")
+app.include_router(clientes.router, prefix="/api/v1")
+app.include_router(pedidos.router, prefix="/api/v1")
+app.include_router(submissions.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")

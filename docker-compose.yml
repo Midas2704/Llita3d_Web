@@ -35,6 +35,8 @@ services:
     build: ./apps/web
     restart: unless-stopped
     env_file: .env
+    environment:
+      API_INTERNAL_URL: http://api:8000
     depends_on:
       - api
     ports:
