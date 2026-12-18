@@ -1,10 +1,11 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_cliente, require_roles
+from app.core.rate_limit import client_ip, login_limiter
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.base import get_db
 from app.models.comercial import Cliente
@@ -49,13 +50,20 @@ def registro(payload: RegistroClienteRequest, db: Session = Depends(get_db)) -> 
 
 
 @router.post("/login", response_model=ClienteConTokenResponse)
-def login(payload: LoginClienteRequest, db: Session = Depends(get_db)) -> ClienteConTokenResponse:
+def login(
+    payload: LoginClienteRequest, request: Request, db: Session = Depends(get_db)
+) -> ClienteConTokenResponse:
+    ip = client_ip(request)
+    login_limiter.verificar(ip)
+
     cliente = db.scalar(select(Cliente).where(Cliente.email == payload.email))
     valido = cliente is not None and cliente.is_active
     valido = valido and verify_password(payload.password, cliente.hashed_password)
     if not valido:
+        login_limiter.registrar_fallo(ip)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Correo o contraseña incorrectos.")
 
+    login_limiter.registrar_exito(ip)
     return ClienteConTokenResponse(
         cliente=ClienteResponse.from_model(cliente), access_token=_token_para(cliente)
     )

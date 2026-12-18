@@ -2,11 +2,13 @@ import random
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import Principal, get_current_cliente, get_current_principal, require_roles
+from app.core.audit import registrar_auditoria
+from app.core.rate_limit import client_ip
 from app.db.base import get_db
 from app.models.comercial import (
     METODOS_PAGO_HABILITADOS,
@@ -16,7 +18,7 @@ from app.models.comercial import (
     PagoPedido,
     Pedido,
 )
-from app.models.rbac import RoleName
+from app.models.rbac import RoleName, User
 from app.schemas.comercial import (
     ActualizarEstadoPedidoRequest,
     ConfirmarPagoRequest,
@@ -129,10 +131,13 @@ def obtener(
 @router.patch(
     "/{pedido_id}/estado",
     response_model=PedidoResponse,
-    dependencies=[Depends(require_roles(*ROLES_GESTION_PEDIDOS))],
 )
 def actualizar_estado(
-    pedido_id: str, payload: ActualizarEstadoPedidoRequest, db: Session = Depends(get_db)
+    pedido_id: str,
+    payload: ActualizarEstadoPedidoRequest,
+    request: Request,
+    actor: User = Depends(require_roles(*ROLES_GESTION_PEDIDOS)),
+    db: Session = Depends(get_db),
 ) -> PedidoResponse:
     pedido = _obtener_o_404(db, pedido_id)
     pedido.estado = payload.estado
@@ -141,6 +146,15 @@ def actualizar_estado(
     evento = EventoHistorialPedido(pedido_id=pedido.id, estado=payload.estado, nota=payload.nota)
     db.add(evento)
     db.add(pedido)
+    registrar_auditoria(
+        db,
+        actor=actor,
+        accion="PEDIDO_ESTADO_CAMBIADO",
+        entidad="Pedido",
+        entidad_id=str(pedido.id),
+        detalle=f"{pedido.referencia}: estado -> {payload.estado.value}",
+        ip=client_ip(request),
+    )
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
@@ -192,10 +206,13 @@ def iniciar_pago(
 @router.post(
     "/{pedido_id}/confirmar-pago",
     response_model=PedidoResponse,
-    dependencies=[Depends(require_roles(*ROLES_GESTION_PEDIDOS))],
 )
 def confirmar_pago(
-    pedido_id: str, payload: ConfirmarPagoRequest, db: Session = Depends(get_db)
+    pedido_id: str,
+    payload: ConfirmarPagoRequest,
+    request: Request,
+    actor: User = Depends(require_roles(*ROLES_GESTION_PEDIDOS)),
+    db: Session = Depends(get_db),
 ) -> PedidoResponse:
     pedido = _obtener_o_404(db, pedido_id)
     if pedido.estado != EstadoPedido.PENDIENTE_PAGO or pedido.pago is None:
@@ -211,6 +228,15 @@ def confirmar_pago(
     )
     db.add(evento)
     db.add(pedido)
+    registrar_auditoria(
+        db,
+        actor=actor,
+        accion="PEDIDO_PAGO_CONFIRMADO",
+        entidad="Pedido",
+        entidad_id=str(pedido.id),
+        detalle=f"{pedido.referencia}: pago confirmado.",
+        ip=client_ip(request),
+    )
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 

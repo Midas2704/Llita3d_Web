@@ -15,6 +15,7 @@ import {
   Truck,
   Megaphone,
   BarChart3,
+  ShieldCheck,
   LogOut,
 } from "lucide-react";
 
@@ -41,6 +42,7 @@ const links = [
   { href: "/admin/logistica", label: "Logística", icon: Truck, roles: ["SUPERADMIN", "COMERCIAL", "LOGISTICA"] },
   { href: "/admin/marketing", label: "Marketing", icon: Megaphone, roles: ["SUPERADMIN", "MARKETING"] },
   { href: "/admin/reportes", label: "Reportes", icon: BarChart3, roles: ["SUPERADMIN", "MARKETING"] },
+  { href: "/admin/seguridad", label: "Seguridad", icon: ShieldCheck, roles: ["SUPERADMIN"] },
 ];
 
 export default function AdminNav({ nombre, rol }: { nombre: string; rol: string }) {

@@ -1,11 +1,14 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_roles
+from app.core.audit import registrar_auditoria
+from app.core.rate_limit import client_ip
 from app.core.security import hash_password
 from app.db.base import get_db
+from app.models.audit import AuditLog
 from app.models.rbac import Role, RoleName, User, UserRole
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -31,9 +34,13 @@ class CrearStaffRequest(BaseModel):
 @router.post(
     "/users",
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_roles(RoleName.SUPERADMIN))],
 )
-def crear_staff(payload: CrearStaffRequest, db: Session = Depends(get_db)) -> dict:
+def crear_staff(
+    payload: CrearStaffRequest,
+    request: Request,
+    actor: User = Depends(require_roles(RoleName.SUPERADMIN)),
+    db: Session = Depends(get_db),
+) -> dict:
     """Solo SUPERADMIN. Reemplaza las cuentas de staff hardcodeadas: crea una
     cuenta real de staff con un único rol de los 9 de RBAC."""
     if db.scalar(select(User).where(User.email == payload.email)) is not None:
@@ -51,10 +58,57 @@ def crear_staff(payload: CrearStaffRequest, db: Session = Depends(get_db)) -> di
     db.add(user)
     db.flush()
     db.add(UserRole(user_id=user.id, role_id=role.id))
+    registrar_auditoria(
+        db,
+        actor=actor,
+        accion="USUARIO_CREADO",
+        entidad="User",
+        entidad_id=str(user.id),
+        detalle=f"{payload.email} ({payload.role.value})",
+        ip=client_ip(request),
+    )
     db.commit()
     return {
         "id": str(user.id),
         "email": user.email,
         "full_name": user.full_name,
         "roles": [payload.role.value],
+    }
+
+
+@router.get(
+    "/audit-log",
+    dependencies=[Depends(require_roles(RoleName.SUPERADMIN))],
+)
+def listar_audit_log(
+    db: Session = Depends(get_db),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+) -> dict:
+    """Solo SUPERADMIN. Bitácora de seguridad paginada (más reciente primero)."""
+    total = db.scalar(select(func.count()).select_from(AuditLog)) or 0
+    stmt = (
+        select(AuditLog)
+        .order_by(AuditLog.created_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+    registros = db.scalars(stmt).all()
+    return {
+        "total": total,
+        "page": page,
+        "pageSize": page_size,
+        "items": [
+            {
+                "id": str(r.id),
+                "actorEmail": r.actor_email,
+                "accion": r.accion,
+                "entidad": r.entidad,
+                "entidadId": r.entidad_id,
+                "detalle": r.detalle,
+                "ip": r.ip,
+                "creadoEn": r.created_at.isoformat(),
+            }
+            for r in registros
+        ],
     }

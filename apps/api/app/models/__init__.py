@@ -1,3 +1,4 @@
+from app.models.audit import AuditLog  # noqa: F401
 from app.models.comercial import (  # noqa: F401
     Cliente,
     EstadoPedido,
