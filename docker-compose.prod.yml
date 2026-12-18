@@ -28,6 +28,8 @@ services:
         condition: service_healthy
     expose:
       - "8000"
+    volumes:
+      - api_uploads:/app/uploads
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')\""]
       interval: 10s
@@ -38,6 +40,8 @@ services:
     build:
       context: ./apps/web
       dockerfile: Dockerfile.prod
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
     restart: unless-stopped
     env_file: .env
     environment:
@@ -63,3 +67,4 @@ services:
 
 volumes:
   postgres_data:
+  api_uploads:

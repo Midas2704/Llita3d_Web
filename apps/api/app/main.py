@@ -1,7 +1,10 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
-from app.api.v1 import admin, auth, calculadora, clientes, pedidos, submissions
+from app.api.v1 import admin, auth, calculadora, clientes, pedidos, portafolio, submissions
 from app.core.config import settings
 
 app = FastAPI(title="Llita 3D API", version="0.1.0")
@@ -14,12 +17,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
+
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(admin.router, prefix="/api/v1")
 app.include_router(clientes.router, prefix="/api/v1")
 app.include_router(pedidos.router, prefix="/api/v1")
 app.include_router(submissions.router, prefix="/api/v1")
 app.include_router(calculadora.router, prefix="/api/v1")
+app.include_router(portafolio.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")

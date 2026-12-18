@@ -1,11 +1,14 @@
-import { trabajosPortafolio } from "@/data/portafolio";
+import { listarPortafolioPublico } from "@/lib/portafolio";
 import FiltroPortafolio from "./FiltroPortafolio";
 
+export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Portafolio — Llita.3D",
 };
 
-export default function PortafolioPage() {
+export default async function PortafolioPage() {
+  const trabajos = await listarPortafolioPublico();
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
@@ -16,8 +19,8 @@ export default function PortafolioPage() {
         Algunos de los trabajos reales que hemos realizado para nuestros clientes.
       </p>
 
-      {/* RF-WEB-POR-002: filtros por categoría (deportivo/corporativo/especial) */}
-      <FiltroPortafolio trabajos={trabajosPortafolio} />
+      {/* RF-WEB-POR-002: filtros por categoría */}
+      <FiltroPortafolio trabajos={trabajos} />
     </div>
   );
 }
