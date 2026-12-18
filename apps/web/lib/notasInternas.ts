@@ -1,32 +1,23 @@
-import { leerColeccion, escribirColeccion } from "./store";
+import { apiFetch } from "./apiClient";
+import { obtenerTokenStaff } from "./session";
 import type { NotaInterna } from "./estadosCrm";
 
 export type { NotaInterna };
 
 // Notas internas sobre clientes (módulo CRM, E03): visibles solo para staff
-// (SUPERADMIN/COMERCIAL/CRM), nunca para el cliente en /mi-cuenta.
-// Almacenamiento temporal en archivo local mientras no exista el backend real.
-const ARCHIVO = "notas-internas.json";
-
-const SEMILLA: NotaInterna[] = [
-  {
-    id: "nota-1",
-    clienteId: "cli-demo-1",
-    autor: "Equipo Comercial",
-    texto: "Cliente frecuente, prefiere coordinar por WhatsApp antes de confirmar pedidos grandes.",
-    creadoEn: "2026-11-06T10:00:00.000Z",
-  },
-];
+// (SUPERADMIN/COMERCIAL/CRM), nunca para el cliente en /mi-cuenta. Antes en
+// archivo local, ahora en Postgres (ver apps/api/app/models/crm.py).
 
 export async function listarNotas(): Promise<NotaInterna[]> {
-  return leerColeccion(ARCHIVO, SEMILLA);
+  const token = await obtenerTokenStaff();
+  if (!token) return [];
+  return apiFetch<NotaInterna[]>("/crm/notas", { token });
 }
 
 export async function listarNotasDeCliente(clienteId: string): Promise<NotaInterna[]> {
-  const notas = await listarNotas();
-  return notas
-    .filter((n) => n.clienteId === clienteId)
-    .sort((a, b) => b.creadoEn.localeCompare(a.creadoEn));
+  const token = await obtenerTokenStaff();
+  if (!token) return [];
+  return apiFetch<NotaInterna[]>("/crm/notas", { token, params: { cliente_id: clienteId } });
 }
 
 export async function crearNota(datos: {
@@ -34,15 +25,7 @@ export async function crearNota(datos: {
   autor: string;
   texto: string;
 }): Promise<NotaInterna> {
-  const notas = await listarNotas();
-  const nueva: NotaInterna = {
-    id: `nota-${Date.now()}`,
-    clienteId: datos.clienteId,
-    autor: datos.autor,
-    texto: datos.texto,
-    creadoEn: new Date().toISOString(),
-  };
-  notas.push(nueva);
-  await escribirColeccion(ARCHIVO, notas);
-  return nueva;
+  const token = await obtenerTokenStaff();
+  if (!token) throw new Error("No autenticado.");
+  return apiFetch<NotaInterna>("/crm/notas", { method: "POST", token, body: datos });
 }

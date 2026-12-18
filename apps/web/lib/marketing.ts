@@ -1,4 +1,5 @@
-import { leerColeccion, escribirColeccion } from "./store";
+import { apiFetch, ApiError } from "./apiClient";
+import { obtenerTokenStaff } from "./session";
 import {
   CANALES_CAMPANA,
   ESTADOS_CAMPANA,
@@ -12,46 +13,25 @@ import {
 export { CANALES_CAMPANA, ESTADOS_CAMPANA, ETIQUETAS_CANAL_CAMPANA, ETIQUETAS_ESTADO_CAMPANA };
 export type { Campana, CanalCampana, EstadoCampana };
 
-// Campañas de marketing (E08), con almacenamiento temporal en archivo local
-// mientras no exista el backend FastAPI/Postgres de Marketing (rol MARKETING,
-// ver apps/api/app/models/rbac.py). Sin integración real con plataformas de
-// anuncios: las métricas se registran a mano.
-const ARCHIVO = "campanas.json";
-
-const SEMILLA: Campana[] = [
-  {
-    id: "mkt-7001",
-    nombre: "Lanzamiento medallas deportivas",
-    canal: "REDES_SOCIALES",
-    estado: "FINALIZADA",
-    fechaInicio: "2026-10-01T00:00:00.000Z",
-    fechaFin: "2026-10-31T00:00:00.000Z",
-    clientesAlcanzados: 1800,
-    conversiones: 12,
-    notas: "Campaña en Instagram enfocada en clubes deportivos locales.",
-    creadoEn: "2026-09-28T10:00:00.000Z",
-  },
-  {
-    id: "mkt-7002",
-    nombre: "Recordatorio navideño",
-    canal: "WHATSAPP",
-    estado: "ACTIVA",
-    fechaInicio: "2026-12-05T00:00:00.000Z",
-    fechaFin: "2026-12-24T00:00:00.000Z",
-    clientesAlcanzados: 340,
-    conversiones: 5,
-    notas: "Envío a clientes que cotizaron en los últimos 3 meses.",
-    creadoEn: "2026-12-04T09:00:00.000Z",
-  },
-];
+// Campañas de marketing (E08), dominio MKT. Antes en archivo local, ahora en
+// Postgres (ver apps/api/app/models/marketing.py). Solo staff con rol
+// SUPERADMIN/MARKETING puede leer o escribir.
 
 export async function listarCampanas(): Promise<Campana[]> {
-  return leerColeccion(ARCHIVO, SEMILLA);
+  const token = await obtenerTokenStaff();
+  if (!token) return [];
+  return apiFetch<Campana[]>("/marketing/campanas", { token });
 }
 
 export async function obtenerCampana(id: string): Promise<Campana | undefined> {
-  const campanas = await listarCampanas();
-  return campanas.find((c) => c.id === id);
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  try {
+    return await apiFetch<Campana>(`/marketing/campanas/${encodeURIComponent(id)}`, { token });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return undefined;
+    throw error;
+  }
 }
 
 export async function crearCampana(datos: {
@@ -60,23 +40,10 @@ export async function crearCampana(datos: {
   fechaInicio: string;
   fechaFin: string | null;
   notas?: string;
-}): Promise<Campana> {
-  const campanas = await listarCampanas();
-  const nueva: Campana = {
-    id: `mkt-${Date.now()}`,
-    nombre: datos.nombre,
-    canal: datos.canal,
-    estado: "BORRADOR",
-    fechaInicio: datos.fechaInicio,
-    fechaFin: datos.fechaFin,
-    clientesAlcanzados: 0,
-    conversiones: 0,
-    notas: datos.notas ?? "",
-    creadoEn: new Date().toISOString(),
-  };
-  campanas.push(nueva);
-  await escribirColeccion(ARCHIVO, campanas);
-  return nueva;
+}): Promise<Campana | undefined> {
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  return apiFetch<Campana>("/marketing/campanas", { method: "POST", token, body: datos });
 }
 
 export async function actualizarCampana(
@@ -88,10 +55,16 @@ export async function actualizarCampana(
     notas: string;
   }>,
 ): Promise<Campana | undefined> {
-  const campanas = await listarCampanas();
-  const idx = campanas.findIndex((c) => c.id === id);
-  if (idx === -1) return undefined;
-  campanas[idx] = { ...campanas[idx], ...datos };
-  await escribirColeccion(ARCHIVO, campanas);
-  return campanas[idx];
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  try {
+    return await apiFetch<Campana>(`/marketing/campanas/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      token,
+      body: datos,
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return undefined;
+    throw error;
+  }
 }

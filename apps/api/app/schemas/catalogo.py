@@ -1,0 +1,104 @@
+from pydantic import BaseModel, Field
+
+
+class ProductoResponse(BaseModel):
+    slug: str
+    nombre: str
+    categoriaSlug: str
+    descripcion: str
+    especificaciones: list[str]
+    personalizacion: list[str]
+    colores: list[str]
+    precioDesde: int
+    descuentoVolumen: str
+    plazoEstimado: str
+    imagenes: list[str]
+
+    @classmethod
+    def from_model(cls, producto) -> "ProductoResponse":
+        return cls(
+            slug=producto.slug,
+            nombre=producto.nombre,
+            categoriaSlug=producto.categoria_slug,
+            descripcion=producto.descripcion,
+            especificaciones=producto.especificaciones,
+            personalizacion=producto.personalizacion,
+            colores=producto.colores,
+            precioDesde=producto.precio_desde,
+            descuentoVolumen=producto.descuento_volumen,
+            plazoEstimado=producto.plazo_estimado,
+            imagenes=producto.imagenes,
+        )
+
+
+class CrearProductoRequest(BaseModel):
+    slug: str | None = Field(default=None, max_length=160)
+    nombre: str = Field(min_length=2, max_length=200)
+    categoriaSlug: str = Field(min_length=1, max_length=80)
+    descripcion: str = ""
+    especificaciones: list[str] = Field(default_factory=list)
+    personalizacion: list[str] = Field(default_factory=list)
+    colores: list[str] = Field(default_factory=list)
+    precioDesde: int = Field(ge=0)
+    descuentoVolumen: str = ""
+    plazoEstimado: str = ""
+    imagenes: list[str] = Field(default_factory=list)
+
+
+class ActualizarProductoRequest(BaseModel):
+    nombre: str | None = Field(default=None, min_length=2, max_length=200)
+    categoriaSlug: str | None = Field(default=None, min_length=1, max_length=80)
+    descripcion: str | None = None
+    especificaciones: list[str] | None = None
+    personalizacion: list[str] | None = None
+    colores: list[str] | None = None
+    precioDesde: int | None = Field(default=None, ge=0)
+    descuentoVolumen: str | None = None
+    plazoEstimado: str | None = None
+    imagenes: list[str] | None = None
+
+
+class ProductoTiendaResponse(BaseModel):
+    id: str
+    nombre: str
+    descripcion: str
+    categoriaSlug: str
+    precio: int
+    estado: str
+    stock: int
+    imagen: str | None
+    creadoEn: str
+
+    @classmethod
+    def from_model(cls, producto) -> "ProductoTiendaResponse":
+        return cls(
+            id=producto.id,
+            nombre=producto.nombre,
+            descripcion=producto.descripcion,
+            categoriaSlug=producto.categoria_slug,
+            precio=producto.precio,
+            estado=producto.estado,
+            stock=producto.stock,
+            imagen=producto.imagen,
+            creadoEn=producto.creado_en.isoformat(),
+        )
+
+
+class CrearProductoTiendaRequest(BaseModel):
+    nombre: str = Field(min_length=2, max_length=200)
+    descripcion: str = ""
+    categoriaSlug: str = Field(min_length=1, max_length=80)
+    precio: int = Field(ge=0)
+    estado: str = "DISPONIBLE"
+    stock: int = Field(ge=0)
+    imagen: str | None = None
+
+
+class ActualizarProductoTiendaRequest(BaseModel):
+    nombre: str | None = Field(default=None, min_length=2, max_length=200)
+    descripcion: str | None = None
+    categoriaSlug: str | None = Field(default=None, min_length=1, max_length=80)
+    precio: int | None = Field(default=None, ge=0)
+    estado: str | None = None
+    stock: int | None = Field(default=None, ge=0)
+    imagen: str | None = None

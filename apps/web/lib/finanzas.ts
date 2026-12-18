@@ -1,5 +1,5 @@
-import { leerColeccion, escribirColeccion } from "./store";
-import { listarPedidos } from "./pedidos";
+import { apiFetch } from "./apiClient";
+import { obtenerTokenStaff } from "./session";
 import {
   CATEGORIAS_GASTO,
   ETIQUETAS_CATEGORIA_GASTO,
@@ -12,38 +12,16 @@ import {
 export { CATEGORIAS_GASTO, ETIQUETAS_CATEGORIA_GASTO };
 export type { CategoriaGasto, FlujoCajaMes, Gasto, MovimientoCaja };
 
-// Gastos (filamentos, insumos, servicios) del módulo Finanzas (E07), con
-// almacenamiento temporal en archivo local mientras no exista el backend
-// FastAPI/Postgres de Finanzas (rol FINANZAS, ver apps/api/app/models/rbac.py).
-// Sin integración contable real ni emisión de DTE: ver lib/store.ts.
-const ARCHIVO = "gastos.json";
-
-const SEMILLA: Gasto[] = [
-  {
-    id: "gas-5001",
-    categoria: "FILAMENTO",
-    descripcion: "Compra de PLA Dorado (5kg)",
-    monto: 45000,
-    fecha: "2026-11-02T00:00:00.000Z",
-    creadoEn: "2026-11-02T10:00:00.000Z",
-  },
-  {
-    id: "gas-5002",
-    categoria: "SERVICIO",
-    descripcion: "Mantención impresora Bambu Lab A1 #2",
-    monto: 18000,
-    fecha: "2026-11-20T00:00:00.000Z",
-    creadoEn: "2026-11-20T15:00:00.000Z",
-  },
-];
+// Gastos (filamentos, insumos, servicios) e ingresos (derivados de pagos
+// confirmados en Pedidos) del módulo Finanzas (E07), dominio FIN. Antes en
+// archivo local, ahora en Postgres (ver apps/api/app/models/finanzas.py y
+// apps/api/app/api/v1/finanzas.py, que calcula ingresos/flujo de caja del
+// lado del backend). Solo staff con rol SUPERADMIN/COMERCIAL/FINANZAS.
 
 export async function listarGastos(): Promise<Gasto[]> {
-  return leerColeccion(ARCHIVO, SEMILLA);
-}
-
-export async function obtenerGasto(id: string): Promise<Gasto | undefined> {
-  const gastos = await listarGastos();
-  return gastos.find((g) => g.id === id);
+  const token = await obtenerTokenStaff();
+  if (!token) return [];
+  return apiFetch<Gasto[]>("/finanzas/gastos", { token });
 }
 
 export async function crearGasto(datos: {
@@ -51,62 +29,27 @@ export async function crearGasto(datos: {
   descripcion: string;
   monto: number;
   fecha: string;
-}): Promise<Gasto> {
-  const gastos = await listarGastos();
-  const nuevo: Gasto = {
-    id: `gas-${Date.now()}`,
-    categoria: datos.categoria,
-    descripcion: datos.descripcion,
-    monto: datos.monto,
-    fecha: datos.fecha,
-    creadoEn: new Date().toISOString(),
-  };
-  gastos.push(nuevo);
-  await escribirColeccion(ARCHIVO, gastos);
-  return nuevo;
+}): Promise<Gasto | undefined> {
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  return apiFetch<Gasto>("/finanzas/gastos", { method: "POST", token, body: datos });
 }
 
-// Ingresos (E07): se derivan de los pagos ya confirmados en Pedidos (E05), no
-// de una contabilidad real. Cada pedido con pago confirmado aporta un ingreso
-// por el monto efectivamente pagado, en la fecha de confirmación.
 export async function listarIngresos(): Promise<MovimientoCaja[]> {
-  const pedidos = await listarPedidos();
-  return pedidos
-    .filter((p) => p.pago?.confirmadoEn)
-    .map((p) => ({
-      fecha: p.pago!.confirmadoEn!,
-      tipo: "INGRESO" as const,
-      descripcion: `${p.referencia} · ${p.productoNombre}`,
-      monto: p.pago!.monto,
-    }));
+  const movimientos = await listarMovimientosCaja();
+  return movimientos.filter((m) => m.tipo === "INGRESO");
 }
 
 export async function listarMovimientosCaja(): Promise<MovimientoCaja[]> {
-  const [ingresos, gastos] = await Promise.all([listarIngresos(), listarGastos()]);
-  const movimientosGastos: MovimientoCaja[] = gastos.map((g) => ({
-    fecha: g.fecha,
-    tipo: "GASTO" as const,
-    descripcion: `${ETIQUETAS_CATEGORIA_GASTO[g.categoria]} · ${g.descripcion}`,
-    monto: g.monto,
-  }));
-  return [...ingresos, ...movimientosGastos].sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const token = await obtenerTokenStaff();
+  if (!token) return [];
+  return apiFetch<MovimientoCaja[]>("/finanzas/movimientos", { token });
 }
 
-// Flujo de caja simple: ingresos y gastos agrupados por mes (YYYY-MM).
 export async function calcularFlujoCaja(): Promise<FlujoCajaMes[]> {
-  const movimientos = await listarMovimientosCaja();
-  const porMes = new Map<string, FlujoCajaMes>();
-
-  for (const mov of movimientos) {
-    const mes = mov.fecha.slice(0, 7);
-    const actual = porMes.get(mes) ?? { mes, ingresos: 0, gastos: 0, neto: 0 };
-    if (mov.tipo === "INGRESO") actual.ingresos += mov.monto;
-    else actual.gastos += mov.monto;
-    actual.neto = actual.ingresos - actual.gastos;
-    porMes.set(mes, actual);
-  }
-
-  return [...porMes.values()].sort((a, b) => a.mes.localeCompare(b.mes));
+  const token = await obtenerTokenStaff();
+  if (!token) return [];
+  return apiFetch<FlujoCajaMes[]>("/finanzas/flujo-caja", { token });
 }
 
 function escaparCampoCsv(valor: string): string {

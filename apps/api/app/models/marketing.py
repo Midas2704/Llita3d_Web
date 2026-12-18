@@ -32,3 +32,21 @@ class TrabajoPortafolio(Base):
     visible: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class Campana(Base):
+    """Campaña de marketing (E08): sin integración real con plataformas de
+    anuncios, las métricas se registran a mano. Dominio MKT."""
+
+    __tablename__ = "campanas_marketing"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    nombre: Mapped[str] = mapped_column(String(200), nullable=False)
+    canal: Mapped[str] = mapped_column(String(30), nullable=False)
+    estado: Mapped[str] = mapped_column(String(20), nullable=False, default="BORRADOR")
+    fecha_inicio: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    fecha_fin: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    clientes_alcanzados: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    conversiones: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    notas: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
