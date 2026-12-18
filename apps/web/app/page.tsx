@@ -5,6 +5,8 @@ import { trabajosPortafolio } from "@/data/portafolio";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
+import Testimonios from "@/components/Testimonios";
+import Faq from "@/components/Faq";
 import { ArrowRight, Sparkles } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -104,36 +106,9 @@ export default async function Home() {
       </section>
 
       {/* RF-WEB-INI-005/006: clientes/marcas y testimonios (contenido de ejemplo) */}
-      <section className="mx-auto max-w-6xl px-4 py-16">
-        <h2 className="text-2xl font-bold">Lo que dicen nuestros clientes</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Testimonios de ejemplo — pendiente reemplazar con reseñas reales autorizadas.
-        </p>
-        <RevealGrid className="mt-6 grid gap-6 sm:grid-cols-3">
-          {[
-            {
-              texto: "Las medallas llegaron antes de lo esperado y quedaron increíbles.",
-              autor: "Organización deportiva (ejemplo)",
-            },
-            {
-              texto: "Excelente atención para personalizar nuestro merchandising corporativo.",
-              autor: "Empresa cliente (ejemplo)",
-            },
-            {
-              texto: "Los llaveros NFC fueron un éxito en nuestro evento de lanzamiento.",
-              autor: "Startup cliente (ejemplo)",
-            },
-          ].map((t, i) => (
-            <figure
-              key={i}
-              className="rounded-xl border border-border bg-surface p-6 transition-shadow duration-300 hover:shadow-lg hover:shadow-primary/20"
-            >
-              <blockquote className="text-sm text-foreground/90">“{t.texto}”</blockquote>
-              <figcaption className="mt-3 text-xs font-semibold text-muted-foreground">{t.autor}</figcaption>
-            </figure>
-          ))}
-        </RevealGrid>
-      </section>
+      <Testimonios />
+
+      <Faq />
 
       <section className="mx-auto max-w-6xl px-4 pb-16">
         <h2 className="text-2xl font-bold">Explora por categoría</h2>

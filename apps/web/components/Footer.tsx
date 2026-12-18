@@ -24,9 +24,11 @@ export default function Footer() {
             <p className="font-semibold text-foreground">Navegación</p>
             <ul className="mt-2 space-y-1">
               <li><Link href="/catalogo" className="hover:text-primary">Catálogo</Link></li>
+              <li><Link href="/materiales" className="hover:text-primary">Materiales</Link></li>
               <li><Link href="/portafolio" className="hover:text-primary">Portafolio</Link></li>
               <li><Link href="/cotizar" className="hover:text-primary">Cotizar</Link></li>
               <li><Link href="/contacto" className="hover:text-primary">Contacto</Link></li>
+              <li><Link href="/#faq" className="hover:text-primary">Preguntas frecuentes</Link></li>
             </ul>
           </div>
           <div>
