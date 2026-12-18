@@ -20,6 +20,7 @@ from app.api.v1 import (
     portafolio,
     submissions,
     taller,
+    tarifas,
     webhooks,
 )
 from app.core.config import settings
@@ -56,6 +57,7 @@ app.include_router(logistica.router, prefix="/api/v1")
 app.include_router(logistica.router_envios, prefix="/api/v1")
 app.include_router(marketing.router, prefix="/api/v1")
 app.include_router(configuracion.router, prefix="/api/v1")
+app.include_router(tarifas.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")

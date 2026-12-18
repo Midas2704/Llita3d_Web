@@ -26,6 +26,7 @@ export default function Footer() {
               <li><Link href="/catalogo" className="hover:text-primary">Catálogo</Link></li>
               <li><Link href="/tienda" className="hover:text-primary">Tienda</Link></li>
               <li><Link href="/materiales" className="hover:text-primary">Materiales</Link></li>
+              <li><Link href="/tarifas" className="hover:text-primary">Tarifario</Link></li>
               <li><Link href="/portafolio" className="hover:text-primary">Portafolio</Link></li>
               <li><Link href="/impresion-3d" className="hover:text-primary">Impresión 3D</Link></li>
               <li><Link href="/nosotros" className="hover:text-primary">Nosotros</Link></li>

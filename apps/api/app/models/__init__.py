@@ -22,3 +22,4 @@ from app.models.produccion import (  # noqa: F401
     ParametrosCalculadora,
 )
 from app.models.rbac import Permission, Role, RolePermission, User, UserRole  # noqa: F401
+from app.models.tarifas import TarifaBase  # noqa: F401
