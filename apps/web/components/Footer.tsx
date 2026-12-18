@@ -48,7 +48,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2">
                 <Mail size={16} className="text-primary" aria-hidden />
-                hola@llita3d.cl (dato de ejemplo)
+                llita.3d@gmail.com
               </li>
             </ul>
           </div>
