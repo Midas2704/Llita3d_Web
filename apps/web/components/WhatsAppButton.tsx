@@ -2,11 +2,10 @@
 
 import { MessageCircle } from "lucide-react";
 
-const WHATSAPP_NUMERO = "56948752240";
 const WHATSAPP_MENSAJE = "Hola, quiero cotizar un proyecto de impresión 3D.";
 
-export default function WhatsAppButton() {
-  const href = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(WHATSAPP_MENSAJE)}`;
+export default function WhatsAppButton({ numero = "56948752240" }: { numero?: string }) {
+  const href = `https://wa.me/${numero}?text=${encodeURIComponent(WHATSAPP_MENSAJE)}`;
 
   return (
     <a

@@ -73,11 +73,6 @@ export default function AdminLoginForm() {
       >
         {enviando ? "Ingresando..." : "Ingresar al panel"}
       </button>
-      <p className="rounded-lg bg-surface-elevated p-3 text-center text-xs text-muted-foreground">
-        Demo SUPERADMIN: admin@llita3d.cl / Llita123
-        <br />
-        Demo COMERCIAL: comercial@llita3d.cl / Llita123
-      </p>
     </motion.form>
   );
 }

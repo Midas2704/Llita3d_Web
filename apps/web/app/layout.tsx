@@ -5,6 +5,8 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import LogoWatermark from "@/components/LogoWatermark";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import { obtenerConfiguracionMarca, hexAHslTriple, urlImagenMarca } from "@/lib/marca";
+import type { ConfiguracionMarca } from "@/lib/marca";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -12,21 +14,66 @@ const inter = Inter({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Llita.3D — Impresión 3D personalizada",
-  description:
-    "Medallas, trofeos, llaveros, pins y merchandising personalizado con impresión 3D. Cotiza tu proyecto con Llita.3D.",
+const MARCA_DEFECTO: ConfiguracionMarca = {
+  nombreNegocio: "Llita.3D",
+  slogan:
+    "Medallas, trofeos, llaveros, pins y merchandising corporativo, impresos en 3D y personalizados a tu medida.",
+  whatsapp: "56948752240",
+  colorPrimario: "#2F8AF9",
+  colorAcento: "#3EBAF4",
+  urlLogo: null,
+  urlLogoIcon: null,
+  urlFavicon: null,
+  redesSociales: {},
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Si el backend no responde (p. ej. durante el build sin API arriba), el
+// sitio sigue viéndose como hoy en vez de romper la carga.
+async function obtenerMarcaConFallback(): Promise<ConfiguracionMarca> {
+  try {
+    return await obtenerConfiguracionMarca();
+  } catch {
+    return MARCA_DEFECTO;
+  }
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const marca = await obtenerMarcaConFallback();
+  return {
+    title: `${marca.nombreNegocio} — Impresión 3D personalizada`,
+    description: `${marca.slogan} Cotiza tu proyecto con ${marca.nombreNegocio}.`,
+    icons: marca.urlFavicon ? { icon: urlImagenMarca(marca.urlFavicon) } : undefined,
+  };
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const marca = await obtenerMarcaConFallback();
+  const urlLogoIcon = marca.urlLogoIcon ? urlImagenMarca(marca.urlLogoIcon) : null;
+
+  const variablesTema = {
+    "--primary": hexAHslTriple(marca.colorPrimario),
+    "--primary-hover": hexAHslTriple(marca.colorPrimario),
+    "--accent": hexAHslTriple(marca.colorAcento),
+    "--ring": hexAHslTriple(marca.colorPrimario),
+  } as React.CSSProperties;
+
   return (
-    <html lang="es-CL" className={`h-full antialiased ${inter.variable}`}>
+    <html
+      lang="es-CL"
+      className={`h-full antialiased ${inter.variable}`}
+      style={variablesTema}
+    >
       <body className="site-background flex min-h-full flex-col font-sans text-foreground">
         <LogoWatermark />
-        <Header />
+        <Header nombreNegocio={marca.nombreNegocio} urlLogoIcon={urlLogoIcon} />
         <main className="flex-1">{children}</main>
-        <Footer />
-        <WhatsAppButton />
+        <Footer
+          nombreNegocio={marca.nombreNegocio}
+          urlLogoIcon={urlLogoIcon}
+          whatsapp={marca.whatsapp}
+          redesSociales={marca.redesSociales}
+        />
+        <WhatsAppButton numero={marca.whatsapp} />
       </body>
     </html>
   );

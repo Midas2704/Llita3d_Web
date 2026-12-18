@@ -3,10 +3,10 @@ import { categorias } from "@/data/categorias";
 import { listarProductos } from "@/lib/catalogo";
 import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { obtenerResumenCalificaciones } from "@/lib/calificaciones";
+import { obtenerConfiguracionMarca } from "@/lib/marca";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
-import Testimonios from "@/components/Testimonios";
 import Faq from "@/components/Faq";
 import { ArrowRight, Sparkles } from "lucide-react";
 
@@ -18,11 +18,12 @@ export default async function Home() {
   const portafolio = await listarPortafolioPublico();
   const recientes = portafolio.slice(0, 3);
   const calificaciones = await obtenerResumenCalificaciones();
+  const marca = await obtenerConfiguracionMarca().catch(() => undefined);
 
   return (
     <div>
       {/* RF-WEB-INI-001/002: presentación de Llita.3D y banner con productos destacados */}
-      <Hero />
+      <Hero nombreNegocio={marca?.nombreNegocio} slogan={marca?.slogan} />
 
       {/* RF-WEB-INI-002: productos destacados */}
       <section className="mx-auto max-w-6xl px-4 py-16">
@@ -140,9 +141,6 @@ export default async function Home() {
           </div>
         </section>
       )}
-
-      {/* RF-WEB-INI-005/006: clientes/marcas y testimonios (contenido de ejemplo) */}
-      <Testimonios />
 
       <Faq />
 

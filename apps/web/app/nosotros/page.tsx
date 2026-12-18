@@ -37,8 +37,7 @@ export default function NosotrosPage() {
       <h1 className="mt-4 text-3xl font-bold sm:text-4xl">La historia detrás de Llita.3D</h1>
       <p className="mt-4 max-w-2xl text-muted-foreground">
         Llita.3D nació de una pasión por la impresión 3D y las ganas de acercar esta tecnología a
-        personas, clubes y empresas que buscan piezas únicas, personalizadas y de calidad. Contenido
-        de ejemplo, pendiente de ajustar con la historia real del taller.
+        personas, clubes y empresas que buscan piezas únicas, personalizadas y de calidad.
       </p>
 
       <section className="mt-12 grid gap-8 lg:grid-cols-2">
@@ -47,7 +46,7 @@ export default function NosotrosPage() {
           <p className="mt-3 text-sm text-muted-foreground">
             Hacer que la impresión 3D sea accesible y confiable para cualquier proyecto: medallas para
             un campeonato, merchandising para una marca o esa pieza puntual que no se encuentra en
-            ninguna tienda. Texto de ejemplo, ajustar con la misión definitiva.
+            ninguna tienda.
           </p>
         </div>
         <div className="rounded-2xl border border-border bg-surface p-6">

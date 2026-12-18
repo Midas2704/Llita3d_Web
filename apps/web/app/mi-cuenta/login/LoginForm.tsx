@@ -80,9 +80,6 @@ export default function LoginForm() {
           Crea una aquí
         </Link>
       </p>
-      <p className="rounded-lg bg-primary/10 p-3 text-center text-xs text-primary">
-        Demo: camila@example.com / Llita123
-      </p>
     </motion.form>
   );
 }

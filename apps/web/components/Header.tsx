@@ -19,7 +19,12 @@ const links = [
   { href: "/mi-cuenta", label: "Mi cuenta" },
 ];
 
-export default function Header() {
+type HeaderProps = {
+  nombreNegocio?: string;
+  urlLogoIcon?: string | null;
+};
+
+export default function Header({ nombreNegocio = "Llita.3D", urlLogoIcon = null }: HeaderProps) {
   const [conScroll, setConScroll] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
 
@@ -45,15 +50,26 @@ export default function Header() {
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
-          <Image
-            src="/logo-icon.jpg"
-            alt="Llita.3D"
-            width={36}
-            height={36}
-            className="h-9 w-9 shrink-0 rounded-lg object-cover"
-            priority
-          />
-          Llita<span className="text-primary">.3D</span>
+          {urlLogoIcon ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={urlLogoIcon}
+              alt={nombreNegocio}
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-lg object-cover"
+            />
+          ) : (
+            <Image
+              src="/logo-icon.jpg"
+              alt={nombreNegocio}
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-lg object-cover"
+              priority
+            />
+          )}
+          {nombreNegocio}
         </Link>
 
         <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
