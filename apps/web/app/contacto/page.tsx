@@ -25,15 +25,12 @@ export default function ContactoPage() {
       </div>
 
       <div className="mt-10 rounded-xl border border-border p-6 text-sm text-muted-foreground">
-        <p className="font-semibold text-foreground">Otros canales (datos de ejemplo)</p>
+        <p className="font-semibold text-foreground">Otros canales</p>
         <ul className="mt-2 space-y-1">
           <li>Instagram: @llita.3d</li>
           <li>WhatsApp: +56 9 4875 2240</li>
           <li>Correo: hola@llita3d.cl</li>
         </ul>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Pendiente confirmar canales y horarios oficiales de atención.
-        </p>
       </div>
     </div>
   );

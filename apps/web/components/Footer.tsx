@@ -40,7 +40,7 @@ export default function Footer() {
             <ul className="mt-2 space-y-2">
               <li className="flex items-center gap-2">
                 <AtSign size={16} className="text-primary" aria-hidden />
-                @llita.3d (dato de ejemplo)
+                @llita.3d
               </li>
               <li className="flex items-center gap-2">
                 <MessageCircle size={16} className="text-primary" aria-hidden />
@@ -48,13 +48,13 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2">
                 <Mail size={16} className="text-primary" aria-hidden />
-                hola@llita3d.cl (dato de ejemplo)
+                hola@llita3d.cl
               </li>
             </ul>
           </div>
         </div>
         <p className="mt-8 text-xs text-muted-foreground/70">
-          © Llita.3D. Datos de contacto de ejemplo, pendientes de confirmar.
+          © Llita.3D.
         </p>
       </div>
     </footer>

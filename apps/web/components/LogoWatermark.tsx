@@ -7,13 +7,16 @@ import Image from "next/image";
 // del isotipo y el texto.
 export default function LogoWatermark() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div
+      aria-hidden
+      className="pointer-events-none fixed inset-0 -z-10 flex items-center justify-center overflow-hidden"
+    >
       <Image
         src="/logo.jpg"
         alt=""
         width={1254}
         height={1254}
-        className="absolute -bottom-32 -right-32 h-[40rem] w-[40rem] opacity-30 mix-blend-screen sm:h-[52rem] sm:w-[52rem]"
+        className="h-[40rem] w-[40rem] opacity-30 mix-blend-screen sm:h-[52rem] sm:w-[52rem]"
       />
     </div>
   );
