@@ -1,0 +1,28 @@
+import { categorias } from "@/data/categorias";
+import { listarProductosTienda } from "@/lib/tienda";
+import { obtenerSesionCliente } from "@/lib/session";
+import TiendaGrid from "@/components/tienda/TiendaGrid";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Tienda — Llita.3D",
+};
+
+export default async function TiendaPage() {
+  const [productos, sesion] = await Promise.all([listarProductosTienda(), obtenerSesionCliente()]);
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-12">
+      <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
+        Tienda
+      </span>
+      <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Compra inmediata</h1>
+      <p className="mt-4 max-w-2xl text-muted-foreground">
+        Trabajos ya hechos, listos para comprar al instante: sin cotización, con precio y stock fijos.
+      </p>
+
+      <TiendaGrid productos={productos} categorias={categorias} sesionActiva={Boolean(sesion)} />
+    </div>
+  );
+}

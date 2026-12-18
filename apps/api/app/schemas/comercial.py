@@ -80,6 +80,20 @@ class PagoResponse(BaseModel):
         )
 
 
+class CalificacionResponse(BaseModel):
+    estrellas: int
+    comentario: str | None = None
+    creadoEn: datetime
+
+    @classmethod
+    def from_model(cls, calificacion) -> "CalificacionResponse":
+        return cls(
+            estrellas=calificacion.estrellas,
+            comentario=calificacion.comentario,
+            creadoEn=calificacion.creado_en,
+        )
+
+
 class PedidoResponse(BaseModel):
     id: str
     referencia: str
@@ -92,6 +106,7 @@ class PedidoResponse(BaseModel):
     creadoEn: datetime
     historial: list[EventoHistorialResponse]
     pago: PagoResponse | None = None
+    calificacion: CalificacionResponse | None = None
 
     @classmethod
     def from_model(cls, pedido) -> "PedidoResponse":
@@ -107,6 +122,9 @@ class PedidoResponse(BaseModel):
             creadoEn=pedido.created_at,
             historial=[EventoHistorialResponse.from_model(e) for e in pedido.historial],
             pago=PagoResponse.from_model(pedido.pago) if pedido.pago else None,
+            calificacion=(
+                CalificacionResponse.from_model(pedido.calificacion) if pedido.calificacion else None
+            ),
         )
 
 
@@ -129,6 +147,24 @@ class IniciarPagoRequest(BaseModel):
 
 class ConfirmarPagoRequest(BaseModel):
     nota: str | None = Field(default=None, max_length=500)
+
+
+class CalificarPedidoRequest(BaseModel):
+    estrellas: int = Field(ge=1, le=5)
+    comentario: str | None = Field(default=None, max_length=500)
+
+
+class CompraDirectaRequest(BaseModel):
+    productoSlug: str = Field(min_length=1, max_length=120)
+    productoNombre: str = Field(min_length=1, max_length=200)
+    cantidad: int = Field(ge=1)
+    precioUnitario: float = Field(gt=0)
+
+
+class ResumenCalificacionesResponse(BaseModel):
+    total: int
+    promedio: float
+    satisfechos: int
 
 
 class CrearSubmissionRequest(BaseModel):

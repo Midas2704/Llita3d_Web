@@ -1,0 +1,16 @@
+import Link from "next/link";
+import ProductoTiendaForm from "@/components/admin/ProductoTiendaForm";
+
+export const metadata = { title: "Nuevo producto de tienda — Panel admin — Llita.3D" };
+
+export default function NuevoProductoTiendaPage() {
+  return (
+    <div>
+      <Link href="/admin/tienda" className="text-sm text-primary hover:underline">
+        ← Tienda
+      </Link>
+      <h1 className="mt-4 text-2xl font-bold">Nuevo producto de tienda</h1>
+      <ProductoTiendaForm />
+    </div>
+  );
+}

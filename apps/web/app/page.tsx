@@ -2,6 +2,7 @@ import Link from "next/link";
 import { categorias } from "@/data/categorias";
 import { listarProductos } from "@/lib/catalogo";
 import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
+import { obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
@@ -16,6 +17,7 @@ export default async function Home() {
   const destacados = productos.slice(0, 4);
   const portafolio = await listarPortafolioPublico();
   const recientes = portafolio.slice(0, 3);
+  const calificaciones = await obtenerResumenCalificaciones();
 
   return (
     <div>
@@ -112,6 +114,18 @@ export default async function Home() {
           )}
         </RevealGrid>
       </section>
+
+      {/* Contador real de clientes satisfechos (calificaciones >= 4 estrellas al recepcionar el pedido) */}
+      {calificaciones.satisfechos > 0 && (
+        <section className="mx-auto max-w-6xl px-4">
+          <div className="rounded-2xl border border-primary/25 bg-primary/5 px-6 py-5 text-center">
+            <p className="text-3xl font-extrabold text-primary">{calificaciones.satisfechos}+</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              clientes satisfechos con su pedido (calificación de 4 o 5 estrellas)
+            </p>
+          </div>
+        </section>
+      )}
 
       {/* RF-WEB-INI-005/006: clientes/marcas y testimonios (contenido de ejemplo) */}
       <Testimonios />

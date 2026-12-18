@@ -12,6 +12,7 @@ from app.core.rate_limit import client_ip
 from app.db.base import get_db
 from app.models.comercial import (
     METODOS_PAGO_HABILITADOS,
+    CalificacionPedido,
     Cliente,
     EstadoPedido,
     EventoHistorialPedido,
@@ -21,6 +22,8 @@ from app.models.comercial import (
 from app.models.rbac import RoleName, User
 from app.schemas.comercial import (
     ActualizarEstadoPedidoRequest,
+    CalificarPedidoRequest,
+    CompraDirectaRequest,
     ConfirmarPagoRequest,
     CrearPedidoRequest,
     IniciarPagoRequest,
@@ -85,6 +88,45 @@ def crear(payload: CrearPedidoRequest, db: Session = Depends(get_db)) -> PedidoR
     db.add(pedido)
     db.flush()
     db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO))
+    db.commit()
+    return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
+
+
+@router.post("/compra-directa", response_model=PedidoResponse, status_code=status.HTTP_201_CREATED)
+def comprar_directo(
+    payload: CompraDirectaRequest,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> PedidoResponse:
+    """Cliente autenticado: compra inmediata desde /tienda. A diferencia de
+    /pedidos (cotización manual del staff), el precio ya es conocido de
+    antemano, así que el pedido nace directo en estado COTIZADO, listo para
+    pagar (ver POST /pedidos/{id}/pago)."""
+    referencia = _generar_referencia_pedido()
+    total = round(payload.precioUnitario * payload.cantidad, 2)
+    pedido = Pedido(
+        referencia=referencia,
+        cliente_id=cliente.id,
+        producto_slug=payload.productoSlug,
+        producto_nombre=payload.productoNombre,
+        cantidad=payload.cantidad,
+        estado=EstadoPedido.COTIZADO,
+        total=total,
+    )
+    db.add(pedido)
+    db.flush()
+    db.add(
+        EventoHistorialPedido(
+            pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO, nota="Compra inmediata desde /tienda."
+        )
+    )
+    db.add(
+        EventoHistorialPedido(
+            pedido_id=pedido.id,
+            estado=EstadoPedido.COTIZADO,
+            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", "."),
+        )
+    )
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
 
@@ -236,6 +278,53 @@ def confirmar_pago(
         entidad_id=str(pedido.id),
         detalle=f"{pedido.referencia}: pago confirmado.",
         ip=client_ip(request),
+    )
+    db.commit()
+    return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
+
+
+@router.post("/{pedido_id}/recibir", response_model=PedidoResponse)
+def marcar_recibido(
+    pedido_id: str,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> PedidoResponse:
+    """El cliente confirma que recibió su pedido (LISTO -> ENTREGADO), lo que
+    habilita la calificación (ver POST .../calificar)."""
+    pedido = _obtener_o_404(db, pedido_id)
+    if pedido.cliente_id != cliente.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+    if pedido.estado != EstadoPedido.LISTO:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Este pedido todavía no está listo para entrega.")
+
+    pedido.estado = EstadoPedido.ENTREGADO
+    db.add(
+        EventoHistorialPedido(
+            pedido_id=pedido.id, estado=EstadoPedido.ENTREGADO, nota="Recibido por el cliente."
+        )
+    )
+    db.add(pedido)
+    db.commit()
+    return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
+
+
+@router.post("/{pedido_id}/calificar", response_model=PedidoResponse)
+def calificar(
+    pedido_id: str,
+    payload: CalificarPedidoRequest,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> PedidoResponse:
+    pedido = _obtener_o_404(db, pedido_id)
+    if pedido.cliente_id != cliente.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+    if pedido.estado != EstadoPedido.ENTREGADO:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Solo puedes calificar un pedido ya entregado.")
+    if pedido.calificacion is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Este pedido ya fue calificado.")
+
+    db.add(
+        CalificacionPedido(pedido_id=pedido.id, estrellas=payload.estrellas, comentario=payload.comentario)
     )
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))

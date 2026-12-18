@@ -4,7 +4,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api.v1 import admin, auth, calculadora, clientes, pedidos, portafolio, submissions
+from app.api.v1 import (
+    admin,
+    auth,
+    calculadora,
+    calificaciones,
+    clientes,
+    pedidos,
+    portafolio,
+    submissions,
+)
 from app.core.config import settings
 
 app = FastAPI(title="Llita 3D API", version="0.1.0")
@@ -26,6 +35,7 @@ app.include_router(clientes.router, prefix="/api/v1")
 app.include_router(pedidos.router, prefix="/api/v1")
 app.include_router(submissions.router, prefix="/api/v1")
 app.include_router(calculadora.router, prefix="/api/v1")
+app.include_router(calificaciones.router, prefix="/api/v1")
 app.include_router(portafolio.router, prefix="/api/v1")
 
 

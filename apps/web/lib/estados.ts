@@ -64,6 +64,14 @@ export type Pago = {
   notaConfirmacion?: string;
 };
 
+// Calificación (1-5 estrellas + comentario opcional) que el cliente deja al
+// recibir un pedido (estado ENTREGADO). Ver apps/api .../pedidos.py.
+export type Calificacion = {
+  estrellas: number;
+  comentario?: string | null;
+  creadoEn: string;
+};
+
 export type Pedido = {
   id: string;
   referencia: string;
@@ -76,4 +84,5 @@ export type Pedido = {
   creadoEn: string;
   historial: EventoHistorial[];
   pago?: Pago;
+  calificacion?: Calificacion | null;
 };

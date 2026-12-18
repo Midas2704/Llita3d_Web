@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerPedido } from "@/lib/pedidos";
 import { obtenerOrdenTallerDePedido } from "@/lib/taller";
+import { Star } from "lucide-react";
 import EstadoBadge from "@/components/EstadoBadge";
 import Timeline from "@/components/Timeline";
 import PagoInfo from "@/components/PagoInfo";
@@ -63,6 +64,25 @@ export default async function PedidoAdminPage({ params }: Params) {
         <div className="mt-6">
           <PagoInfo pago={pedido.pago} />
           {pedido.estado === "PENDIENTE_PAGO" && <ConfirmarPagoForm pedido={pedido} />}
+        </div>
+      )}
+
+      {pedido.calificacion && (
+        <div className="mt-6 rounded-xl border border-border p-4">
+          <h2 className="text-lg font-semibold">Calificación del cliente</h2>
+          <div className="mt-2 flex gap-0.5 text-primary" aria-hidden>
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Star
+                key={i}
+                size={16}
+                fill={i < pedido.calificacion!.estrellas ? "currentColor" : "none"}
+                strokeWidth={1.5}
+              />
+            ))}
+          </div>
+          {pedido.calificacion.comentario && (
+            <p className="mt-2 text-sm text-muted-foreground">“{pedido.calificacion.comentario}”</p>
+          )}
         </div>
       )}
 

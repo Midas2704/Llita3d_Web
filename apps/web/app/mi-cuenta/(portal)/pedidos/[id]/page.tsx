@@ -6,6 +6,7 @@ import { obtenerEnvioDePedido, ETIQUETAS_ESTADO_ENVIO } from "@/lib/logistica";
 import EstadoBadge from "@/components/EstadoBadge";
 import Timeline from "@/components/Timeline";
 import PagoInfo from "@/components/PagoInfo";
+import CalificarPedido from "@/components/mi-cuenta/CalificarPedido";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,8 @@ export default async function DetallePedidoPage({ params }: Params) {
           </dl>
         </div>
       )}
+
+      <CalificarPedido pedido={pedido} />
 
       <h2 className="mt-8 text-lg font-semibold">Seguimiento</h2>
       <div className="mt-4">
