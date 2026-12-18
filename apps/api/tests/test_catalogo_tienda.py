@@ -37,8 +37,8 @@ def test_catalogo_publico_tiene_semilla() -> None:
     response = client.get("/api/v1/catalogo")
     assert response.status_code == 200
     productos = response.json()
-    assert len(productos) == 9
-    assert any(p["slug"] == "medalla-circular-deportiva" for p in productos)
+    assert len(productos) == 14
+    assert any(p["slug"] == "medalla-simple" for p in productos)
 
 
 def test_crear_actualizar_y_eliminar_producto_catalogo() -> None:

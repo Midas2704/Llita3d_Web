@@ -46,7 +46,7 @@ export const productos: Producto[] = [
   {
     slug: "llavero-logo-empresa",
     nombre: "Llavero con logo de empresa",
-    categoriaSlug: "llaveros-tradicionales",
+    categoriaSlug: "llaveros",
     descripcion: "Llavero resistente con el logo de tu marca, perfecto para regalos corporativos.",
     especificaciones: ["Tamaño 4-6 cm", "Argolla incluida", "Múltiples colores en una pieza"],
     personalizacion: ["Logo o silueta personalizada", "Texto grabado"],
@@ -59,7 +59,7 @@ export const productos: Producto[] = [
   {
     slug: "llavero-nfc-digital",
     nombre: "Llavero NFC digital",
-    categoriaSlug: "llaveros-nfc",
+    categoriaSlug: "llaveros",
     descripcion: "Llavero con chip NFC programable para compartir contacto, Instagram o menú digital con un toque.",
     especificaciones: ["Chip NFC reprogramable", "Tamaño 4-5 cm", "Resistente al uso diario"],
     personalizacion: ["Diseño exterior a medida", "Programación del enlace incluida"],
@@ -98,7 +98,7 @@ export const productos: Producto[] = [
   {
     slug: "soporte-celular-escritorio",
     nombre: "Soporte de escritorio para celular",
-    categoriaSlug: "soportes-celulares",
+    categoriaSlug: "escritorio",
     descripcion: "Soporte estable para celular, personalizable con logo o diseño.",
     especificaciones: ["Compatible con la mayoría de celulares", "Base antideslizante"],
     personalizacion: ["Color a elección", "Grabado de logo o nombre"],
@@ -111,7 +111,7 @@ export const productos: Producto[] = [
   {
     slug: "pack-corporativo-merchandising",
     nombre: "Pack corporativo de merchandising",
-    categoriaSlug: "corporativos",
+    categoriaSlug: "packs",
     descripcion: "Pack de productos personalizados con la identidad de tu marca para eventos y regalos corporativos.",
     especificaciones: ["Combinación de productos a elección", "Empaque incluido"],
     personalizacion: ["Logo corporativo", "Combinación de productos del catálogo"],
@@ -124,7 +124,7 @@ export const productos: Producto[] = [
   {
     slug: "proyecto-personalizado",
     nombre: "Proyecto personalizado",
-    categoriaSlug: "personalizados",
+    categoriaSlug: "proyectos",
     descripcion: "¿Tienes una idea distinta a nuestro catálogo? Cuéntanos tu proyecto y te enviamos una cotización a medida.",
     especificaciones: ["Depende del proyecto"],
     personalizacion: ["Totalmente a medida"],
