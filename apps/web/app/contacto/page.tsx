@@ -29,7 +29,7 @@ export default function ContactoPage() {
         <ul className="mt-2 space-y-1">
           <li>Instagram: @llita.3d</li>
           <li>WhatsApp: +56 9 4875 2240</li>
-          <li>Correo: hola@llita3d.cl</li>
+          <li>Correo: llita.3d@gmail.com</li>
         </ul>
       </div>
     </div>
