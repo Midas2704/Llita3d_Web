@@ -80,11 +80,25 @@ export default async function ProductoPage({ params }: Params) {
 
           {/* RF-WEB-FIC-005: precios desde y descuentos por volumen */}
           <div className="mt-6 rounded-xl border border-border bg-surface p-4">
-            <p className="text-2xl font-bold text-primary">
-              {producto.precioDesde > 0
-                ? `Desde $${producto.precioDesde.toLocaleString("es-CL")}`
-                : "A cotizar"}
-            </p>
+            {producto.descuentoPct ? (
+              <p className="flex flex-wrap items-center gap-3">
+                <span className="text-lg text-muted-foreground line-through">
+                  ${(producto.precioOriginal ?? 0).toLocaleString("es-CL")}
+                </span>
+                <span className="text-2xl font-bold text-primary">
+                  Desde ${producto.precioDesde.toLocaleString("es-CL")}
+                </span>
+                <span className="rounded-full bg-accent px-3 py-1 text-sm font-bold text-white">
+                  -{producto.descuentoPct}% dcto
+                </span>
+              </p>
+            ) : (
+              <p className="text-2xl font-bold text-primary">
+                {producto.precioDesde > 0
+                  ? `Desde $${producto.precioDesde.toLocaleString("es-CL")}`
+                  : "A cotizar"}
+              </p>
+            )}
             <p className="mt-1 text-sm text-muted-foreground">{producto.descuentoVolumen}</p>
             {/* RF-WEB-FIC-006: plazos estimados de fabricación */}
             <p className="mt-2 text-sm text-muted-foreground">

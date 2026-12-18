@@ -11,6 +11,7 @@ from app.api.v1 import (
     calificaciones,
     catalogo,
     clientes,
+    configuracion,
     crm,
     finanzas,
     logistica,
@@ -52,7 +53,9 @@ app.include_router(taller.router, prefix="/api/v1")
 app.include_router(taller.router_inventario, prefix="/api/v1")
 app.include_router(finanzas.router, prefix="/api/v1")
 app.include_router(logistica.router, prefix="/api/v1")
+app.include_router(logistica.router_envios, prefix="/api/v1")
 app.include_router(marketing.router, prefix="/api/v1")
+app.include_router(configuracion.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")

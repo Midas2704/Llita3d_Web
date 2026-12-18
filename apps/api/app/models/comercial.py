@@ -51,6 +51,19 @@ METODOS_PAGO_HABILITADOS = {MetodoPago.TRANSFERENCIA}
 DESCUENTO_TRANSFERENCIA = 0.035
 
 
+class ConfiguracionPagos(Base):
+    """Fila única (id="global") con el % de descuento por transferencia,
+    editable desde /admin/configuracion/pagos (antes era la constante
+    DESCUENTO_TRANSFERENCIA de más arriba, que ahora solo queda como
+    valor por defecto al sembrar la fila en la migración)."""
+
+    __tablename__ = "configuracion_pagos"
+
+    id: Mapped[str] = mapped_column(String(20), primary_key=True, default="global")
+    descuento_transferencia_pct: Mapped[float] = mapped_column(Numeric(5, 4), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
 class TipoSubmission(str, enum.Enum):
     SOLICITUD_COTIZACION = "SOLICITUD_COTIZACION"
     CONTACTO = "CONTACTO"
@@ -89,6 +102,8 @@ class Pedido(Base):
         Enum(EstadoPedido, name="estado_pedido"), default=EstadoPedido.SOLICITADO, nullable=False
     )
     total: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    region_envio: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    costo_envio: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     cliente: Mapped[Cliente] = relationship(back_populates="pedidos")

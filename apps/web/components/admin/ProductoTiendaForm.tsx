@@ -17,6 +17,8 @@ export default function ProductoTiendaForm({ producto }: { producto?: ProductoTi
     categoriaSlug: producto?.categoriaSlug ?? categorias[0]?.slug ?? "",
     descripcion: producto?.descripcion ?? "",
     precio: String(producto?.precio ?? 0),
+    precioOriginal: producto?.precioOriginal != null ? String(producto.precioOriginal) : "",
+    descuentoPct: producto?.descuentoPct != null ? String(producto.descuentoPct) : "",
     estado: producto?.estado ?? "DISPONIBLE",
     stock: String(producto?.stock ?? 1),
   });
@@ -39,7 +41,13 @@ export default function ProductoTiendaForm({ producto }: { producto?: ProductoTi
     setErrorGeneral(null);
     setErrores({});
 
-    const payload = { ...form, imagen };
+    const payload = {
+      ...form,
+      precio: Number(form.precio),
+      precioOriginal: form.precioOriginal.trim() ? Number(form.precioOriginal) : null,
+      descuentoPct: form.descuentoPct.trim() ? Number(form.descuentoPct) : null,
+      imagen,
+    };
 
     try {
       const url = esEdicion ? `/api/admin/tienda/${producto!.id}` : "/api/admin/tienda";
@@ -148,6 +156,32 @@ export default function ProductoTiendaForm({ producto }: { producto?: ProductoTi
           {campoError("precio") && <p className="mt-1 text-sm text-destructive">{campoError("precio")}</p>}
         </label>
         <label className="block text-sm font-medium">
+          Precio original (opcional)
+          <input
+            type="number"
+            min={0}
+            placeholder="Ej: 10000"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+            value={form.precioOriginal}
+            onChange={(e) => setForm({ ...form, precioOriginal: e.target.value })}
+          />
+        </label>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <label className="block text-sm font-medium">
+          % de descuento (opcional)
+          <input
+            type="number"
+            min={0}
+            max={100}
+            placeholder="Ej: 20"
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+            value={form.descuentoPct}
+            onChange={(e) => setForm({ ...form, descuentoPct: e.target.value })}
+          />
+        </label>
+        <label className="block text-sm font-medium">
           Stock
           <input
             type="number"
@@ -159,6 +193,18 @@ export default function ProductoTiendaForm({ producto }: { producto?: ProductoTi
           {campoError("stock") && <p className="mt-1 text-sm text-destructive">{campoError("stock")}</p>}
         </label>
       </div>
+
+      {Number(form.precioOriginal) > 0 && Number(form.descuentoPct) > 0 && (
+        <p className="text-sm">
+          Precio final: <span className="line-through text-muted-foreground">
+            ${Number(form.precioOriginal).toLocaleString("es-CL")}
+          </span>{" "}
+          <span className="font-semibold text-accent">
+            ${Math.round(Number(form.precioOriginal) * (1 - Number(form.descuentoPct) / 100)).toLocaleString("es-CL")}
+          </span>{" "}
+          <span className="text-xs text-muted-foreground">({form.descuentoPct}% dcto)</span>
+        </p>
+      )}
 
       <label className="block text-sm font-medium">
         Disponibilidad

@@ -81,6 +81,15 @@ export async function obtenerOpcionesPago(id: string): Promise<OpcionesPago | un
   }
 }
 
+// Checkout del cliente: elegir región de envío (o retiro en taller, regionEnvio
+// null) antes de pagar. El costo de envío se suma al total en el backend
+// (ver GET /pedidos/{id}/pago/opciones).
+export async function actualizarEnvioPedido(id: string, regionEnvio: string | null): Promise<Pedido> {
+  const token = await obtenerTokenCliente();
+  if (!token) throw new Error("No autenticado.");
+  return apiFetch<Pedido>(`/pedidos/${id}/envio`, { method: "PATCH", token, body: { regionEnvio } });
+}
+
 // Mercado Pago (Checkout Pro): crea la preferencia en el backend y devuelve
 // el link al que hay que redirigir al cliente para que pague.
 export async function iniciarPagoMercadoPago(id: string): Promise<string> {

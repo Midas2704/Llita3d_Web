@@ -22,6 +22,8 @@ export type ProductoTienda = {
   descripcion: string;
   categoriaSlug: string;
   precio: number;
+  precioOriginal?: number | null;
+  descuentoPct?: number | null;
   estado: EstadoProductoTienda;
   stock: number;
   imagen: string | null;

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import ARRAY, DateTime, Integer, String, Text
+from sqlalchemy import ARRAY, DateTime, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -25,6 +25,12 @@ class ProductoCatalogo(Base):
     personalizacion: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, default=list)
     colores: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, default=list)
     precio_desde: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Descuento por producto (no confundir con descuento_volumen, que es un
+    # texto libre sobre comprar varias unidades): si descuento_pct > 0,
+    # precio_desde ya viene calculado como precio_original * (1 - pct/100)
+    # para no tener que tocar el cotizador/checkout, que solo lee precio_desde.
+    precio_original: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    descuento_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
     descuento_volumen: Mapped[str] = mapped_column(String(300), nullable=False, default="")
     plazo_estimado: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     imagenes: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, default=list)
@@ -46,6 +52,8 @@ class ProductoTienda(Base):
     descripcion: Mapped[str] = mapped_column(Text, nullable=False, default="")
     categoria_slug: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     precio: Mapped[int] = mapped_column(Integer, nullable=False)
+    precio_original: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    descuento_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
     estado: Mapped[str] = mapped_column(String(20), nullable=False, default="DISPONIBLE")
     stock: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     imagen: Mapped[str | None] = mapped_column(String(500), nullable=True)

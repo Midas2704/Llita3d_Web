@@ -33,9 +33,23 @@ export default function CatalogoAdminLista({ productos }: { productos: Producto[
           <PlaceholderImage seed={p.slug} label={p.nombre} className="h-36 w-full" />
           <div className="p-4">
             <p className="font-semibold">{p.nombre}</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {p.precioDesde > 0 ? `Desde $${p.precioDesde.toLocaleString("es-CL")}` : "A cotizar"}
-            </p>
+            {p.descuentoPct ? (
+              <p className="mt-1 flex items-center gap-2 text-sm">
+                <span className="text-muted-foreground line-through">
+                  ${(p.precioOriginal ?? 0).toLocaleString("es-CL")}
+                </span>
+                <span className="font-semibold text-primary">
+                  Desde ${p.precioDesde.toLocaleString("es-CL")}
+                </span>
+                <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">
+                  -{p.descuentoPct}%
+                </span>
+              </p>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {p.precioDesde > 0 ? `Desde $${p.precioDesde.toLocaleString("es-CL")}` : "A cotizar"}
+              </p>
+            )}
             <div className="mt-3 flex gap-2">
               <Link
                 href={`/admin/catalogo/${p.slug}/editar`}

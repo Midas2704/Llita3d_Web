@@ -103,6 +103,8 @@ export type Pedido = {
   cantidad: number;
   estado: EstadoPedido;
   total: number | null;
+  regionEnvio?: string | null;
+  costoEnvio?: number | null;
   creadoEn: string;
   historial: EventoHistorial[];
   pago?: Pago;

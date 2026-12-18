@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, Numeric, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,3 +34,18 @@ class Envio(Base):
     estado: Mapped[str] = mapped_column(String(20), nullable=False, default="PREPARANDO")
     historial: Mapped[list[dict]] = mapped_column(JSONB, nullable=False, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class TarifaEnvio(Base):
+    """Tarifa de envío por región, editable desde /admin/logistica/tarifas.
+    El checkout del cliente (/mi-cuenta/pedidos/[id]/pago) lee las activas
+    para armar el selector de región; "Retiro en taller" no vive acá, se
+    ofrece siempre en el frontend con costo 0."""
+
+    __tablename__ = "tarifas_envio"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    region: Mapped[str] = mapped_column(String(80), nullable=False)
+    precio: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    activa: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

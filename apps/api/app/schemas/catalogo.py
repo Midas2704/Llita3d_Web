@@ -10,6 +10,8 @@ class ProductoResponse(BaseModel):
     personalizacion: list[str]
     colores: list[str]
     precioDesde: int
+    precioOriginal: int | None = None
+    descuentoPct: int | None = None
     descuentoVolumen: str
     plazoEstimado: str
     imagenes: list[str]
@@ -25,6 +27,8 @@ class ProductoResponse(BaseModel):
             personalizacion=producto.personalizacion,
             colores=producto.colores,
             precioDesde=producto.precio_desde,
+            precioOriginal=int(producto.precio_original) if producto.precio_original is not None else None,
+            descuentoPct=producto.descuento_pct,
             descuentoVolumen=producto.descuento_volumen,
             plazoEstimado=producto.plazo_estimado,
             imagenes=producto.imagenes,
@@ -40,6 +44,8 @@ class CrearProductoRequest(BaseModel):
     personalizacion: list[str] = Field(default_factory=list)
     colores: list[str] = Field(default_factory=list)
     precioDesde: int = Field(ge=0)
+    precioOriginal: int | None = Field(default=None, ge=0)
+    descuentoPct: int | None = Field(default=None, ge=0, le=100)
     descuentoVolumen: str = ""
     plazoEstimado: str = ""
     imagenes: list[str] = Field(default_factory=list)
@@ -53,6 +59,8 @@ class ActualizarProductoRequest(BaseModel):
     personalizacion: list[str] | None = None
     colores: list[str] | None = None
     precioDesde: int | None = Field(default=None, ge=0)
+    precioOriginal: int | None = Field(default=None, ge=0)
+    descuentoPct: int | None = Field(default=None, ge=0, le=100)
     descuentoVolumen: str | None = None
     plazoEstimado: str | None = None
     imagenes: list[str] | None = None
@@ -64,6 +72,8 @@ class ProductoTiendaResponse(BaseModel):
     descripcion: str
     categoriaSlug: str
     precio: int
+    precioOriginal: int | None = None
+    descuentoPct: int | None = None
     estado: str
     stock: int
     imagen: str | None
@@ -77,6 +87,8 @@ class ProductoTiendaResponse(BaseModel):
             descripcion=producto.descripcion,
             categoriaSlug=producto.categoria_slug,
             precio=producto.precio,
+            precioOriginal=int(producto.precio_original) if producto.precio_original is not None else None,
+            descuentoPct=producto.descuento_pct,
             estado=producto.estado,
             stock=producto.stock,
             imagen=producto.imagen,
@@ -89,6 +101,8 @@ class CrearProductoTiendaRequest(BaseModel):
     descripcion: str = ""
     categoriaSlug: str = Field(min_length=1, max_length=80)
     precio: int = Field(ge=0)
+    precioOriginal: int | None = Field(default=None, ge=0)
+    descuentoPct: int | None = Field(default=None, ge=0, le=100)
     estado: str = "DISPONIBLE"
     stock: int = Field(ge=0)
     imagen: str | None = None
@@ -99,6 +113,8 @@ class ActualizarProductoTiendaRequest(BaseModel):
     descripcion: str | None = None
     categoriaSlug: str | None = Field(default=None, min_length=1, max_length=80)
     precio: int | None = Field(default=None, ge=0)
+    precioOriginal: int | None = Field(default=None, ge=0)
+    descuentoPct: int | None = Field(default=None, ge=0, le=100)
     estado: str | None = None
     stock: int | None = Field(default=None, ge=0)
     imagen: str | None = None

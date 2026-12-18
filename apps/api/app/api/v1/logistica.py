@@ -8,11 +8,18 @@ from sqlalchemy.orm import Session
 from app.api.deps import Principal, get_current_principal, require_roles
 from app.db.base import get_db
 from app.models.comercial import Pedido
-from app.models.logistica import Envio
+from app.models.logistica import Envio, TarifaEnvio
 from app.models.rbac import RoleName
-from app.schemas.logistica import ActualizarEnvioRequest, EnvioResponse
+from app.schemas.logistica import (
+    ActualizarEnvioRequest,
+    ActualizarTarifaEnvioRequest,
+    CrearTarifaEnvioRequest,
+    EnvioResponse,
+    TarifaEnvioResponse,
+)
 
 router = APIRouter(prefix="/logistica", tags=["logistica"])
+router_envios = APIRouter(prefix="/envios", tags=["logistica"])
 
 ROLES_LOGISTICA = (RoleName.SUPERADMIN, RoleName.COMERCIAL, RoleName.LOGISTICA)
 
@@ -112,3 +119,82 @@ def actualizar_de_pedido(
     db.commit()
     db.refresh(envio)
     return EnvioResponse.from_model(envio)
+
+
+# --- Tarifas de envío por región (/admin/logistica/tarifas) ---
+
+ROLES_TARIFAS = (RoleName.SUPERADMIN, RoleName.LOGISTICA)
+
+
+@router_envios.get(
+    "/tarifas",
+    response_model=list[TarifaEnvioResponse],
+    dependencies=[Depends(require_roles(*ROLES_TARIFAS))],
+)
+def listar_tarifas(db: Session = Depends(get_db)) -> list[TarifaEnvioResponse]:
+    tarifas = db.scalars(select(TarifaEnvio).order_by(TarifaEnvio.region)).all()
+    return [TarifaEnvioResponse.from_model(t) for t in tarifas]
+
+
+@router_envios.post(
+    "/tarifas",
+    response_model=TarifaEnvioResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_roles(*ROLES_TARIFAS))],
+)
+def crear_tarifa(payload: CrearTarifaEnvioRequest, db: Session = Depends(get_db)) -> TarifaEnvioResponse:
+    tarifa = TarifaEnvio(region=payload.region, precio=payload.precio, activa=payload.activa)
+    db.add(tarifa)
+    db.commit()
+    db.refresh(tarifa)
+    return TarifaEnvioResponse.from_model(tarifa)
+
+
+@router_envios.put(
+    "/tarifas/{tarifa_id}",
+    response_model=TarifaEnvioResponse,
+    dependencies=[Depends(require_roles(*ROLES_TARIFAS))],
+)
+def actualizar_tarifa(
+    tarifa_id: str, payload: ActualizarTarifaEnvioRequest, db: Session = Depends(get_db)
+) -> TarifaEnvioResponse:
+    try:
+        tid = uuid.UUID(tarifa_id)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tarifa no encontrada.") from exc
+    tarifa = db.get(TarifaEnvio, tid)
+    if tarifa is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tarifa no encontrada.")
+    datos = payload.model_dump(exclude_unset=True)
+    for campo, valor in datos.items():
+        setattr(tarifa, campo, valor)
+    db.commit()
+    db.refresh(tarifa)
+    return TarifaEnvioResponse.from_model(tarifa)
+
+
+@router_envios.delete(
+    "/tarifas/{tarifa_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_roles(*ROLES_TARIFAS))],
+)
+def eliminar_tarifa(tarifa_id: str, db: Session = Depends(get_db)) -> None:
+    try:
+        tid = uuid.UUID(tarifa_id)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tarifa no encontrada.") from exc
+    tarifa = db.get(TarifaEnvio, tid)
+    if tarifa is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tarifa no encontrada.")
+    db.delete(tarifa)
+    db.commit()
+
+
+@router_envios.get("/tarifas-activas", response_model=list[TarifaEnvioResponse])
+def listar_tarifas_activas(db: Session = Depends(get_db)) -> list[TarifaEnvioResponse]:
+    """Sin restricción de rol: el checkout del cliente (/mi-cuenta) la usa
+    para armar el selector de región de envío."""
+    tarifas = db.scalars(
+        select(TarifaEnvio).where(TarifaEnvio.activa.is_(True)).order_by(TarifaEnvio.region)
+    ).all()
+    return [TarifaEnvioResponse.from_model(t) for t in tarifas]

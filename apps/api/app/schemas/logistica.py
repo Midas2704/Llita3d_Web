@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class EventoEnvioOut(BaseModel):
@@ -36,3 +36,33 @@ class ActualizarEnvioRequest(BaseModel):
     tracking: str | None = None
     estado: str | None = None
     nota: str | None = None
+
+
+class TarifaEnvioResponse(BaseModel):
+    id: str
+    region: str
+    precio: float
+    activa: bool
+    creadaEn: str
+
+    @classmethod
+    def from_model(cls, tarifa) -> "TarifaEnvioResponse":
+        return cls(
+            id=str(tarifa.id),
+            region=tarifa.region,
+            precio=float(tarifa.precio),
+            activa=tarifa.activa,
+            creadaEn=tarifa.creada_en.isoformat(),
+        )
+
+
+class CrearTarifaEnvioRequest(BaseModel):
+    region: str = Field(min_length=1, max_length=80)
+    precio: float = Field(ge=0)
+    activa: bool = True
+
+
+class ActualizarTarifaEnvioRequest(BaseModel):
+    region: str | None = Field(default=None, min_length=1, max_length=80)
+    precio: float | None = Field(default=None, ge=0)
+    activa: bool | None = None

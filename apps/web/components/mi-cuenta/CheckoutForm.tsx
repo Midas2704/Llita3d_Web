@@ -9,6 +9,7 @@ import {
   type OpcionesPago,
   type Pedido,
 } from "@/lib/estados";
+import type { TarifaEnvio } from "@/lib/tarifasEnvio";
 
 const DESCRIPCION_METODO: Record<MetodoPago, string> = {
   MERCADOPAGO: "Tarjetas de crédito/débito y saldo en cuenta Mercado Pago.",
@@ -28,26 +29,57 @@ export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
   const [metodo, setMetodo] = useState<MetodoPago>("TRANSFERENCIA");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tarifas, setTarifas] = useState<TarifaEnvio[]>([]);
+  const [region, setRegion] = useState<string>(pedido.regionEnvio ?? "");
+  const [actualizandoEnvio, setActualizandoEnvio] = useState(false);
+
+  function cargarOpciones() {
+    return fetch(`/api/mi-cuenta/pedidos/${pedido.id}/pago/opciones`)
+      .then((res) => res.json())
+      .then((data: OpcionesPago | { error: string }) => {
+        if ("opciones" in data) {
+          setOpciones(data);
+          setMetodo((actual) => {
+            const sigueDisponible = data.opciones.find((o) => o.metodo === actual && o.habilitado);
+            if (sigueDisponible) return actual;
+            return data.opciones.find((o) => o.habilitado)?.metodo ?? actual;
+          });
+        }
+      });
+  }
 
   useEffect(() => {
     let cancelado = false;
-    fetch(`/api/mi-cuenta/pedidos/${pedido.id}/pago/opciones`)
-      .then((res) => res.json())
-      .then((data: OpcionesPago | { error: string }) => {
-        if (cancelado) return;
-        if ("opciones" in data) {
-          setOpciones(data);
-          const primeraHabilitada = data.opciones.find((o) => o.habilitado);
-          if (primeraHabilitada) setMetodo(primeraHabilitada.metodo);
-        }
-      })
-      .finally(() => {
-        if (!cancelado) setCargando(false);
-      });
+    Promise.all([
+      cargarOpciones(),
+      fetch("/api/envios/tarifas-activas")
+        .then((res) => res.json())
+        .then((data: { tarifas: TarifaEnvio[] }) => {
+          if (!cancelado) setTarifas(data.tarifas ?? []);
+        }),
+    ]).finally(() => {
+      if (!cancelado) setCargando(false);
+    });
     return () => {
       cancelado = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedido.id]);
+
+  async function elegirRegion(nuevaRegion: string) {
+    setRegion(nuevaRegion);
+    setActualizandoEnvio(true);
+    try {
+      await fetch(`/api/mi-cuenta/pedidos/${pedido.id}/envio`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ regionEnvio: nuevaRegion || null }),
+      });
+      await cargarOpciones();
+    } finally {
+      setActualizandoEnvio(false);
+    }
+  }
 
   async function confirmar(e: React.FormEvent) {
     e.preventDefault();
@@ -98,6 +130,27 @@ export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
 
   return (
     <form onSubmit={confirmar} className="mt-4 space-y-4 rounded-xl border border-border p-4">
+      {tarifas.length > 0 && (
+        <div>
+          <label className="block text-sm font-medium">
+            Envío
+            <select
+              className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+              value={region}
+              disabled={actualizandoEnvio}
+              onChange={(e) => elegirRegion(e.target.value)}
+            >
+              <option value="">Retiro en taller / Sin envío ($0)</option>
+              {tarifas.map((t) => (
+                <option key={t.id} value={t.region}>
+                  {t.region} (${Math.round(t.precio).toLocaleString("es-CL")})
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+
       <h3 className="font-semibold">Elige cómo quieres pagar</h3>
       {error && <p className="text-sm text-destructive">{error}</p>}
 
