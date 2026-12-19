@@ -4,7 +4,7 @@ import { listarProductos } from "@/lib/catalogo";
 import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
-import PlaceholderImage from "@/components/PlaceholderImage";
+import ProductoFoto from "@/components/ProductoFoto";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
 import Faq from "@/components/Faq";
@@ -35,7 +35,7 @@ export default async function Home() {
               href={`/producto/${p.slug}`}
               className="group overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
             >
-              <PlaceholderImage seed={p.slug} label={p.nombre} className="h-40 w-full transition-transform duration-500 group-hover:scale-105" />
+              <ProductoFoto imagenes={p.imagenes} seed={p.slug} label={p.nombre} className="h-40 w-full transition-transform duration-500 group-hover:scale-105" />
               <div className="p-4">
                 <p className="font-semibold group-hover:text-primary">{p.nombre}</p>
                 {p.descuentoPct ? (

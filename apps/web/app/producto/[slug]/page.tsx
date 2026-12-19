@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerProducto } from "@/lib/catalogo";
 import { getCategoria } from "@/data/categorias";
-import PlaceholderImage from "@/components/PlaceholderImage";
+import ProductoFoto from "@/components/ProductoFoto";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,13 @@ export default async function ProductoPage({ params }: Params) {
         {/* RF-WEB-FIC-001: galería de fotografías */}
         <div className="grid grid-cols-2 gap-3">
           {producto.imagenes.map((img) => (
-            <PlaceholderImage key={img} seed={img} label={producto.nombre} className="h-48 w-full rounded-xl first:col-span-2 first:h-64" />
+            <ProductoFoto
+              key={img}
+              imagenes={[img]}
+              seed={img}
+              label={producto.nombre}
+              className="h-48 w-full rounded-xl first:col-span-2 first:h-64"
+            />
           ))}
         </div>
 
