@@ -24,6 +24,17 @@ class Settings(BaseSettings):
     # Mercado Pago (debe ser alcanzable desde internet, no una IP interna).
     api_public_url: str = ""
 
+    # --- Generador de diseño con IA (cotizador) ---
+    # Vacío = los dos caminos (crear desde cero / ya tengo imagen) no
+    # aparecen en /cotizar. Misma key que usa apps/web para el análisis de
+    # imagen (OPENAI_API_KEY), compartida vía .env.
+    openai_api_key: str = ""
+    # Prompts del sistema, solo en el backend: nunca llegan al bundle del
+    # cliente. Si Jefa no los configura en .env se usan los valores por
+    # defecto (el texto exacto que definió para cada camino).
+    ai_prompt_crear_diseno: str = ""
+    ai_prompt_transformar_imagen: str = ""
+
     @property
     def cors_allow_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_allow_origins.split(",") if origin.strip()]
@@ -35,6 +46,10 @@ class Settings(BaseSettings):
     @property
     def flow_habilitado(self) -> bool:
         return bool(self.flow_api_key)
+
+    @property
+    def ia_diseno_habilitada(self) -> bool:
+        return bool(self.openai_api_key)
 
 
 settings = Settings()

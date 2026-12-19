@@ -54,3 +54,42 @@ class LimitadorIntentosLogin:
 
 
 login_limiter = LimitadorIntentosLogin()
+
+
+class LimitadorGeneracionesIA:
+    """Limita cuántas veces una IP puede generar un diseño con IA en el
+    cotizador (ambos caminos comparten el mismo cupo). Estado en memoria del
+    proceso, igual que LimitadorIntentosLogin."""
+
+    def __init__(self, max_generaciones: int = 3, ventana: timedelta = timedelta(days=1)) -> None:
+        self._max = max_generaciones
+        self._ventana = ventana
+        self._usos: dict[str, list[datetime]] = defaultdict(list)
+        self._lock = Lock()
+
+    def _purgar(self, ip: str) -> list[datetime]:
+        limite = datetime.now(timezone.utc) - self._ventana
+        vigentes = [t for t in self._usos[ip] if t > limite]
+        self._usos[ip] = vigentes
+        return vigentes
+
+    def restantes(self, ip: str) -> int:
+        with self._lock:
+            return max(0, self._max - len(self._purgar(ip)))
+
+    def consumir(self, ip: str) -> None:
+        with self._lock:
+            if len(self._purgar(ip)) >= self._max:
+                raise HTTPException(
+                    status.HTTP_429_TOO_MANY_REQUESTS,
+                    "Ya usaste tus generaciones de diseño con IA disponibles por hoy.",
+                )
+            self._usos[ip].append(datetime.now(timezone.utc))
+
+    def reset(self) -> None:
+        """Solo para tests: limpia todo el estado en memoria."""
+        with self._lock:
+            self._usos.clear()
+
+
+ia_diseno_limiter = LimitadorGeneracionesIA()
