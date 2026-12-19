@@ -40,28 +40,35 @@ export default async function CatalogoPage() {
           <Link
             key={p.slug}
             href={`/producto/${p.slug}`}
-            className="group overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
+            className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
           >
-            <ProductoFoto imagenes={p.imagenes} seed={p.slug} label={p.nombre} className="h-44 w-full transition-transform duration-500 group-hover:scale-105" />
-            <div className="p-4">
-              <p className="font-semibold group-hover:text-primary">{p.nombre}</p>
-              {p.descuentoPct ? (
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-                  <span className="text-muted-foreground line-through">
-                    ${(p.precioOriginal ?? 0).toLocaleString("es-CL")}
-                  </span>
-                  <span className="font-semibold text-primary">
-                    Desde ${p.precioDesde.toLocaleString("es-CL")}
-                  </span>
-                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">
-                    -{p.descuentoPct}%
-                  </span>
-                </p>
-              ) : (
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {p.precioDesde > 0 ? `Desde $${p.precioDesde.toLocaleString("es-CL")}` : "Cotiza tu proyecto"}
-                </p>
-              )}
+            <ProductoFoto
+              imagenes={p.imagenes}
+              seed={p.slug}
+              label={p.nombre}
+              className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="flex flex-1 flex-col p-4">
+              <p className="font-semibold leading-snug group-hover:text-primary">{p.nombre}</p>
+              <div className="mt-auto pt-2">
+                {p.descuentoPct ? (
+                  <p className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="text-muted-foreground line-through">
+                      ${(p.precioOriginal ?? 0).toLocaleString("es-CL")}
+                    </span>
+                    <span className="font-semibold text-primary">
+                      Desde ${p.precioDesde.toLocaleString("es-CL")}
+                    </span>
+                    <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">
+                      -{p.descuentoPct}%
+                    </span>
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {p.precioDesde > 0 ? `Desde $${p.precioDesde.toLocaleString("es-CL")}` : "Cotiza tu proyecto"}
+                  </p>
+                )}
+              </div>
             </div>
           </Link>
         ))}

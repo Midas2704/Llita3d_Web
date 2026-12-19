@@ -29,9 +29,7 @@ export default async function Home() {
   return (
     <div>
       {/* RF-WEB-INI-001/002: presentación de Llita.3D y banner con productos destacados */}
-      <Hero nombreNegocio={marca?.nombreNegocio} slogan={marca?.slogan} />
-
-      <PorQueElegirnos />
+      <Hero nombreNegocio={marca?.nombreNegocio} slogan={marca?.slogan} imagenesHero={marca?.imagenesHero} />
 
       {/* RF-WEB-INI-002: productos destacados */}
       <section className="mx-auto max-w-6xl px-4 py-16">
@@ -41,35 +39,97 @@ export default async function Home() {
             <Link
               key={p.slug}
               href={`/producto/${p.slug}`}
-              className="group overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
+              className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
             >
-              <ProductoFoto imagenes={p.imagenes} seed={p.slug} label={p.nombre} className="h-40 w-full transition-transform duration-500 group-hover:scale-105" />
-              <div className="p-4">
-                <p className="font-semibold group-hover:text-primary">{p.nombre}</p>
-                {p.descuentoPct ? (
-                  <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-                    <span className="text-muted-foreground line-through">
-                      ${(p.precioOriginal ?? 0).toLocaleString("es-CL")}
-                    </span>
-                    <span className="font-semibold text-primary">
+              <ProductoFoto
+                imagenes={p.imagenes}
+                seed={p.slug}
+                label={p.nombre}
+                className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="flex flex-1 flex-col p-4">
+                <p className="font-semibold leading-snug group-hover:text-primary">{p.nombre}</p>
+                <div className="mt-auto pt-2">
+                  {p.descuentoPct ? (
+                    <p className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="text-muted-foreground line-through">
+                        ${(p.precioOriginal ?? 0).toLocaleString("es-CL")}
+                      </span>
+                      <span className="font-semibold text-primary">
+                        Desde ${p.precioDesde.toLocaleString("es-CL")}
+                      </span>
+                      <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">
+                        -{p.descuentoPct}%
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
                       Desde ${p.precioDesde.toLocaleString("es-CL")}
-                    </span>
-                    <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">
-                      -{p.descuentoPct}%
-                    </span>
-                  </p>
-                ) : (
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Desde ${p.precioDesde.toLocaleString("es-CL")}
-                  </p>
-                )}
+                    </p>
+                  )}
+                </div>
               </div>
             </Link>
           ))}
         </RevealGrid>
       </section>
 
-      {/* RF-WEB-INI-003: acceso rápido a cotizaciones */}
+      {/* Explora por categoría */}
+      <section className="mx-auto max-w-6xl px-4 py-16">
+        <h2 className="text-2xl font-bold">Explora por categoría</h2>
+        <div className="mt-6 flex flex-wrap gap-3">
+          {categorias.map((c) => (
+            <Link
+              key={c.slug}
+              href={`/catalogo/${c.slug}`}
+              className="rounded-full border border-border px-4 py-2 text-sm transition-colors hover:border-primary hover:text-primary"
+            >
+              {c.nombre}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* RF-WEB-INI-004: trabajos recientes */}
+      <section className="mx-auto max-w-6xl px-4 py-16">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-bold">Trabajos recientes</h2>
+          <Link href="/portafolio" className="text-sm font-semibold text-primary hover:underline">
+            Ver portafolio completo
+          </Link>
+        </div>
+        <RevealGrid className="mt-6 grid gap-6 sm:grid-cols-3">
+          {recientes.map((t) => (
+            <Link
+              key={t.id}
+              href={`/portafolio/${t.id}`}
+              className="group overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
+            >
+              <img
+                src={urlImagenPortafolio(t.imagenUrl)}
+                alt={t.titulo}
+                loading="lazy"
+                decoding="async"
+                className="h-40 w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="p-4">
+                <p className="font-semibold group-hover:text-primary">{t.titulo}</p>
+              </div>
+            </Link>
+          ))}
+          {recientes.length === 0 && (
+            <p className="text-sm text-muted-foreground">Pronto compartiremos trabajos recientes aquí.</p>
+          )}
+        </RevealGrid>
+      </section>
+
+      <PorQueElegirnos />
+
+      <Resenas resenas={resenas} resumen={calificaciones} />
+
+      <Faq />
+
+      {/* RF-WEB-INI-003: llamado final a cotización */}
       <section className="mx-auto max-w-6xl px-4 py-16">
         <div className="relative overflow-hidden rounded-3xl border border-primary/25 bg-surface/40 px-6 py-14 text-center shadow-xl shadow-primary/10 backdrop-blur-xl sm:px-12">
           <div
@@ -104,56 +164,6 @@ export default async function Home() {
               <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
             </Link>
           </div>
-        </div>
-      </section>
-
-      {/* RF-WEB-INI-004: trabajos recientes */}
-      <section className="mx-auto max-w-6xl px-4 py-16">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold">Trabajos recientes</h2>
-          <Link href="/portafolio" className="text-sm font-semibold text-primary hover:underline">
-            Ver portafolio completo
-          </Link>
-        </div>
-        <RevealGrid className="mt-6 grid gap-6 sm:grid-cols-3">
-          {recientes.map((t) => (
-            <Link
-              key={t.id}
-              href={`/portafolio/${t.id}`}
-              className="group overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
-            >
-              <img
-                src={urlImagenPortafolio(t.imagenUrl)}
-                alt={t.titulo}
-                className="h-40 w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="p-4">
-                <p className="font-semibold group-hover:text-primary">{t.titulo}</p>
-              </div>
-            </Link>
-          ))}
-          {recientes.length === 0 && (
-            <p className="text-sm text-muted-foreground">Pronto compartiremos trabajos recientes aquí.</p>
-          )}
-        </RevealGrid>
-      </section>
-
-      <Resenas resenas={resenas} resumen={calificaciones} />
-
-      <Faq />
-
-      <section className="mx-auto max-w-6xl px-4 pb-16">
-        <h2 className="text-2xl font-bold">Explora por categoría</h2>
-        <div className="mt-6 flex flex-wrap gap-3">
-          {categorias.map((c) => (
-            <Link
-              key={c.slug}
-              href={`/catalogo/${c.slug}`}
-              className="rounded-full border border-border px-4 py-2 text-sm transition-colors hover:border-primary hover:text-primary"
-            >
-              {c.nombre}
-            </Link>
-          ))}
         </div>
       </section>
     </div>

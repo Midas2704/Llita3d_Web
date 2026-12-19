@@ -26,7 +26,7 @@ export default function LogoWatermark() {
         alt=""
         width={1254}
         height={1254}
-        className="h-[40rem] w-[40rem] opacity-30 mix-blend-screen sm:h-[52rem] sm:w-[52rem]"
+        className="h-[40rem] w-[40rem] opacity-[0.04] mix-blend-screen sm:h-[52rem] sm:w-[52rem]"
       />
     </div>
   );
