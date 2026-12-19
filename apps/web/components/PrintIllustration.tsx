@@ -2,16 +2,24 @@
 
 import { motion } from "framer-motion";
 
-// Ilustración animada del Hero: una boquilla de impresora 3D que se
-// desplaza sobre un riel mientras un objeto hexagonal se arma capa por
-// capa debajo, en la misma línea visual del isotipo de Llita.3D.
-// Solo se muestra en pantallas grandes (el Hero ya es sólido sin ella).
+// Ilustración animada del Hero: el isotipo de Llita.3D (hexágono con las
+// dos capas en forma de "chevron") imprimiéndose capa por capa bajo la
+// boquilla de una impresora 3D. Solo se muestra en pantallas grandes
+// (el Hero ya es sólido sin ella).
 export default function PrintIllustration() {
   const capas = [
-    { y: 150, ancho: 150, color: "hsl(var(--border-strong))", delay: 0 },
-    { y: 120, ancho: 130, color: "hsl(var(--accent) / 0.8)", delay: 0.15 },
-    { y: 92, ancho: 108, color: "hsl(var(--primary))", delay: 0.3 },
-    { y: 66, ancho: 82, color: "hsl(var(--accent))", delay: 0.45 },
+    {
+      // capa inferior (blanca en el isotipo)
+      d: "M48 152 L110 180 L172 152",
+      color: "hsl(var(--border-strong))",
+      delay: 0,
+    },
+    {
+      // capa superior (azul en el isotipo)
+      d: "M54 112 L110 140 L166 112",
+      color: "hsl(var(--primary))",
+      delay: 0.25,
+    },
   ];
 
   return (
@@ -21,52 +29,58 @@ export default function PrintIllustration() {
         className="pointer-events-none absolute inset-8 rounded-full bg-primary/15 blur-3xl"
       />
 
-      <svg viewBox="0 0 220 200" className="relative h-full w-full" aria-hidden>
-        {/* riel superior */}
-        <line x1="20" y1="20" x2="200" y2="20" stroke="hsl(var(--border-strong))" strokeWidth="2" strokeLinecap="round" />
+      <svg viewBox="0 0 220 220" className="relative h-full w-full" aria-hidden>
+        {/* hexágono del isotipo */}
+        <path
+          d="M110 20 L180 55 L180 165 L110 200 L40 165 L40 55 Z"
+          fill="none"
+          stroke="hsl(var(--border-strong))"
+          strokeWidth="6"
+          strokeLinejoin="round"
+        />
 
-        {/* boquilla que recorre el riel */}
+        {/* boquilla que imprime sobre el centro del hexágono */}
         <motion.g
-          animate={{ x: [0, 90, 0] }}
-          transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+          animate={{ x: [-8, 8, -8] }}
+          transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
         >
-          <rect x="10" y="12" width="26" height="20" rx="5" fill="hsl(var(--foreground))" />
-          <path d="M18 32 L28 32 L23 44 Z" fill="hsl(var(--foreground))" />
+          <rect x="97" y="16" width="26" height="30" rx="7" fill="hsl(var(--foreground))" />
+          <path d="M100 46 L120 46 L110 62 Z" fill="hsl(var(--foreground))" />
           <motion.circle
-            cx="23"
-            cy="50"
-            r="2.2"
+            cx="110"
+            cy="68"
+            r="2.4"
             fill="hsl(var(--primary))"
-            animate={{ opacity: [0, 1, 0], y: [0, 10, 16] }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: "easeIn" }}
+            animate={{ opacity: [0, 1, 0], y: [0, 10, 18] }}
+            transition={{ duration: 1.2, repeat: Infinity, ease: "easeIn" }}
           />
         </motion.g>
 
-        {/* capas del objeto, se arman de abajo hacia arriba */}
+        {/* capas del logo, se arman de abajo hacia arriba */}
         {capas.map((capa, i) => (
-          <motion.rect
+          <motion.path
             key={i}
-            x={110 - capa.ancho / 2}
-            y={capa.y}
-            width={capa.ancho}
-            height="22"
-            rx="6"
-            fill={capa.color}
-            initial={{ opacity: 0, scaleX: 0.6 }}
-            animate={{ opacity: [0, 1, 1, 0.3], scaleX: [0.6, 1, 1, 0.6] }}
+            d={capa.d}
+            fill="none"
+            stroke={capa.color}
+            strokeWidth="24"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={{ opacity: 0, scale: 0.7 }}
+            animate={{ opacity: [0, 1, 1, 0.25], scale: [0.7, 1, 1, 0.7] }}
             transition={{
-              duration: 3.6,
+              duration: 3.4,
               repeat: Infinity,
               delay: capa.delay,
               times: [0, 0.2, 0.75, 1],
               ease: "easeInOut",
             }}
-            style={{ transformOrigin: "110px center" }}
+            style={{ transformOrigin: "110px 140px" }}
           />
         ))}
 
         {/* base de impresión */}
-        <rect x="20" y="176" width="180" height="6" rx="3" fill="hsl(var(--border-strong))" />
+        <rect x="20" y="196" width="180" height="6" rx="3" fill="hsl(var(--border-strong))" />
       </svg>
     </div>
   );
