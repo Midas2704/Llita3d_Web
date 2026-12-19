@@ -1,13 +1,30 @@
 import Link from "next/link";
 import Image from "next/image";
-import { AtSign, MessageCircle, Mail } from "lucide-react";
+import { ArrowRight, AtSign, MessageCircle, Mail, Share2 } from "lucide-react";
 
 type FooterProps = {
   nombreNegocio?: string;
+  slogan?: string;
   urlLogoIcon?: string | null;
   whatsapp?: string;
   redesSociales?: Record<string, string>;
 };
+
+const SERVICIOS = [
+  { href: "/catalogo", label: "Catálogo" },
+  { href: "/tienda", label: "Tienda" },
+  { href: "/cotizar", label: "Cotizar" },
+  { href: "/tarifas", label: "Tarifario" },
+  { href: "/materiales", label: "Materiales" },
+];
+
+const EMPRESA = [
+  { href: "/portafolio", label: "Portafolio" },
+  { href: "/impresion-3d", label: "Impresión 3D" },
+  { href: "/nosotros", label: "Nosotros" },
+  { href: "/contacto", label: "Contacto" },
+  { href: "/#faq", label: "Preguntas frecuentes" },
+];
 
 function formatearWhatsapp(numero: string): string {
   // "56948752240" -> "+56 9 4875 2240" (formato chileno); si no calza con
@@ -19,6 +36,7 @@ function formatearWhatsapp(numero: string): string {
 
 export default function Footer({
   nombreNegocio = "Llita.3D",
+  slogan = "Impresión 3D personalizada: medallas, trofeos, llaveros y más.",
   urlLogoIcon = null,
   whatsapp = "56948752240",
   redesSociales = {},
@@ -27,41 +45,57 @@ export default function Footer({
 
   return (
     <footer className="border-t border-border bg-surface">
-      <div className="mx-auto max-w-6xl px-4 py-10 text-sm text-muted-foreground">
-        <div className="grid gap-8 sm:grid-cols-3">
+      <div className="mx-auto max-w-6xl px-4 py-8">
+        <Link
+          href="/cotizar"
+          className="group flex flex-col items-start justify-between gap-4 rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/15 via-surface-elevated to-accent/10 px-6 py-5 transition hover:border-primary/40 sm:flex-row sm:items-center"
+        >
+          <p className="text-base font-semibold text-foreground sm:text-lg">
+            ¿Lista para tu próximo proyecto? Cotiza aquí.
+          </p>
+          <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition group-hover:gap-3">
+            Cotizar ahora
+            <ArrowRight size={16} aria-hidden />
+          </span>
+        </Link>
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4 pb-10 text-sm text-muted-foreground">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
           <div>
-            <p className="flex items-center gap-2 text-base font-bold text-foreground">
+            <p className="flex items-center gap-2 text-lg font-bold text-foreground">
               {urlLogoIcon ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={urlLogoIcon}
                   alt={nombreNegocio}
-                  width={28}
-                  height={28}
-                  className="h-7 w-7 shrink-0 rounded-md object-cover"
+                  width={32}
+                  height={32}
+                  className="h-8 w-8 shrink-0 rounded-md object-cover"
                 />
               ) : (
                 <Image
                   src="/logo-icon.jpg"
                   alt={nombreNegocio}
-                  width={28}
-                  height={28}
-                  className="h-7 w-7 shrink-0 rounded-md object-cover"
+                  width={32}
+                  height={32}
+                  className="h-8 w-8 shrink-0 rounded-md object-cover"
                 />
               )}
               {nombreNegocio}
             </p>
-            <p className="mt-2">Impresión 3D personalizada: medallas, trofeos, llaveros y más.</p>
+            <p className="mt-3 max-w-xs">{slogan}</p>
             {redes.length > 0 && (
-              <ul className="mt-3 flex flex-wrap gap-3">
+              <ul className="mt-4 flex flex-wrap gap-3">
                 {redes.map(([red, url]) => (
                   <li key={red}>
                     <a
                       href={url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="capitalize hover:text-primary"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 capitalize transition hover:border-primary hover:text-primary"
                     >
+                      <Share2 size={14} aria-hidden />
                       {red}
                     </a>
                   </li>
@@ -70,23 +104,32 @@ export default function Footer({
             )}
           </div>
           <div>
-            <p className="font-semibold text-foreground">Navegación</p>
-            <ul className="mt-2 space-y-1">
-              <li><Link href="/catalogo" className="hover:text-primary">Catálogo</Link></li>
-              <li><Link href="/tienda" className="hover:text-primary">Tienda</Link></li>
-              <li><Link href="/materiales" className="hover:text-primary">Materiales</Link></li>
-              <li><Link href="/tarifas" className="hover:text-primary">Tarifario</Link></li>
-              <li><Link href="/portafolio" className="hover:text-primary">Portafolio</Link></li>
-              <li><Link href="/impresion-3d" className="hover:text-primary">Impresión 3D</Link></li>
-              <li><Link href="/nosotros" className="hover:text-primary">Nosotros</Link></li>
-              <li><Link href="/cotizar" className="hover:text-primary">Cotizar</Link></li>
-              <li><Link href="/contacto" className="hover:text-primary">Contacto</Link></li>
-              <li><Link href="/#faq" className="hover:text-primary">Preguntas frecuentes</Link></li>
+            <p className="font-semibold text-foreground">Servicios</p>
+            <ul className="mt-3 space-y-2">
+              {SERVICIOS.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="hover:text-primary">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="font-semibold text-foreground">Empresa</p>
+            <ul className="mt-3 space-y-2">
+              {EMPRESA.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="hover:text-primary">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
           <div>
             <p className="font-semibold text-foreground">Contacto</p>
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-3 space-y-2">
               <li className="flex items-center gap-2">
                 <AtSign size={16} className="text-primary" aria-hidden />
                 @llita.3d
@@ -102,9 +145,7 @@ export default function Footer({
             </ul>
           </div>
         </div>
-        <p className="mt-8 text-xs text-muted-foreground/70">
-          © Llita.3D.
-        </p>
+        <p className="mt-8 text-xs text-muted-foreground/70">© Llita.3D.</p>
       </div>
     </footer>
   );

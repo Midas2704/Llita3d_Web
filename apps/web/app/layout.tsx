@@ -86,6 +86,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="flex-1">{children}</main>
         <Footer
           nombreNegocio={marca.nombreNegocio}
+          slogan={marca.slogan}
           urlLogoIcon={urlLogoIcon}
           whatsapp={marca.whatsapp}
           redesSociales={marca.redesSociales}
