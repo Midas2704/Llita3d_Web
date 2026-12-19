@@ -2,12 +2,14 @@ import Link from "next/link";
 import { categorias } from "@/data/categorias";
 import { listarProductos } from "@/lib/catalogo";
 import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
-import { obtenerResumenCalificaciones } from "@/lib/calificaciones";
+import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
 import ProductoFoto from "@/components/ProductoFoto";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
 import Faq from "@/components/Faq";
+import PorQueElegirnos from "@/components/PorQueElegirnos";
+import Resenas from "@/components/Resenas";
 import { ArrowRight, Sparkles } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -21,12 +23,15 @@ export default async function Home() {
   const portafolio = await listarPortafolioPublico();
   const recientes = portafolio.slice(0, 3);
   const calificaciones = await obtenerResumenCalificaciones();
+  const resenas = await obtenerCalificacionesRecientes();
   const marca = await obtenerConfiguracionMarca().catch(() => undefined);
 
   return (
     <div>
       {/* RF-WEB-INI-001/002: presentación de Llita.3D y banner con productos destacados */}
       <Hero nombreNegocio={marca?.nombreNegocio} slogan={marca?.slogan} />
+
+      <PorQueElegirnos />
 
       {/* RF-WEB-INI-002: productos destacados */}
       <section className="mx-auto max-w-6xl px-4 py-16">
@@ -133,17 +138,7 @@ export default async function Home() {
         </RevealGrid>
       </section>
 
-      {/* Contador real de clientes satisfechos (calificaciones >= 4 estrellas al recepcionar el pedido) */}
-      {calificaciones.satisfechos > 0 && (
-        <section className="mx-auto max-w-6xl px-4">
-          <div className="rounded-2xl border border-primary/25 bg-primary/5 px-6 py-5 text-center">
-            <p className="text-3xl font-extrabold text-primary">{calificaciones.satisfechos}+</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              clientes satisfechos con su pedido (calificación de 4 o 5 estrellas)
-            </p>
-          </div>
-        </section>
-      )}
+      <Resenas resenas={resenas} resumen={calificaciones} />
 
       <Faq />
 
