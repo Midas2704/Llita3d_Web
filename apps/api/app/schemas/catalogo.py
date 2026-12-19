@@ -15,6 +15,7 @@ class ProductoResponse(BaseModel):
     descuentoVolumen: str
     plazoEstimado: str
     imagenes: list[str]
+    destacado: bool
 
     @classmethod
     def from_model(cls, producto) -> "ProductoResponse":
@@ -32,6 +33,7 @@ class ProductoResponse(BaseModel):
             descuentoVolumen=producto.descuento_volumen,
             plazoEstimado=producto.plazo_estimado,
             imagenes=producto.imagenes,
+            destacado=producto.destacado,
         )
 
 
@@ -49,6 +51,7 @@ class CrearProductoRequest(BaseModel):
     descuentoVolumen: str = ""
     plazoEstimado: str = ""
     imagenes: list[str] = Field(default_factory=list)
+    destacado: bool = False
 
 
 class ActualizarProductoRequest(BaseModel):
@@ -64,6 +67,7 @@ class ActualizarProductoRequest(BaseModel):
     descuentoVolumen: str | None = None
     plazoEstimado: str | None = None
     imagenes: list[str] | None = None
+    destacado: bool | None = None
 
 
 class ProductoTiendaResponse(BaseModel):

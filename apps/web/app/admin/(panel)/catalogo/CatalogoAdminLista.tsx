@@ -10,6 +10,7 @@ import type { Producto } from "@/data/productos";
 export default function CatalogoAdminLista({ productos }: { productos: Producto[] }) {
   const router = useRouter();
   const [eliminando, setEliminando] = useState<string | null>(null);
+  const [cambiandoDestacado, setCambiandoDestacado] = useState<string | null>(null);
 
   async function eliminar(slug: string) {
     if (!confirm("¿Eliminar este producto del catálogo?")) return;
@@ -19,6 +20,20 @@ export default function CatalogoAdminLista({ productos }: { productos: Producto[
       router.refresh();
     } finally {
       setEliminando(null);
+    }
+  }
+
+  async function alternarDestacado(slug: string, destacado: boolean) {
+    setCambiandoDestacado(slug);
+    try {
+      await fetch(`/api/admin/catalogo/${slug}/destacado`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ destacado }),
+      });
+      router.refresh();
+    } finally {
+      setCambiandoDestacado(null);
     }
   }
 
@@ -50,6 +65,16 @@ export default function CatalogoAdminLista({ productos }: { productos: Producto[
                 {p.precioDesde > 0 ? `Desde $${p.precioDesde.toLocaleString("es-CL")}` : "A cotizar"}
               </p>
             )}
+            <label className="mt-3 flex items-center gap-2 text-xs font-medium">
+              <input
+                type="checkbox"
+                checked={p.destacado ?? false}
+                disabled={cambiandoDestacado === p.slug}
+                onChange={(e) => alternarDestacado(p.slug, e.target.checked)}
+                className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
+              />
+              Mostrar en home
+            </label>
             <div className="mt-3 flex gap-2">
               <Link
                 href={`/admin/catalogo/${p.slug}/editar`}

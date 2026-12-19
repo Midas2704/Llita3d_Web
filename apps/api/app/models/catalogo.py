@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import ARRAY, DateTime, Integer, Numeric, String, Text
+from sqlalchemy import ARRAY, Boolean, DateTime, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -34,6 +34,8 @@ class ProductoCatalogo(Base):
     descuento_volumen: Mapped[str] = mapped_column(String(300), nullable=False, default="")
     plazo_estimado: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     imagenes: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, default=list)
+    # Elegido a mano desde /admin/catalogo para la sección "Productos destacados" del home.
+    destacado: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 

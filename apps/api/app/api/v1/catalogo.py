@@ -80,6 +80,7 @@ def crear(
         descuento_volumen=payload.descuentoVolumen,
         plazo_estimado=payload.plazoEstimado,
         imagenes=payload.imagenes,
+        destacado=payload.destacado,
     )
     db.add(producto)
     db.commit()
@@ -111,6 +112,7 @@ def actualizar(
         "descuentoVolumen": "descuento_volumen",
         "plazoEstimado": "plazo_estimado",
         "imagenes": "imagenes",
+        "destacado": "destacado",
     }
     for campo, valor in datos.items():
         setattr(producto, columnas[campo], valor)

@@ -12,6 +12,7 @@ export type Producto = {
   descuentoVolumen: string;
   plazoEstimado: string;
   imagenes: string[]; // ids de placeholder
+  destacado?: boolean;
 };
 
 // Datos de ejemplo (contenido de prueba) para probar el catálogo y la ficha de producto.
