@@ -15,6 +15,7 @@ class ConfiguracionMarcaResponse(BaseModel):
     urlLogoIcon: str | None
     urlFavicon: str | None
     redesSociales: dict[str, str]
+    imagenesHero: list[str]
 
     @classmethod
     def from_model(cls, config) -> "ConfiguracionMarcaResponse":
@@ -28,6 +29,7 @@ class ConfiguracionMarcaResponse(BaseModel):
             urlLogoIcon=config.url_logo_icon,
             urlFavicon=config.url_favicon,
             redesSociales=config.redes_sociales or {},
+            imagenesHero=config.imagenes_hero or [],
         )
 
 
@@ -45,3 +47,7 @@ class ActualizarConfiguracionMarcaRequest(BaseModel):
         if valor is not None and not PATRON_HEX.match(valor):
             raise ValueError("El color debe ser un hex válido, por ejemplo #2F8AF9.")
         return valor
+
+
+class ActualizarImagenesHeroRequest(BaseModel):
+    imagenesHero: list[str] = Field(default_factory=list, max_length=10)

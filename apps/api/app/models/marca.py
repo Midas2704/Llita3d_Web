@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, String
+from sqlalchemy import ARRAY, DateTime, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -41,4 +41,8 @@ class ConfiguracionMarca(Base):
     url_logo_icon: Mapped[str | None] = mapped_column(String(500), default=None)
     url_favicon: Mapped[str | None] = mapped_column(String(500), default=None)
     redes_sociales: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
+    #: Fotos promocionales del Hero de la home, administrables desde
+    #: /admin/configuracion/marca. Orden = orden de aparición en el carrusel.
+    #: Vacío -> se muestra la ilustración/animación del isotipo por defecto.
+    imagenes_hero: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)

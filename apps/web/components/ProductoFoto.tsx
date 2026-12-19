@@ -4,7 +4,7 @@ import PlaceholderImage from "./PlaceholderImage";
 // data URL embebida en `imagenes`. Los productos de ejemplo (data/productos.ts)
 // solo traen ids de placeholder (ej. "medalla-1"), sin foto real: en ese caso
 // se sigue mostrando el degradado de PlaceholderImage.
-function esFotoReal(valor: string) {
+export function esFotoReal(valor: string) {
   return valor.startsWith("data:") || valor.startsWith("http://") || valor.startsWith("https://") || valor.startsWith("/");
 }
 
@@ -22,7 +22,15 @@ export default function ProductoFoto({
   const foto = imagenes.find(esFotoReal);
   if (foto) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={foto} alt={label ?? ""} className={`bg-background object-contain ${className}`} />;
+    return (
+      <img
+        src={foto}
+        alt={label ?? ""}
+        loading="lazy"
+        decoding="async"
+        className={`bg-surface-elevated object-contain ${className}`}
+      />
+    );
   }
   return <PlaceholderImage seed={seed} label={label} className={className} />;
 }

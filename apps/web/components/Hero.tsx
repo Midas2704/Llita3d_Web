@@ -4,17 +4,23 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
 import PrintIllustration from "@/components/PrintIllustration";
+import HeroCarrusel from "@/components/HeroCarrusel";
 
 type HeroProps = {
   nombreNegocio?: string;
   slogan?: string;
+  imagenesHero?: string[];
 };
 
 // Hero animado de la home: texto que entra en cascada + formas flotantes de fondo,
 // para que la primera pantalla se sienta dinámica en vez de una imagen estática.
+// El espacio derecho muestra el carrusel de fotos administrado desde
+// /admin/configuracion/marca; sin fotos configuradas, se mantiene la
+// ilustración/animación del isotipo como contenido por defecto.
 export default function Hero({
   nombreNegocio = "Llita.3D",
   slogan = "Medallas, trofeos, llaveros, pins y merchandising corporativo, impresos en 3D y personalizados a tu medida.",
+  imagenesHero = [],
 }: HeroProps) {
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-surface-elevated to-background">
@@ -85,7 +91,7 @@ export default function Hero({
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.6, delay: 0.3 }}
       >
-        <PrintIllustration />
+        {imagenesHero.length > 0 ? <HeroCarrusel imagenes={imagenesHero} /> : <PrintIllustration />}
       </motion.div>
       </div>
     </section>

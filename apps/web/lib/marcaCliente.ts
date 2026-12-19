@@ -10,6 +10,7 @@ export type ConfiguracionMarca = {
   urlLogoIcon: string | null;
   urlFavicon: string | null;
   redesSociales: Record<string, string>;
+  imagenesHero: string[];
 };
 
 const API_PUBLIC_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
