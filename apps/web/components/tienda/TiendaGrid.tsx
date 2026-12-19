@@ -74,7 +74,7 @@ export default function TiendaGrid({
             >
               {p.imagen ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={p.imagen} alt={p.nombre} className="h-44 w-full object-cover" />
+                <img src={p.imagen} alt={p.nombre} className="h-44 w-full bg-background object-contain" />
               ) : (
                 <PlaceholderImage seed={p.id} label={p.nombre} className="h-44 w-full" />
               )}
