@@ -36,6 +36,27 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
       .catch(() => setIaDisponible(false));
   }, []);
 
+  // Generador de diseño con IA: dos caminos opcionales que no cotizan precio
+  // ni plazo, solo adelantan parte del diseño gráfico para la solicitud.
+  const [iaDisenoDisponible, setIaDisenoDisponible] = useState(false);
+  const [iaDisenoIntentosRestantes, setIaDisenoIntentosRestantes] = useState(3);
+  const [iaDisenoCamino, setIaDisenoCamino] = useState<"crear" | "transformar" | null>(null);
+  const [iaDisenoGenerando, setIaDisenoGenerando] = useState(false);
+  const [iaDisenoError, setIaDisenoError] = useState<string | null>(null);
+  const [descripcionDiseno, setDescripcionDiseno] = useState("");
+  const [coloresDiseno, setColoresDiseno] = useState("");
+  const [logoDiseno, setLogoDiseno] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/cotizar/ia-diseno/estado")
+      .then((res) => res.json())
+      .then((data) => {
+        setIaDisenoDisponible(Boolean(data.disponible));
+        if (typeof data.intentosRestantes === "number") setIaDisenoIntentosRestantes(data.intentosRestantes);
+      })
+      .catch(() => setIaDisenoDisponible(false));
+  }, []);
+
   const [form, setForm] = useState({
     producto: productoInicial,
     cantidad: "",
@@ -47,7 +68,68 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
     email: "",
     telefono: "",
     analisisIA: "",
+    imagenIA: "",
   });
+
+  function leerArchivoComoDataUrl(archivo: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const lector = new FileReader();
+      lector.onload = () => resolve(String(lector.result));
+      lector.onerror = () => reject(new Error("No pudimos leer el archivo."));
+      lector.readAsDataURL(archivo);
+    });
+  }
+
+  async function generarDisenoDesdeCero() {
+    if (!descripcionDiseno.trim()) {
+      setIaDisenoError("Describe brevemente el diseño que quieres crear.");
+      return;
+    }
+    setIaDisenoError(null);
+    setIaDisenoGenerando(true);
+    try {
+      const res = await fetch("/api/cotizar/ia-diseno/crear", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ descripcion: descripcionDiseno, colores: coloresDiseno, logoBase64: logoDiseno }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setIaDisenoError(data.error ?? "No pudimos generar el diseño.");
+        return;
+      }
+      actualizar("imagenIA", `data:image/png;base64,${data.imagenBase64}`);
+      if (typeof data.intentosRestantes === "number") setIaDisenoIntentosRestantes(data.intentosRestantes);
+    } catch {
+      setIaDisenoError("No pudimos generar el diseño. Intenta nuevamente.");
+    } finally {
+      setIaDisenoGenerando(false);
+    }
+  }
+
+  async function transformarImagenConIA(archivo: File) {
+    setIaDisenoError(null);
+    setIaDisenoGenerando(true);
+    try {
+      const imagenBase64 = await leerArchivoComoDataUrl(archivo);
+      const res = await fetch("/api/cotizar/ia-diseno/transformar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imagenBase64 }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setIaDisenoError(data.error ?? "No pudimos generar el diseño.");
+        return;
+      }
+      actualizar("imagenIA", `data:image/png;base64,${data.imagenBase64}`);
+      if (typeof data.intentosRestantes === "number") setIaDisenoIntentosRestantes(data.intentosRestantes);
+    } catch {
+      setIaDisenoError("No pudimos generar el diseño. Intenta nuevamente.");
+    } finally {
+      setIaDisenoGenerando(false);
+    }
+  }
 
   async function analizarImagenConIA(archivo: File) {
     setIaError(null);
@@ -299,6 +381,109 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
                 {iaError && <p className="mt-2 text-xs text-destructive">{iaError}</p>}
                 {form.analisisIA && (
                   <p className="mt-2 rounded-md bg-surface p-2 text-xs text-foreground/90">{form.analisisIA}</p>
+                )}
+              </div>
+            )}
+
+            {iaDisenoDisponible && (
+              <div className="mt-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
+                <p className="text-sm font-medium">Generar un diseño con IA (opcional, beta)</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Esto no reemplaza la cotización: solo adelanta un diseño de referencia que se adjunta a tu
+                  solicitud para que ya tengamos parte del trabajo hecho. Tienes {iaDisenoIntentosRestantes}{" "}
+                  generación(es) disponibles hoy.
+                </p>
+
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIaDisenoCamino("crear")}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      iaDisenoCamino === "crear" ? "bg-primary text-white" : "border border-border"
+                    }`}
+                  >
+                    Crear desde cero
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIaDisenoCamino("transformar")}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      iaDisenoCamino === "transformar" ? "bg-primary text-white" : "border border-border"
+                    }`}
+                  >
+                    Ya tengo una imagen
+                  </button>
+                </div>
+
+                {iaDisenoCamino === "crear" && (
+                  <div className="mt-3 space-y-2">
+                    <textarea
+                      rows={3}
+                      placeholder="Describe el diseño que quieres: elementos, textos, temática..."
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
+                      value={descripcionDiseno}
+                      onChange={(e) => setDescripcionDiseno(e.target.value)}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Colores deseados (opcional)"
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
+                      value={coloresDiseno}
+                      onChange={(e) => setColoresDiseno(e.target.value)}
+                    />
+                    <label className="block text-xs text-muted-foreground">
+                      Logo de referencia (opcional)
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="mt-1 block w-full text-sm"
+                        onChange={(e) => {
+                          const archivo = e.target.files?.[0];
+                          if (archivo) void leerArchivoComoDataUrl(archivo).then(setLogoDiseno);
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      disabled={iaDisenoGenerando || iaDisenoIntentosRestantes <= 0}
+                      onClick={() => void generarDisenoDesdeCero()}
+                      className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                    >
+                      {iaDisenoGenerando ? "Generando..." : "Generar diseño"}
+                    </button>
+                  </div>
+                )}
+
+                {iaDisenoCamino === "transformar" && (
+                  <div className="mt-3">
+                    <label className="block text-xs text-muted-foreground">
+                      Sube una foto de tu pieza u objeto
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        disabled={iaDisenoGenerando || iaDisenoIntentosRestantes <= 0}
+                        className="mt-1 block w-full text-sm disabled:opacity-60"
+                        onChange={(e) => {
+                          const archivo = e.target.files?.[0];
+                          if (archivo) void transformarImagenConIA(archivo);
+                        }}
+                      />
+                    </label>
+                    {iaDisenoGenerando && <p className="mt-2 text-xs text-primary">Generando diseño...</p>}
+                  </div>
+                )}
+
+                {iaDisenoError && <p className="mt-2 text-xs text-destructive">{iaDisenoError}</p>}
+                {form.imagenIA && (
+                  <div className="mt-3">
+                    <p className="text-xs font-semibold text-primary">Diseño generado (adjunto a tu solicitud)</p>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={form.imagenIA}
+                      alt="Diseño generado con IA"
+                      className="mt-1 max-h-48 rounded-lg border border-border"
+                    />
+                  </div>
                 )}
               </div>
             )}

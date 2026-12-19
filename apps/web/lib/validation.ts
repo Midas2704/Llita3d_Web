@@ -23,6 +23,10 @@ export const cotizacionSchema = z.object({
   // Resultado del análisis de imagen con IA (RF-WEB-COT-IA), solo si Jefa
   // configuró OPENAI_API_KEY y el cliente lo generó en el formulario.
   analisisIA: z.string().trim().max(1000).optional().or(z.literal("")),
+  // Imagen (data URL base64) generada con el generador de diseño con IA
+  // (caminos "crear desde cero" / "ya tengo imagen"), solo si Jefa configuró
+  // OPENAI_API_KEY y el cliente generó un diseño antes de enviar.
+  imagenIA: z.string().trim().max(3_000_000).optional().or(z.literal("")),
 });
 
 export type CotizacionInput = z.infer<typeof cotizacionSchema>;
