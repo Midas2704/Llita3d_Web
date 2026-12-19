@@ -39,7 +39,7 @@ export default function TiendaAdminLista({ productos }: { productos: ProductoTie
         <div key={p.id} className="overflow-hidden rounded-xl border border-border">
           {p.imagen ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.imagen} alt={p.nombre} className="h-36 w-full object-cover" />
+            <img src={p.imagen} alt={p.nombre} className="h-36 w-full bg-background object-contain" />
           ) : (
             <PlaceholderImage seed={p.id} label={p.nombre} className="h-36 w-full" />
           )}

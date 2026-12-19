@@ -22,7 +22,7 @@ export default function ProductoFoto({
   const foto = imagenes.find(esFotoReal);
   if (foto) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={foto} alt={label ?? ""} className={`object-cover ${className}`} />;
+    return <img src={foto} alt={label ?? ""} className={`bg-background object-contain ${className}`} />;
   }
   return <PlaceholderImage seed={seed} label={label} className={className} />;
 }
