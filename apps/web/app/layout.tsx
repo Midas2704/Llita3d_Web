@@ -5,8 +5,11 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import LogoWatermark from "@/components/LogoWatermark";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import BannerPromocional from "@/components/BannerPromocional";
 import { obtenerConfiguracionMarca, hexAHslTriple, urlImagenMarca } from "@/lib/marca";
 import type { ConfiguracionMarca } from "@/lib/marca";
+import { listarMensajesBannerPublico } from "@/lib/marketing";
+import type { MensajeBanner } from "@/lib/estadosMarketing";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -37,6 +40,16 @@ async function obtenerMarcaConFallback(): Promise<ConfiguracionMarca> {
   }
 }
 
+// Si el backend no responde, el sitio sigue cargando sin el banner en vez de
+// romper la página.
+async function obtenerMensajesBannerConFallback(): Promise<MensajeBanner[]> {
+  try {
+    return await listarMensajesBannerPublico();
+  } catch {
+    return [];
+  }
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const marca = await obtenerMarcaConFallback();
   return {
@@ -47,7 +60,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const marca = await obtenerMarcaConFallback();
+  const [marca, mensajesBanner] = await Promise.all([
+    obtenerMarcaConFallback(),
+    obtenerMensajesBannerConFallback(),
+  ]);
   const urlLogoIcon = marca.urlLogoIcon ? urlImagenMarca(marca.urlLogoIcon) : null;
 
   const variablesTema = {
@@ -64,6 +80,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       style={variablesTema}
     >
       <body className="site-background flex min-h-full flex-col font-sans text-foreground">
+        <BannerPromocional mensajes={mensajesBanner} />
         <LogoWatermark />
         <Header nombreNegocio={marca.nombreNegocio} urlLogoIcon={urlLogoIcon} />
         <main className="flex-1">{children}</main>

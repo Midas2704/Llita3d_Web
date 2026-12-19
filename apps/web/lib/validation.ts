@@ -312,3 +312,17 @@ export const actualizarCampanaSchema = z.object({
   notas: z.string().trim().max(500).optional().or(z.literal("")),
 });
 export type ActualizarCampanaInput = z.infer<typeof actualizarCampanaSchema>;
+
+// Panel Banner promocional (/admin/banner): cinta animada del sitio público.
+export const crearMensajeBannerSchema = z.object({
+  texto: z.string().trim().min(2, "Ingresa el texto del mensaje.").max(200),
+  icono: z.string().trim().max(10).optional().or(z.literal("")),
+});
+export type CrearMensajeBannerInput = z.infer<typeof crearMensajeBannerSchema>;
+
+export const actualizarMensajeBannerSchema = z.object({
+  texto: z.string().trim().min(2).max(200).optional(),
+  icono: z.string().trim().max(10).optional().or(z.literal("")),
+  activo: z.boolean().optional(),
+});
+export type ActualizarMensajeBannerInput = z.infer<typeof actualizarMensajeBannerSchema>;

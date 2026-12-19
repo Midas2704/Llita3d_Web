@@ -45,6 +45,43 @@ class ReordenarPortafolioRequest(BaseModel):
     items: list[OrdenItem]
 
 
+class MensajeBannerResponse(BaseModel):
+    id: str
+    texto: str
+    icono: str
+    activo: bool
+    orden: int
+    creadoEn: datetime
+    actualizadoEn: datetime
+
+    @classmethod
+    def from_model(cls, mensaje) -> "MensajeBannerResponse":
+        return cls(
+            id=str(mensaje.id),
+            texto=mensaje.texto,
+            icono=mensaje.icono,
+            activo=mensaje.activo,
+            orden=mensaje.orden,
+            creadoEn=mensaje.created_at,
+            actualizadoEn=mensaje.updated_at,
+        )
+
+
+class CrearMensajeBannerRequest(BaseModel):
+    texto: str = Field(min_length=2, max_length=200)
+    icono: str = Field(default="", max_length=10)
+
+
+class ActualizarMensajeBannerRequest(BaseModel):
+    texto: str | None = Field(default=None, min_length=2, max_length=200)
+    icono: str | None = Field(default=None, max_length=10)
+    activo: bool | None = None
+
+
+class ReordenarMensajesBannerRequest(BaseModel):
+    items: list[OrdenItem]
+
+
 class CampanaResponse(BaseModel):
     id: str
     nombre: str
