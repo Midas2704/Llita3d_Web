@@ -192,6 +192,13 @@ class ResumenCalificacionesResponse(BaseModel):
     satisfechos: int
 
 
+class CalificacionRecienteResponse(BaseModel):
+    estrellas: int
+    comentario: str
+    nombreCliente: str
+    productoNombre: str
+
+
 class CrearSubmissionRequest(BaseModel):
     datos: dict
 

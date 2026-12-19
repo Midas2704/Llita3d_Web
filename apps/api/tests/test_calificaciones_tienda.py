@@ -96,3 +96,8 @@ def test_compra_directa_y_calificacion() -> None:
     body = resumen.json()
     assert body["total"] >= 1
     assert body["satisfechos"] >= 1
+
+    recientes = client.get("/api/v1/calificaciones/recientes")
+    assert recientes.status_code == 200
+    filas = recientes.json()
+    assert any(f["comentario"] == "Excelente" and f["nombreCliente"] == "Cliente" for f in filas)
