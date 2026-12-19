@@ -92,6 +92,49 @@
       animation: none;
     }
   }
+
+  /*
+   * Ilustración del Hero (PrintIllustration): el isotipo de Llita.3D
+   * imprimiéndose. Un solo ciclo de 3s que las 4 piezas comparten
+   * (boquilla, trazo del hexágono, capa inferior, capa superior), con los
+   * tiempos de cada una repartidos en porcentajes de ese ciclo para que el
+   * loop quede siempre sincronizado (animation-delay con infinite no sirve:
+   * solo retrasa la primera vuelta).
+   */
+  .print-illustration .print-nozzle {
+    animation: print-nozzle 3s infinite;
+  }
+
+  .print-illustration .print-hex {
+    stroke-dasharray: 534;
+    animation: print-hex-draw 3s infinite;
+  }
+
+  .print-illustration .print-chevron-bottom {
+    animation: print-chevron-bottom 3s infinite;
+  }
+
+  .print-illustration .print-chevron-top {
+    animation: print-chevron-top 3s infinite;
+  }
+
+  .print-illustration .print-piece {
+    animation: print-piece-fade 3s infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .print-illustration .print-nozzle,
+    .print-illustration .print-hex,
+    .print-illustration .print-chevron-bottom,
+    .print-illustration .print-chevron-top,
+    .print-illustration .print-piece {
+      animation: none;
+    }
+
+    .print-illustration .print-hex {
+      stroke-dashoffset: 0;
+    }
+  }
 }
 
 @keyframes banner-scroll {
@@ -100,5 +143,91 @@
   }
   to {
     transform: translateX(-50%);
+  }
+}
+
+@keyframes print-nozzle {
+  0% {
+    transform: translateY(-40px);
+    opacity: 0;
+  }
+  20% {
+    transform: translateY(0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  72% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  88% {
+    transform: translateY(-40px);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  100% {
+    transform: translateY(-40px);
+    opacity: 0;
+  }
+}
+
+@keyframes print-hex-draw {
+  0% {
+    stroke-dashoffset: 534;
+  }
+  40% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes print-chevron-bottom {
+  0%,
+  40% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes print-chevron-top {
+  0%,
+  45% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes print-piece-fade {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  96% {
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  100% {
+    opacity: 0;
   }
 }
