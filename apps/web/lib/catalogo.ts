@@ -18,6 +18,7 @@ export type Producto = {
   descuentoVolumen: string;
   plazoEstimado: string;
   imagenes: string[];
+  destacado: boolean;
 };
 
 export async function listarProductos(): Promise<Producto[]> {
@@ -39,7 +40,7 @@ export async function listarProductosPorCategoria(categoriaSlug: string): Promis
 }
 
 export async function crearProducto(
-  datos: Omit<Producto, "slug"> & { slug?: string },
+  datos: Omit<Producto, "slug" | "destacado"> & { slug?: string; destacado?: boolean },
 ): Promise<Producto | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;

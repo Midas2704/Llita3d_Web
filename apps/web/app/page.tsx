@@ -14,7 +14,10 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const productos = await listarProductos();
-  const destacados = productos.slice(0, 4);
+  const marcadosDestacados = productos.filter((p) => p.destacado);
+  // Sin ninguno marcado desde /admin/catalogo, se muestran los más recientes
+  // (la API los devuelve ordenados del más antiguo al más nuevo).
+  const destacados = (marcadosDestacados.length > 0 ? marcadosDestacados : [...productos].reverse()).slice(0, 8);
   const portafolio = await listarPortafolioPublico();
   const recientes = portafolio.slice(0, 3);
   const calificaciones = await obtenerResumenCalificaciones();

@@ -65,6 +65,29 @@ def test_crear_actualizar_y_eliminar_producto_catalogo() -> None:
     assert client.get(f"/api/v1/catalogo/{slug}").status_code == 404
 
 
+def test_marcar_producto_como_destacado_en_home() -> None:
+    token = _admin_token()
+    headers = {"Authorization": f"Bearer {token}"}
+
+    creado = client.post(
+        "/api/v1/catalogo",
+        headers=headers,
+        json={"nombre": "Producto destacable", "categoriaSlug": "pruebas", "precioDesde": 1000},
+    )
+    assert creado.status_code == 201, creado.text
+    slug = creado.json()["slug"]
+    assert creado.json()["destacado"] is False
+
+    marcado = client.patch(f"/api/v1/catalogo/{slug}", headers=headers, json={"destacado": True})
+    assert marcado.status_code == 200
+    assert marcado.json()["destacado"] is True
+
+    listado = client.get("/api/v1/catalogo")
+    assert any(p["slug"] == slug and p["destacado"] for p in listado.json())
+
+    client.delete(f"/api/v1/catalogo/{slug}", headers=headers)
+
+
 def test_tienda_flujo_completo_con_descuento_de_stock() -> None:
     token = _admin_token()
     headers = {"Authorization": f"Bearer {token}"}
