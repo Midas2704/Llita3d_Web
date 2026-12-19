@@ -10,11 +10,16 @@ import Image from "next/image";
 // que un elemento "fixed inset-0" salte y se vea estirado/deformado en
 // vertical. "absolute" lo ancla al <body> (que ya cubre min-h-full) y se
 // desplaza junto con la página, sin ese salto.
+//
+// En desktop el header es "sticky" y queda siempre visible sobre el
+// watermark. Si este se centrara en el viewport completo (inset-0), la
+// mitad superior del isotipo queda muy arriba y el header la corta.
+// md:top-20 desplaza el punto de centrado para que quede debajo del header.
 export default function LogoWatermark() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center overflow-hidden md:fixed"
+      className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center overflow-hidden md:fixed md:inset-x-0 md:inset-y-auto md:top-20 md:bottom-0"
     >
       <Image
         src="/logo.jpg"
