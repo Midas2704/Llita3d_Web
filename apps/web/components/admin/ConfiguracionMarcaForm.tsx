@@ -74,6 +74,126 @@ function CampoImagen({
   );
 }
 
+function GaleriaHero({
+  imagenesHero,
+  onCambio,
+}: {
+  imagenesHero: string[];
+  onCambio: (imagenesHero: string[]) => void;
+}) {
+  const [subiendo, setSubiendo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function subir(e: React.ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0];
+    if (!archivo) return;
+    const formData = new FormData();
+    formData.set("imagen", archivo);
+    setSubiendo(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/configuracion/marca/hero", { method: "POST", body: formData });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "No se pudo subir la imagen.");
+        return;
+      }
+      onCambio(data.configuracion.imagenesHero);
+    } catch {
+      setError("No se pudo subir la imagen. Revisa tu conexión.");
+    } finally {
+      setSubiendo(false);
+      e.target.value = "";
+    }
+  }
+
+  async function guardarOrden(nuevoOrden: string[]) {
+    onCambio(nuevoOrden);
+    await fetch("/api/admin/configuracion/marca/hero", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imagenesHero: nuevoOrden }),
+    });
+  }
+
+  function moverFoto(indice: number, direccion: -1 | 1) {
+    const destino = indice + direccion;
+    if (destino < 0 || destino >= imagenesHero.length) return;
+    const copia = [...imagenesHero];
+    [copia[indice], copia[destino]] = [copia[destino], copia[indice]];
+    guardarOrden(copia);
+  }
+
+  function quitarFoto(indice: number) {
+    guardarOrden(imagenesHero.filter((_, i) => i !== indice));
+  }
+
+  return (
+    <div className="space-y-3 rounded-lg border border-border p-3">
+      <div>
+        <p className="text-sm font-medium">Fotos promocionales del Hero</p>
+        <p className="text-xs text-muted-foreground">
+          Se muestran en un carrusel en el espacio derecho de la portada. Sin fotos, se muestra la animación del
+          isotipo por defecto. Máximo 10 fotos.
+        </p>
+      </div>
+
+      {imagenesHero.length > 0 && (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {imagenesHero.map((url, i) => (
+            <li key={url} className="relative overflow-hidden rounded-lg border border-border">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={urlImagenMarca(url)} alt={`Foto Hero ${i + 1}`} className="h-24 w-full object-cover" />
+              <div className="flex items-center justify-between bg-surface-elevated px-1.5 py-1">
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    disabled={i === 0}
+                    onClick={() => moverFoto(i, -1)}
+                    className="rounded px-1.5 text-xs disabled:opacity-30"
+                    aria-label="Mover antes"
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    disabled={i === imagenesHero.length - 1}
+                    onClick={() => moverFoto(i, 1)}
+                    className="rounded px-1.5 text-xs disabled:opacity-30"
+                    aria-label="Mover después"
+                  >
+                    →
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => quitarFoto(i)}
+                  className="rounded px-1.5 text-xs text-destructive"
+                  aria-label="Quitar foto"
+                >
+                  ✕
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <label className="inline-block cursor-pointer rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:border-primary hover:text-primary">
+        {subiendo ? "Subiendo..." : "Agregar foto"}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          onChange={subir}
+          disabled={subiendo || imagenesHero.length >= 10}
+        />
+      </label>
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 export default function ConfiguracionMarcaForm({ configInicial }: { configInicial: ConfiguracionMarca }) {
   const router = useRouter();
   const [config, setConfig] = useState(configInicial);
@@ -147,6 +267,10 @@ export default function ConfiguracionMarcaForm({ configInicial }: { configInicia
           urlActual={config.urlFavicon}
           endpoint="/api/admin/configuracion/marca/favicon"
           onSubida={aplicarSubida}
+        />
+        <GaleriaHero
+          imagenesHero={config.imagenesHero}
+          onCambio={(imagenesHero) => setConfig((prev) => ({ ...prev, imagenesHero }))}
         />
       </div>
 

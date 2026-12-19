@@ -2,31 +2,124 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 
-const links = [
+type NavLink = { href: string; label: string };
+type NavItem = NavLink | { label: string; children: NavLink[] };
+
+const links: NavItem[] = [
   { href: "/catalogo", label: "Catálogo" },
   { href: "/tienda", label: "Tienda" },
-  { href: "/materiales", label: "Materiales" },
-  { href: "/tarifas", label: "Tarifario" },
   { href: "/portafolio", label: "Portafolio" },
-  { href: "/impresion-3d", label: "Impresión 3D" },
-  { href: "/nosotros", label: "Nosotros" },
-  { href: "/cotizar", label: "Cotizar" },
-  { href: "/contacto", label: "Contacto" },
+  {
+    label: "Servicios",
+    children: [
+      { href: "/impresion-3d", label: "Impresión 3D" },
+      { href: "/materiales", label: "Materiales" },
+      { href: "/tarifas", label: "Tarifario" },
+    ],
+  },
+  {
+    label: "Nosotros",
+    children: [
+      { href: "/nosotros", label: "Sobre nosotros" },
+      { href: "/contacto", label: "Contacto" },
+    ],
+  },
   { href: "/mi-cuenta", label: "Mi cuenta" },
 ];
+
+function esGrupo(item: NavItem): item is { label: string; children: NavLink[] } {
+  return "children" in item;
+}
 
 type HeaderProps = {
   nombreNegocio?: string;
   urlLogoIcon?: string | null;
 };
 
+function NavDropdown({ label, opciones }: { label: string; opciones: NavLink[] }) {
+  const [abierto, setAbierto] = useState(false);
+  const contenedorRef = useRef<HTMLDivElement>(null);
+  const cerrarTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function abrir() {
+    if (cerrarTimeout.current) clearTimeout(cerrarTimeout.current);
+    setAbierto(true);
+  }
+
+  function cerrarConRetraso() {
+    cerrarTimeout.current = setTimeout(() => setAbierto(false), 100);
+  }
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setAbierto(false);
+    }
+    function onClickFuera(e: MouseEvent) {
+      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
+        setAbierto(false);
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onClickFuera);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onClickFuera);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={contenedorRef}
+      className="relative"
+      onMouseEnter={abrir}
+      onMouseLeave={cerrarConRetraso}
+    >
+      <button
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={abierto}
+        onClick={() => setAbierto((v) => !v)}
+        className="flex items-center gap-1 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+      >
+        {label}
+        <ChevronDown size={14} aria-hidden className={abierto ? "rotate-180 transition-transform" : "transition-transform"} />
+      </button>
+      <AnimatePresence>
+        {abierto && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.15 }}
+            role="menu"
+            className="absolute left-0 top-full z-50 mt-2 min-w-[11rem] rounded-xl border border-border bg-surface-elevated p-1.5 shadow-lg"
+          >
+            {opciones.map((child) => (
+              <Link
+                key={child.href}
+                href={child.href}
+                role="menuitem"
+                onClick={() => setAbierto(false)}
+                className="block rounded-lg px-3 py-2 text-sm transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:bg-primary/10 focus-visible:text-primary"
+              >
+                {child.label}
+              </Link>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export default function Header({ nombreNegocio = "Llita.3D", urlLogoIcon = null }: HeaderProps) {
   const [conScroll, setConScroll] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [gruposMobileAbiertos, setGruposMobileAbiertos] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     function onScroll() {
@@ -72,18 +165,22 @@ export default function Header({ nombreNegocio = "Llita.3D", urlLogoIcon = null 
           {nombreNegocio}
         </Link>
 
-        <nav className="hidden items-center gap-6 text-sm font-medium lg:flex">
-          {links.map((link) => (
-            <Link key={link.href} href={link.href} className="transition-colors hover:text-primary">
-              {link.label}
-            </Link>
-          ))}
+        <nav className="hidden items-center gap-5 text-sm font-medium lg:flex xl:gap-6">
+          {links.map((item) =>
+            esGrupo(item) ? (
+              <NavDropdown key={item.label} label={item.label} opciones={item.children} />
+            ) : (
+              <Link key={item.href} href={item.href} className="transition-colors hover:text-primary">
+                {item.label}
+              </Link>
+            ),
+          )}
         </nav>
 
         <div className="flex items-center gap-3">
           <Link
             href="/cotizar"
-            className="hidden rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 hover:bg-primary-hover sm:inline-block lg:hidden xl:inline-block"
+            className="hidden rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 hover:bg-primary-hover sm:inline-block lg:inline-block"
           >
             Pide tu cotización
           </Link>
@@ -108,16 +205,65 @@ export default function Header({ nombreNegocio = "Llita.3D", urlLogoIcon = null 
             className="overflow-hidden lg:hidden"
           >
             <div className="flex flex-col gap-1 px-4 pb-4 pt-2 text-sm font-medium">
-              {links.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMenuAbierto(false)}
-                  className="rounded-lg px-2 py-2 transition-colors hover:bg-primary/10 hover:text-primary"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {links.map((item) =>
+                esGrupo(item) ? (
+                  <div key={item.label}>
+                    <button
+                      type="button"
+                      aria-expanded={!!gruposMobileAbiertos[item.label]}
+                      onClick={() =>
+                        setGruposMobileAbiertos((prev) => ({ ...prev, [item.label]: !prev[item.label] }))
+                      }
+                      className="flex w-full items-center justify-between rounded-lg px-2 py-2 text-left transition-colors hover:bg-primary/10 hover:text-primary"
+                    >
+                      {item.label}
+                      <ChevronDown
+                        size={16}
+                        aria-hidden
+                        className={gruposMobileAbiertos[item.label] ? "rotate-180 transition-transform" : "transition-transform"}
+                      />
+                    </button>
+                    <AnimatePresence>
+                      {gruposMobileAbiertos[item.label] && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.15 }}
+                          className="overflow-hidden pl-4"
+                        >
+                          {item.children.map((child) => (
+                            <Link
+                              key={child.href}
+                              href={child.href}
+                              onClick={() => setMenuAbierto(false)}
+                              className="block rounded-lg px-2 py-2 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                            >
+                              {child.label}
+                            </Link>
+                          ))}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                ) : (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMenuAbierto(false)}
+                    className="rounded-lg px-2 py-2 transition-colors hover:bg-primary/10 hover:text-primary"
+                  >
+                    {item.label}
+                  </Link>
+                ),
+              )}
+              <Link
+                href="/cotizar"
+                onClick={() => setMenuAbierto(false)}
+                className="mt-2 rounded-full bg-primary px-4 py-2 text-center font-semibold text-primary-foreground"
+              >
+                Pide tu cotización
+              </Link>
             </div>
           </motion.nav>
         )}

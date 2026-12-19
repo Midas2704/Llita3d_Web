@@ -104,3 +104,31 @@ def test_imagen_de_marca_desconocida_da_404() -> None:
         files={"imagen": ("x.jpg", archivo, "image/jpeg")},
     )
     assert response.status_code == 404
+
+
+def test_agregar_y_reordenar_imagenes_hero() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+    archivo = io.BytesIO(IMAGEN_JPEG_1X1)
+
+    subida = client.post(
+        "/api/v1/configuracion-marca/hero",
+        headers=headers,
+        files={"imagen": ("hero1.jpg", archivo, "image/jpeg")},
+    )
+    assert subida.status_code == 200, subida.text
+    imagenes = subida.json()["imagenesHero"]
+    assert len(imagenes) == 1
+    assert imagenes[0].startswith("/uploads/marca/")
+
+    reordenado = client.put(
+        "/api/v1/configuracion-marca/hero",
+        headers=headers,
+        json={"imagenesHero": []},
+    )
+    assert reordenado.status_code == 200, reordenado.text
+    assert reordenado.json()["imagenesHero"] == []
+
+
+def test_imagenes_hero_requiere_autenticacion() -> None:
+    response = client.put("/api/v1/configuracion-marca/hero", json={"imagenesHero": []})
+    assert response.status_code == 401

@@ -5,15 +5,9 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import type { Producto } from "@/data/productos";
 import { categorias } from "@/data/categorias";
+import { aLista, aTexto } from "@/lib/especificaciones";
 
 type Errores = Record<string, string[] | undefined>;
-
-function aLista(texto: string) {
-  return texto
-    .split(",")
-    .map((t) => t.trim())
-    .filter(Boolean);
-}
 
 export default function ProductoForm({ producto }: { producto?: Producto }) {
   const router = useRouter();
@@ -23,9 +17,9 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
     nombre: producto?.nombre ?? "",
     categoriaSlug: producto?.categoriaSlug ?? categorias[0]?.slug ?? "",
     descripcion: producto?.descripcion ?? "",
-    especificaciones: producto?.especificaciones.join(", ") ?? "",
-    personalizacion: producto?.personalizacion.join(", ") ?? "",
-    colores: producto?.colores.join(", ") ?? "",
+    especificaciones: aTexto(producto?.especificaciones ?? []),
+    personalizacion: aTexto(producto?.personalizacion ?? []),
+    colores: aTexto(producto?.colores ?? []),
     precioDesde: String(producto?.precioDesde ?? 0),
     precioOriginal: producto?.precioOriginal != null ? String(producto.precioOriginal) : "",
     descuentoPct: producto?.descuentoPct != null ? String(producto.descuentoPct) : "",
@@ -248,17 +242,23 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
       </label>
 
       <label className="block text-sm font-medium">
-        Especificaciones (separadas por coma)
-        <input
+        Especificaciones (una por línea)
+        <textarea
+          rows={4}
+          placeholder={"Diámetro 8 cm\nGrosor 0,5 cm\nPLA"}
           className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.especificaciones}
           onChange={(e) => setForm({ ...form, especificaciones: e.target.value })}
         />
+        <span className="mt-1 block text-xs text-muted-foreground">
+          Una especificación por línea. Los decimales se pueden escribir con coma o con punto (ej. 0,5 cm o 0.5 cm).
+        </span>
       </label>
 
       <label className="block text-sm font-medium">
-        Opciones de personalización (separadas por coma)
-        <input
+        Opciones de personalización (una por línea)
+        <textarea
+          rows={3}
           className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.personalizacion}
           onChange={(e) => setForm({ ...form, personalizacion: e.target.value })}
@@ -266,8 +266,9 @@ export default function ProductoForm({ producto }: { producto?: Producto }) {
       </label>
 
       <label className="block text-sm font-medium">
-        Colores disponibles (separados por coma)
-        <input
+        Colores disponibles (uno por línea)
+        <textarea
+          rows={3}
           className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
           value={form.colores}
           onChange={(e) => setForm({ ...form, colores: e.target.value })}

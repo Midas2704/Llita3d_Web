@@ -30,3 +30,22 @@ export async function actualizarImagenMarca(
     token,
   });
 }
+
+export async function agregarImagenHero(formData: FormData): Promise<ConfiguracionMarca | undefined> {
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  return apiFetchForm<ConfiguracionMarca>("/configuracion-marca/hero", formData, {
+    method: "POST",
+    token,
+  });
+}
+
+export async function reordenarImagenesHero(imagenesHero: string[]): Promise<ConfiguracionMarca | undefined> {
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  return apiFetch<ConfiguracionMarca>("/configuracion-marca/hero", {
+    method: "PUT",
+    token,
+    body: { imagenesHero },
+  });
+}
