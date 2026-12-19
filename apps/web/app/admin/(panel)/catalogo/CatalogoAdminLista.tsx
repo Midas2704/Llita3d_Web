@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import PlaceholderImage from "@/components/PlaceholderImage";
+import ProductoFoto from "@/components/ProductoFoto";
 import RevealGrid from "@/components/RevealGrid";
 import type { Producto } from "@/data/productos";
 
@@ -30,7 +30,7 @@ export default function CatalogoAdminLista({ productos }: { productos: Producto[
     <RevealGrid className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {productos.map((p) => (
         <div key={p.slug} className="overflow-hidden rounded-xl border border-border">
-          <PlaceholderImage seed={p.slug} label={p.nombre} className="h-36 w-full" />
+          <ProductoFoto imagenes={p.imagenes} seed={p.slug} label={p.nombre} className="h-36 w-full" />
           <div className="p-4">
             <p className="font-semibold">{p.nombre}</p>
             {p.descuentoPct ? (
