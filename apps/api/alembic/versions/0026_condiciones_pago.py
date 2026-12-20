@@ -47,7 +47,12 @@ def upgrade() -> None:
 
     op.add_column(
         "configuracion_pagos",
-        sa.Column("adelanto_pedido_personalizado_pct", sa.Numeric(5, 4), nullable=False, server_default="0.5"),
+        sa.Column(
+            "adelanto_pedido_personalizado_pct",
+            sa.Numeric(5, 4),
+            nullable=False,
+            server_default="0.5",
+        ),
     )
     op.add_column(
         "configuracion_pagos",
