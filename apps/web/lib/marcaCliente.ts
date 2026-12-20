@@ -11,6 +11,22 @@ export type ConfiguracionMarca = {
   urlFavicon: string | null;
   redesSociales: Record<string, string>;
   imagenesHero: string[];
+  heroImagenUrl: string | null;
+  heroImagenAlt: string | null;
+  heroImagenMobilUrl: string | null;
+  heroImagenMobilAlt: string | null;
+  heroAjuste: "contain" | "cover";
+  heroPosicionX: number;
+  heroPosicionY: number;
+  heroZoom: number;
+};
+
+export type MedioHero = {
+  id: string;
+  url: string;
+  alt: string | null;
+  esAnimado: boolean;
+  creadoEn: string;
 };
 
 const API_PUBLIC_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";

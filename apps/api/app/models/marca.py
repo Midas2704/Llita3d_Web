@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import ARRAY, DateTime, String
+from sqlalchemy import ARRAY, Boolean, DateTime, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -41,8 +41,42 @@ class ConfiguracionMarca(Base):
     url_logo_icon: Mapped[str | None] = mapped_column(String(500), default=None)
     url_favicon: Mapped[str | None] = mapped_column(String(500), default=None)
     redes_sociales: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
-    #: Fotos promocionales del Hero de la home, administrables desde
-    #: /admin/configuracion/marca. Orden = orden de aparición en el carrusel.
-    #: Vacío -> se muestra la ilustración/animación del isotipo por defecto.
+    #: Columna heredada de la versión anterior del Hero (carrusel de fotos).
+    #: Ya no se usa para renderizar la home (ver hero_imagen_url) — se
+    #: mantiene sin eliminar para no perder datos ni hacer una migración
+    #: destructiva.
     imagenes_hero: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, nullable=False)
+
+    #: Portada (Hero) administrable: una única imagen o GIF, elegida por el
+    #: administrador desde /admin/configuracion/marca. Sin imagen
+    #: configurada (None) se muestra una composición centrada en el texto,
+    #: sin placeholder ni animación por defecto.
+    hero_imagen_url: Mapped[str | None] = mapped_column(String(500), default=None)
+    hero_imagen_alt: Mapped[str | None] = mapped_column(String(200), default=None)
+    #: Imagen opcional específica para móvil; si es None se usa hero_imagen_url.
+    hero_imagen_mobil_url: Mapped[str | None] = mapped_column(String(500), default=None)
+    hero_imagen_mobil_alt: Mapped[str | None] = mapped_column(String(200), default=None)
+    #: "contain" (por defecto, imagen completa) o "cover" (rellenar espacio).
+    hero_ajuste: Mapped[str] = mapped_column(String(10), default="contain", nullable=False)
+    hero_posicion_x: Mapped[int] = mapped_column(Integer, default=50, nullable=False)
+    hero_posicion_y: Mapped[int] = mapped_column(Integer, default=50, nullable=False)
+    #: Zoom en porcentaje (100 = sin zoom), limitado en el schema a 100-150.
+    hero_zoom: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
+
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class MedioHero(Base):
+    """Historial de imágenes/GIF subidos para la portada (Hero), para que el
+    administrador pueda volver a seleccionar una imagen ya subida sin
+    duplicar el archivo ni tener que subirla de nuevo. No se borra el
+    archivo cuando se quita la selección del Hero, solo cuando se elimina
+    explícitamente desde este historial."""
+
+    __tablename__ = "medios_hero"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    url: Mapped[str] = mapped_column(String(500), nullable=False)
+    alt: Mapped[str | None] = mapped_column(String(200), default=None)
+    es_animado: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

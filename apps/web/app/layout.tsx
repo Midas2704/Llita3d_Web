@@ -29,6 +29,14 @@ const MARCA_DEFECTO: ConfiguracionMarca = {
   urlFavicon: null,
   redesSociales: {},
   imagenesHero: [],
+  heroImagenUrl: null,
+  heroImagenAlt: null,
+  heroImagenMobilUrl: null,
+  heroImagenMobilAlt: null,
+  heroAjuste: "contain",
+  heroPosicionX: 50,
+  heroPosicionY: 50,
+  heroZoom: 100,
 };
 
 // Si el backend no responde (p. ej. durante el build sin API arriba), el

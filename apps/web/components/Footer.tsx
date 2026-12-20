@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, AtSign, MessageCircle, Mail, Share2 } from "lucide-react";
+import { AtSign, MessageCircle, Mail, Share2 } from "lucide-react";
+import FooterCta from "@/components/FooterCta";
 
 type FooterProps = {
   nombreNegocio?: string;
@@ -45,20 +46,7 @@ export default function Footer({
 
   return (
     <footer className="border-t border-border bg-surface">
-      <div className="mx-auto max-w-6xl px-4 py-8">
-        <Link
-          href="/cotizar"
-          className="group flex flex-col items-start justify-between gap-4 rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/15 via-surface-elevated to-accent/10 px-6 py-5 transition hover:border-primary/40 sm:flex-row sm:items-center"
-        >
-          <p className="text-base font-semibold text-foreground sm:text-lg">
-            ¿Lista para tu próximo proyecto? Cotiza aquí.
-          </p>
-          <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition group-hover:gap-3">
-            Cotizar ahora
-            <ArrowRight size={16} aria-hidden />
-          </span>
-        </Link>
-      </div>
+      <FooterCta />
 
       <div className="mx-auto max-w-6xl px-4 pb-10 text-sm text-muted-foreground">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">

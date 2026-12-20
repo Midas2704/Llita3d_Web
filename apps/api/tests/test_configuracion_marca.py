@@ -106,29 +106,150 @@ def test_imagen_de_marca_desconocida_da_404() -> None:
     assert response.status_code == 404
 
 
-def test_agregar_y_reordenar_imagenes_hero() -> None:
+IMAGEN_GIF_1X1 = bytes.fromhex(
+    "47494638396101000100800000ffffff00000021f90401000001002c00000000"
+    "01000100004002024401003b"
+)
+
+
+def test_subir_imagen_hero_queda_en_el_historial_de_medios() -> None:
     headers = {"Authorization": f"Bearer {_admin_token()}"}
     archivo = io.BytesIO(IMAGEN_JPEG_1X1)
 
     subida = client.post(
-        "/api/v1/configuracion-marca/hero",
+        "/api/v1/configuracion-marca/hero/subir",
         headers=headers,
         files={"imagen": ("hero1.jpg", archivo, "image/jpeg")},
     )
     assert subida.status_code == 200, subida.text
-    imagenes = subida.json()["imagenesHero"]
-    assert len(imagenes) == 1
-    assert imagenes[0].startswith("/uploads/marca/")
+    cuerpo = subida.json()
+    assert cuerpo["url"].startswith("/uploads/marca/")
+    assert cuerpo["esAnimado"] is False
 
-    reordenado = client.put(
+    medios = client.get("/api/v1/configuracion-marca/hero/medios", headers=headers)
+    assert medios.status_code == 200, medios.text
+    assert any(m["id"] == cuerpo["id"] for m in medios.json())
+
+
+def test_subir_gif_para_hero_conserva_formato_y_se_marca_animado() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+    archivo = io.BytesIO(IMAGEN_GIF_1X1)
+
+    subida = client.post(
+        "/api/v1/configuracion-marca/hero/subir",
+        headers=headers,
+        files={"imagen": ("hero.gif", archivo, "image/gif")},
+    )
+    assert subida.status_code == 200, subida.text
+    cuerpo = subida.json()
+    assert cuerpo["url"].endswith(".gif")
+    assert cuerpo["esAnimado"] is True
+
+
+def test_gif_no_se_acepta_en_logo_solo_en_hero() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+    archivo = io.BytesIO(IMAGEN_GIF_1X1)
+    response = client.put(
+        "/api/v1/configuracion-marca/logo",
+        headers=headers,
+        files={"imagen": ("logo.gif", archivo, "image/gif")},
+    )
+    assert response.status_code == 400
+
+
+def test_seleccionar_y_quitar_imagen_de_portada() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+
+    seleccionada = client.put(
         "/api/v1/configuracion-marca/hero",
         headers=headers,
-        json={"imagenesHero": []},
+        json={
+            "variante": "desktop",
+            "url": "/uploads/marca/ejemplo.jpg",
+            "alt": "Medalla deportiva en PLA azul",
+        },
     )
-    assert reordenado.status_code == 200, reordenado.text
-    assert reordenado.json()["imagenesHero"] == []
+    assert seleccionada.status_code == 200, seleccionada.text
+    cuerpo = seleccionada.json()
+    assert cuerpo["heroImagenUrl"] == "/uploads/marca/ejemplo.jpg"
+    assert cuerpo["heroImagenAlt"] == "Medalla deportiva en PLA azul"
+
+    quitada = client.put(
+        "/api/v1/configuracion-marca/hero",
+        headers=headers,
+        json={"variante": "desktop", "url": None},
+    )
+    assert quitada.status_code == 200, quitada.text
+    cuerpo = quitada.json()
+    assert cuerpo["heroImagenUrl"] is None
+    assert cuerpo["heroImagenAlt"] is None
 
 
-def test_imagenes_hero_requiere_autenticacion() -> None:
-    response = client.put("/api/v1/configuracion-marca/hero", json={"imagenesHero": []})
+def test_imagen_de_portada_movil_es_independiente_de_la_de_escritorio() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+
+    client.put(
+        "/api/v1/configuracion-marca/hero",
+        headers=headers,
+        json={"variante": "desktop", "url": "/uploads/marca/desktop.jpg", "alt": "Foto escritorio"},
+    )
+    movil = client.put(
+        "/api/v1/configuracion-marca/hero",
+        headers=headers,
+        json={"variante": "mobile", "url": "/uploads/marca/mobile.jpg", "alt": "Foto móvil"},
+    )
+    assert movil.status_code == 200, movil.text
+    cuerpo = movil.json()
+    assert cuerpo["heroImagenUrl"] == "/uploads/marca/desktop.jpg"
+    assert cuerpo["heroImagenMobilUrl"] == "/uploads/marca/mobile.jpg"
+
+    # Limpieza para no afectar otros tests.
+    client.put(
+        "/api/v1/configuracion-marca/hero",
+        headers=headers,
+        json={"variante": "desktop", "url": None},
+    )
+    client.put(
+        "/api/v1/configuracion-marca/hero",
+        headers=headers,
+        json={"variante": "mobile", "url": None},
+    )
+
+
+def test_actualizar_presentacion_hero() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+    respuesta = client.put(
+        "/api/v1/configuracion-marca/hero/presentacion",
+        headers=headers,
+        json={"ajuste": "cover", "posicionX": 30, "posicionY": 70, "zoom": 120},
+    )
+    assert respuesta.status_code == 200, respuesta.text
+    cuerpo = respuesta.json()
+    assert cuerpo["heroAjuste"] == "cover"
+    assert cuerpo["heroPosicionX"] == 30
+    assert cuerpo["heroPosicionY"] == 70
+    assert cuerpo["heroZoom"] == 120
+
+    # Vuelve al valor por defecto para no afectar otros tests.
+    client.put(
+        "/api/v1/configuracion-marca/hero/presentacion",
+        headers=headers,
+        json={"ajuste": "contain", "posicionX": 50, "posicionY": 50, "zoom": 100},
+    )
+
+
+def test_presentacion_hero_rechaza_valores_fuera_de_rango() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+    respuesta = client.put(
+        "/api/v1/configuracion-marca/hero/presentacion",
+        headers=headers,
+        json={"ajuste": "cover", "posicionX": 200, "posicionY": 50, "zoom": 100},
+    )
+    assert respuesta.status_code == 422
+
+
+def test_seleccionar_imagen_hero_requiere_autenticacion() -> None:
+    response = client.put(
+        "/api/v1/configuracion-marca/hero", json={"variante": "desktop", "url": "/uploads/marca/x.jpg"}
+    )
     assert response.status_code == 401
