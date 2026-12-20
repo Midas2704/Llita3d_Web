@@ -131,7 +131,9 @@ class PedidoResponse(BaseModel):
         ultimo_pago = next((p for p in reversed(pagos) if p.confirmado_en is None), None) or (
             pagos[-1] if pagos else None
         )
-        total_pagado = round(sum(float(p.monto) for p in pagos if p.confirmado_en is not None), 2)
+        total_pagado = round(
+            sum(float(p.monto_saldado) for p in pagos if p.confirmado_en is not None), 2
+        )
         total_con_envio = (
             float(pedido.total) + float(pedido.costo_envio or 0) if pedido.total is not None else None
         )

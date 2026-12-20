@@ -46,12 +46,13 @@ export const ETIQUETAS_ESTADO: Record<EstadoPedido, string> = {
 export const ORIGENES_PEDIDO = ["PERSONALIZADO", "TIENDA"] as const;
 export type OrigenPedido = (typeof ORIGENES_PEDIDO)[number];
 
-export const TIPOS_PAGO = ["COMPLETO", "ADELANTO", "SALDO"] as const;
+export const TIPOS_PAGO = ["COMPLETO", "ADELANTO", "SALDO", "MANUAL"] as const;
 export type TipoPago = (typeof TIPOS_PAGO)[number];
 export const ETIQUETAS_TIPO_PAGO: Record<TipoPago, string> = {
   COMPLETO: "Pago completo",
   ADELANTO: "Adelanto",
   SALDO: "Saldo restante",
+  MANUAL: "Pago registrado manualmente",
 };
 
 export type EventoHistorial = {
