@@ -3,8 +3,8 @@ soportar el carrito de /tienda (un solo pedido con varios ítems). Las
 columnas producto_slug/producto_nombre/cantidad/total de `pedidos` siguen
 existiendo como resumen agregado, sin cambios.
 
-Revision ID: 0026
-Revises: 0025
+Revision ID: 0027
+Revises: 0026
 Create Date: 2026-12-20
 
 """
@@ -15,8 +15,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0026"
-down_revision: Union[str, None] = "0025"
+revision: str = "0027"
+down_revision: Union[str, None] = "0026"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

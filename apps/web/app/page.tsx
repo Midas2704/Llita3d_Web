@@ -11,6 +11,7 @@ import Faq from "@/components/Faq";
 import PorQueElegirnos from "@/components/PorQueElegirnos";
 import Resenas from "@/components/Resenas";
 import { ArrowRight, Sparkles } from "lucide-react";
+import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -26,8 +27,27 @@ export default async function Home() {
   const resenas = await obtenerCalificacionesRecientes();
   const marca = await obtenerConfiguracionMarca().catch(() => undefined);
 
+  const nombreNegocio = marca?.nombreNegocio ?? "Llita.3D";
+  const jsonLdLocalBusiness = {
+    "@context": "https://schema.org",
+    "@type": "3DPrintingService",
+    name: nombreNegocio,
+    description: marca?.slogan ?? "Impresión 3D personalizada en Chile: medallas, trofeos, llaveros, pins y merchandising.",
+    url: SITE_URL,
+    image: `${SITE_URL}/logo.jpg`,
+    telephone: marca?.whatsapp ? `+${marca.whatsapp}` : undefined,
+    email: "llita.3d@gmail.com",
+    address: { "@type": "PostalAddress", addressCountry: "CL" },
+    areaServed: "CL",
+    priceRange: "$$",
+  };
+
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdLocalBusiness) }}
+      />
       {/* RF-WEB-INI-001/002: presentación de Llita.3D y banner con productos destacados */}
       <Hero
         nombreNegocio={marca?.nombreNegocio}

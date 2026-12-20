@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart } from "lucide-react";
-import type { ProductoTienda } from "@/lib/estadosTienda";
+import { disponibilidadTienda, type ProductoTienda } from "@/lib/estadosTienda";
 import { useCart } from "@/components/carrito/CartContext";
 
 export default function ComprarButton({
@@ -20,7 +20,7 @@ export default function ComprarButton({
   const [error, setError] = useState<string | null>(null);
   const [agregado, setAgregado] = useState(false);
 
-  const disponible = producto.estado === "DISPONIBLE" && producto.stock > 0;
+  const disp = disponibilidadTienda(producto);
 
   function agregarAlCarrito() {
     agregarItem({
@@ -56,14 +56,26 @@ export default function ComprarButton({
     }
   }
 
-  if (!disponible) {
+  if (disp === "SIN_STOCK") {
     return (
       <button
         disabled
         className="mt-4 w-full rounded-full border border-border py-2 text-sm font-semibold text-muted-foreground"
       >
-        No disponible
+        Sin stock
       </button>
+    );
+  }
+
+  if (disp === "ENCARGO") {
+    const nota = `Me interesa pedir por encargo: ${producto.nombre}.`;
+    return (
+      <Link
+        href={`/cotizar?producto=otro&nota=${encodeURIComponent(nota)}`}
+        className="mt-4 block w-full rounded-full border border-primary py-2 text-center text-sm font-semibold text-primary transition-transform hover:scale-105 hover:bg-primary/10"
+      >
+        Solicitar por encargo
+      </Link>
     );
   }
 

@@ -1,14 +1,30 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerTrabajoPublico, urlImagenPortafolio } from "@/lib/portafolio";
+import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
 type Params = { params: { id: string } };
 
-export async function generateMetadata({ params }: Params) {
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const trabajo = await obtenerTrabajoPublico(params.id);
-  return { title: trabajo ? `${trabajo.titulo} — Llita.3D` : "Portafolio — Llita.3D" };
+  if (!trabajo) return { title: "Portafolio" };
+
+  const descripcion = trabajo.descripcion
+    ? trabajo.descripcion.slice(0, 160)
+    : `${trabajo.titulo}, trabajo de impresión 3D realizado por Llita.3D.`;
+
+  return {
+    title: trabajo.titulo,
+    description: descripcion,
+    alternates: { canonical: `/portafolio/${trabajo.id}` },
+    openGraph: {
+      title: trabajo.titulo,
+      description: descripcion,
+      images: [{ url: urlImagenPortafolio(trabajo.imagenUrl) }],
+    },
+  };
 }
 
 export default async function TrabajoPage({ params }: Params) {

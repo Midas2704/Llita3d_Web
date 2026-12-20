@@ -7,10 +7,12 @@ import LogoWatermark from "@/components/LogoWatermark";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import BannerPromocional from "@/components/BannerPromocional";
 import { CartProvider } from "@/components/carrito/CartContext";
+import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { obtenerConfiguracionMarca, hexAHslTriple, urlImagenMarca } from "@/lib/marca";
 import type { ConfiguracionMarca } from "@/lib/marca";
 import { listarMensajesBannerPublico } from "@/lib/marketing";
 import type { MensajeBanner } from "@/lib/estadosMarketing";
+import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -62,10 +64,43 @@ async function obtenerMensajesBannerConFallback(): Promise<MensajeBanner[]> {
 
 export async function generateMetadata(): Promise<Metadata> {
   const marca = await obtenerMarcaConFallback();
+  const titulo = `${marca.nombreNegocio} — Impresión 3D personalizada en Chile`;
+  const descripcion = `${marca.slogan} Cotiza tu proyecto con ${marca.nombreNegocio}.`;
+
   return {
-    title: `${marca.nombreNegocio} — Impresión 3D personalizada`,
-    description: `${marca.slogan} Cotiza tu proyecto con ${marca.nombreNegocio}.`,
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: titulo,
+      template: `%s | ${SITE_NAME}`,
+    },
+    description: descripcion,
+    keywords: [
+      "impresión 3D Chile",
+      "impresión 3D personalizada",
+      "medallas personalizadas",
+      "trofeos 3D",
+      "llaveros personalizados",
+      "pins personalizados",
+      "cotizar impresión 3D",
+      "Llita.3D",
+    ],
     icons: marca.urlFavicon ? { icon: urlImagenMarca(marca.urlFavicon) } : undefined,
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      locale: "es_CL",
+      url: SITE_URL,
+      siteName: SITE_NAME,
+      title: titulo,
+      description: descripcion,
+      images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 1200, alt: marca.nombreNegocio }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: titulo,
+      description: descripcion,
+      images: [DEFAULT_OG_IMAGE],
+    },
   };
 }
 
@@ -103,6 +138,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             redesSociales={marca.redesSociales}
           />
           <WhatsAppButton numero={marca.whatsapp} />
+          <GoogleAnalytics measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? ""} />
         </CartProvider>
       </body>
     </html>
