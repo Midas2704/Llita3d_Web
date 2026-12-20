@@ -16,6 +16,7 @@ class ProductoResponse(BaseModel):
     plazoEstimado: str
     imagenes: list[str]
     destacado: bool
+    visible: bool
 
     @classmethod
     def from_model(cls, producto) -> "ProductoResponse":
@@ -34,6 +35,7 @@ class ProductoResponse(BaseModel):
             plazoEstimado=producto.plazo_estimado,
             imagenes=producto.imagenes,
             destacado=producto.destacado,
+            visible=producto.visible,
         )
 
 
@@ -52,6 +54,7 @@ class CrearProductoRequest(BaseModel):
     plazoEstimado: str = ""
     imagenes: list[str] = Field(default_factory=list)
     destacado: bool = False
+    visible: bool = True
 
 
 class ActualizarProductoRequest(BaseModel):
@@ -68,6 +71,7 @@ class ActualizarProductoRequest(BaseModel):
     plazoEstimado: str | None = None
     imagenes: list[str] | None = None
     destacado: bool | None = None
+    visible: bool | None = None
 
 
 class ProductoTiendaResponse(BaseModel):
@@ -81,6 +85,7 @@ class ProductoTiendaResponse(BaseModel):
     estado: str
     stock: int
     imagen: str | None
+    visible: bool
     creadoEn: str
 
     @classmethod
@@ -96,6 +101,7 @@ class ProductoTiendaResponse(BaseModel):
             estado=producto.estado,
             stock=producto.stock,
             imagen=producto.imagen,
+            visible=producto.visible,
             creadoEn=producto.creado_en.isoformat(),
         )
 
@@ -110,6 +116,7 @@ class CrearProductoTiendaRequest(BaseModel):
     estado: str = "DISPONIBLE"
     stock: int = Field(ge=0)
     imagen: str | None = None
+    visible: bool = True
 
 
 class ActualizarProductoTiendaRequest(BaseModel):
@@ -122,3 +129,4 @@ class ActualizarProductoTiendaRequest(BaseModel):
     estado: str | None = None
     stock: int | None = Field(default=None, ge=0)
     imagen: str | None = None
+    visible: bool | None = None

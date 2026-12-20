@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { categorias } from "@/data/categorias";
-import { listarProductos } from "@/lib/catalogo";
+import { listarProductosPublico } from "@/lib/catalogo";
 import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
@@ -15,7 +15,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const productos = await listarProductos();
+  const productos = await listarProductosPublico();
   const marcadosDestacados = productos.filter((p) => p.destacado);
   // Sin ninguno marcado desde /admin/catalogo, se muestran los más recientes
   // (la API los devuelve ordenados del más antiguo al más nuevo).

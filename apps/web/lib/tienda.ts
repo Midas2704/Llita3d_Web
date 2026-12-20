@@ -17,6 +17,13 @@ export async function listarProductosTienda(): Promise<ProductoTienda[]> {
   return apiFetch<ProductoTienda[]>("/tienda");
 }
 
+// Para la web pública (/tienda): oculta los productos que el admin marcó
+// como "ocultos" sin borrarlos de la tienda.
+export async function listarProductosTiendaPublico(): Promise<ProductoTienda[]> {
+  const productos = await listarProductosTienda();
+  return productos.filter((p) => p.visible);
+}
+
 export async function obtenerProductoTienda(id: string): Promise<ProductoTienda | undefined> {
   try {
     return await apiFetch<ProductoTienda>(`/tienda/${encodeURIComponent(id)}`);
@@ -27,7 +34,7 @@ export async function obtenerProductoTienda(id: string): Promise<ProductoTienda 
 }
 
 export async function crearProductoTienda(
-  datos: Omit<ProductoTienda, "id" | "creadoEn">,
+  datos: Omit<ProductoTienda, "id" | "creadoEn" | "visible"> & { visible?: boolean },
 ): Promise<ProductoTienda | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;

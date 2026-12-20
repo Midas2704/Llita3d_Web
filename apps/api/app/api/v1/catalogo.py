@@ -81,6 +81,7 @@ def crear(
         plazo_estimado=payload.plazoEstimado,
         imagenes=payload.imagenes,
         destacado=payload.destacado,
+        visible=payload.visible,
     )
     db.add(producto)
     db.commit()
@@ -113,6 +114,7 @@ def actualizar(
         "plazoEstimado": "plazo_estimado",
         "imagenes": "imagenes",
         "destacado": "destacado",
+        "visible": "visible",
     }
     for campo, valor in datos.items():
         setattr(producto, columnas[campo], valor)
@@ -166,6 +168,7 @@ def crear_tienda(
         estado=payload.estado,
         stock=payload.stock,
         imagen=payload.imagen,
+        visible=payload.visible,
     )
     db.add(producto)
     db.commit()
@@ -194,6 +197,7 @@ def actualizar_tienda(
         "estado": "estado",
         "stock": "stock",
         "imagen": "imagen",
+        "visible": "visible",
     }
     for campo, valor in datos.items():
         setattr(producto, columnas[campo], valor)
@@ -229,7 +233,7 @@ def descontar_stock(
     producto = db.get(ProductoTienda, producto_id)
     if producto is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Producto no encontrado.")
-    if producto.estado != "DISPONIBLE" or producto.stock < cantidad:
+    if producto.estado != "DISPONIBLE" or not producto.visible or producto.stock < cantidad:
         raise HTTPException(status.HTTP_409_CONFLICT, "Este producto ya no tiene stock disponible.")
     producto.stock -= cantidad
     if producto.stock <= 0:

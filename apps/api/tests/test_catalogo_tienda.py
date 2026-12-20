@@ -88,6 +88,61 @@ def test_marcar_producto_como_destacado_en_home() -> None:
     client.delete(f"/api/v1/catalogo/{slug}", headers=headers)
 
 
+def test_ocultar_producto_de_catalogo_sin_borrarlo() -> None:
+    token = _admin_token()
+    headers = {"Authorization": f"Bearer {token}"}
+
+    creado = client.post(
+        "/api/v1/catalogo",
+        headers=headers,
+        json={"nombre": "Producto ocultable", "categoriaSlug": "pruebas", "precioDesde": 1000},
+    )
+    assert creado.status_code == 201, creado.text
+    slug = creado.json()["slug"]
+    assert creado.json()["visible"] is True
+
+    ocultado = client.patch(f"/api/v1/catalogo/{slug}", headers=headers, json={"visible": False})
+    assert ocultado.status_code == 200
+    assert ocultado.json()["visible"] is False
+
+    # El producto oculto sigue existiendo (no se borra) y sigue devolviendo sus datos.
+    detalle = client.get(f"/api/v1/catalogo/{slug}")
+    assert detalle.status_code == 200
+    assert detalle.json()["visible"] is False
+
+    mostrado = client.patch(f"/api/v1/catalogo/{slug}", headers=headers, json={"visible": True})
+    assert mostrado.status_code == 200
+    assert mostrado.json()["visible"] is True
+
+    client.delete(f"/api/v1/catalogo/{slug}", headers=headers)
+
+
+def test_ocultar_producto_de_tienda_sin_borrarlo() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+
+    creado = client.post(
+        "/api/v1/tienda",
+        headers=headers,
+        json={"nombre": "Llavero ocultable", "categoriaSlug": "llaveros", "precio": 1200, "stock": 5},
+    )
+    assert creado.status_code == 201, creado.text
+    producto_id = creado.json()["id"]
+    assert creado.json()["visible"] is True
+
+    ocultado = client.patch(
+        f"/api/v1/tienda/{producto_id}", headers=headers, json={"visible": False}
+    )
+    assert ocultado.status_code == 200
+    assert ocultado.json()["visible"] is False
+
+    # Sigue existiendo (no se borra) aunque esté oculto.
+    detalle = client.get(f"/api/v1/tienda/{producto_id}")
+    assert detalle.status_code == 200
+    assert detalle.json()["visible"] is False
+
+    client.delete(f"/api/v1/tienda/{producto_id}", headers=headers)
+
+
 def test_tienda_flujo_completo_con_descuento_de_stock() -> None:
     token = _admin_token()
     headers = {"Authorization": f"Bearer {token}"}

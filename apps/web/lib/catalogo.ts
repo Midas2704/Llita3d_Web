@@ -19,10 +19,18 @@ export type Producto = {
   plazoEstimado: string;
   imagenes: string[];
   destacado: boolean;
+  visible: boolean;
 };
 
 export async function listarProductos(): Promise<Producto[]> {
   return apiFetch<Producto[]>("/catalogo");
+}
+
+// Para la web pública (/catalogo, home, cotizador): oculta los productos que
+// el admin marcó como "ocultos" sin borrarlos del catálogo.
+export async function listarProductosPublico(): Promise<Producto[]> {
+  const productos = await listarProductos();
+  return productos.filter((p) => p.visible);
 }
 
 export async function obtenerProducto(slug: string): Promise<Producto | undefined> {
@@ -34,13 +42,22 @@ export async function obtenerProducto(slug: string): Promise<Producto | undefine
   }
 }
 
+export async function obtenerProductoPublico(slug: string): Promise<Producto | undefined> {
+  const producto = await obtenerProducto(slug);
+  return producto?.visible ? producto : undefined;
+}
+
 export async function listarProductosPorCategoria(categoriaSlug: string): Promise<Producto[]> {
-  const productos = await listarProductos();
+  const productos = await listarProductosPublico();
   return productos.filter((p) => p.categoriaSlug === categoriaSlug);
 }
 
 export async function crearProducto(
-  datos: Omit<Producto, "slug" | "destacado"> & { slug?: string; destacado?: boolean },
+  datos: Omit<Producto, "slug" | "destacado" | "visible"> & {
+    slug?: string;
+    destacado?: boolean;
+    visible?: boolean;
+  },
 ): Promise<Producto | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;

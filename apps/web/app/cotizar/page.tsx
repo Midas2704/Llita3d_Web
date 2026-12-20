@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import CotizarForm from "./CotizarForm";
-import { listarProductos } from "@/lib/catalogo";
+import { listarProductosPublico } from "@/lib/catalogo";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function CotizarPage() {
-  const productos = await listarProductos();
+  const productos = await listarProductosPublico();
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
       <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">

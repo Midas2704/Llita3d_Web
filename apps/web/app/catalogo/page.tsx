@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { categorias } from "@/data/categorias";
-import { listarProductos } from "@/lib/catalogo";
+import { listarProductosPublico } from "@/lib/catalogo";
 import ProductoFoto from "@/components/ProductoFoto";
 import RevealGrid from "@/components/RevealGrid";
 
@@ -11,7 +11,7 @@ export const metadata = {
 };
 
 export default async function CatalogoPage() {
-  const productos = await listarProductos();
+  const productos = await listarProductosPublico();
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
