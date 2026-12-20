@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Box, Layers, Ruler, Palette } from "lucide-react";
 
 export const metadata = {
-  title: "Ficha técnica de materiales — Llita.3D",
+  title: "Ficha técnica de materiales",
   description:
     "Materiales de impresión 3D, tolerancias y tamaño máximo de pieza que trabaja Llita.3D.",
+  alternates: { canonical: "/materiales" },
 };
 
 const materiales = [

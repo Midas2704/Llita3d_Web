@@ -4,7 +4,10 @@ import PlaceholderImage from "@/components/PlaceholderImage";
 import SelectorMaterial from "@/components/impresion-3d/SelectorMaterial";
 
 export const metadata = {
-  title: "Impresión 3D — Llita.3D",
+  title: "Impresión 3D",
+  description:
+    "Cómo imprimimos en 3D en Llita.3D: impresoras Bambu Lab A1, materiales PLA/PETG/TPU, tamaño máximo y tolerancias.",
+  alternates: { canonical: "/impresion-3d" },
 };
 
 const maquinas = [
