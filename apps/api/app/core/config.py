@@ -51,5 +51,20 @@ class Settings(BaseSettings):
     def ia_diseno_habilitada(self) -> bool:
         return bool(self.openai_api_key)
 
+    # --- Email transaccional (recuperación de contraseña, etc.) ---
+    # Vacío = no se envían correos reales: el link de recuperación se
+    # devuelve en la respuesta JSON (modo desarrollo/prueba). Otro hilo
+    # puede reemplazar este envío por un proveedor transaccional (p. ej.
+    # Resend/Postmark) manteniendo la misma firma de enviar_email().
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "no-responder@llita3d.cl"
+
+    @property
+    def email_habilitado(self) -> bool:
+        return bool(self.smtp_host)
+
 
 settings = Settings()
