@@ -6,21 +6,28 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_cliente, get_current_user
+from app.api.deps import get_current_cliente, get_current_user, require_roles
 from app.db.base import get_db
-from app.models.catalogo import ProductoCatalogo, ProductoTienda
+from app.models.catalogo import CategoriaCatalogo, ProductoCatalogo, ProductoTienda
 from app.models.comercial import Cliente
+from app.models.rbac import RoleName
 from app.schemas.catalogo import (
+    ActualizarCategoriaCatalogoRequest,
     ActualizarProductoRequest,
     ActualizarProductoTiendaRequest,
+    CategoriaCatalogoResponse,
+    CrearCategoriaCatalogoRequest,
     CrearProductoRequest,
     CrearProductoTiendaRequest,
     ProductoResponse,
     ProductoTiendaResponse,
+    ReordenarCategoriasCatalogoRequest,
 )
 
 router = APIRouter(prefix="/catalogo", tags=["catalogo"])
 router_tienda = APIRouter(prefix="/tienda", tags=["tienda"])
+
+ROLES_CATEGORIAS = (RoleName.SUPERADMIN, RoleName.COMERCIAL)
 
 
 def _slugificar(texto: str) -> str:
@@ -45,6 +52,124 @@ def _precio_con_descuento(precio_base: int, precio_original: int | None, descuen
 def listar(db: Session = Depends(get_db)) -> list[ProductoResponse]:
     productos = db.scalars(select(ProductoCatalogo).order_by(ProductoCatalogo.creado_en)).all()
     return [ProductoResponse.from_model(p) for p in productos]
+
+
+# --- Categorías del catálogo (/admin/catalogo/categorias) ---
+# Registradas antes de GET/{slug} para que "/catalogo/categorias" no sea
+# interpretado como un slug de producto.
+
+
+@router.get("/categorias", response_model=list[CategoriaCatalogoResponse])
+def listar_categorias_publicas(db: Session = Depends(get_db)) -> list[CategoriaCatalogoResponse]:
+    stmt = (
+        select(CategoriaCatalogo)
+        .where(CategoriaCatalogo.activa.is_(True))
+        .order_by(CategoriaCatalogo.orden)
+    )
+    categorias = db.scalars(stmt).all()
+    return [CategoriaCatalogoResponse.from_model(c) for c in categorias]
+
+
+@router.get(
+    "/categorias/admin",
+    response_model=list[CategoriaCatalogoResponse],
+    dependencies=[Depends(require_roles(*ROLES_CATEGORIAS))],
+)
+def listar_categorias_admin(db: Session = Depends(get_db)) -> list[CategoriaCatalogoResponse]:
+    stmt = select(CategoriaCatalogo).order_by(CategoriaCatalogo.orden)
+    categorias = db.scalars(stmt).all()
+    return [CategoriaCatalogoResponse.from_model(c) for c in categorias]
+
+
+@router.post(
+    "/categorias",
+    response_model=CategoriaCatalogoResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_roles(*ROLES_CATEGORIAS))],
+)
+def crear_categoria(
+    payload: CrearCategoriaCatalogoRequest, db: Session = Depends(get_db)
+) -> CategoriaCatalogoResponse:
+    base = _slugificar(payload.nombre)
+    slug = base
+    intento = 2
+    while db.get(CategoriaCatalogo, slug) is not None:
+        slug = f"{base}-{intento}"
+        intento += 1
+
+    stmt_max_orden = select(CategoriaCatalogo.orden).order_by(CategoriaCatalogo.orden.desc()).limit(1)
+    maximo_orden = db.scalar(stmt_max_orden)
+    categoria = CategoriaCatalogo(
+        slug=slug,
+        nombre=payload.nombre,
+        descripcion=payload.descripcion,
+        activa=payload.activa,
+        orden=(maximo_orden if maximo_orden is not None else -1) + 1,
+    )
+    db.add(categoria)
+    db.commit()
+    db.refresh(categoria)
+    return CategoriaCatalogoResponse.from_model(categoria)
+
+
+@router.patch(
+    "/categorias/orden",
+    response_model=list[CategoriaCatalogoResponse],
+    dependencies=[Depends(require_roles(*ROLES_CATEGORIAS))],
+)
+def reordenar_categorias(
+    payload: ReordenarCategoriasCatalogoRequest, db: Session = Depends(get_db)
+) -> list[CategoriaCatalogoResponse]:
+    for item in payload.items:
+        categoria = db.get(CategoriaCatalogo, item.slug)
+        if categoria is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoría no encontrada")
+        categoria.orden = item.orden
+    db.commit()
+    categorias = db.scalars(select(CategoriaCatalogo).order_by(CategoriaCatalogo.orden)).all()
+    return [CategoriaCatalogoResponse.from_model(c) for c in categorias]
+
+
+@router.put(
+    "/categorias/{slug}",
+    response_model=CategoriaCatalogoResponse,
+    dependencies=[Depends(require_roles(*ROLES_CATEGORIAS))],
+)
+def actualizar_categoria(
+    slug: str, payload: ActualizarCategoriaCatalogoRequest, db: Session = Depends(get_db)
+) -> CategoriaCatalogoResponse:
+    categoria = db.get(CategoriaCatalogo, slug)
+    if categoria is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoría no encontrada")
+    datos = payload.model_dump(exclude_unset=True)
+    for campo, valor in datos.items():
+        setattr(categoria, campo, valor)
+    db.commit()
+    db.refresh(categoria)
+    return CategoriaCatalogoResponse.from_model(categoria)
+
+
+@router.delete(
+    "/categorias/{slug}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_roles(*ROLES_CATEGORIAS))],
+)
+def eliminar_categoria(slug: str, db: Session = Depends(get_db)) -> None:
+    categoria = db.get(CategoriaCatalogo, slug)
+    if categoria is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoría no encontrada")
+
+    stmt_catalogo = select(ProductoCatalogo.slug).where(ProductoCatalogo.categoria_slug == slug).limit(1)
+    stmt_tienda = select(ProductoTienda.id).where(ProductoTienda.categoria_slug == slug).limit(1)
+    en_catalogo = db.scalar(stmt_catalogo)
+    en_tienda = db.scalar(stmt_tienda)
+    if en_catalogo is not None or en_tienda is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "No puedes eliminar una categoría con productos asignados."
+        )
+
+    db.delete(categoria)
+    db.commit()
 
 
 @router.get("/{slug}", response_model=ProductoResponse)
