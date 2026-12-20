@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Layers, Printer, Ruler, Thermometer } from "lucide-react";
+import { Layers, Palette, Printer, Ruler, Thermometer } from "lucide-react";
 import RevealGrid from "@/components/RevealGrid";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import SelectorMaterial from "@/components/impresion-3d/SelectorMaterial";
@@ -29,6 +29,7 @@ const caracteristicas = [
   { icon: Layers, label: "Multicolor", valor: "Hasta 4 filamentos (AMS)" },
   { icon: Printer, label: "Tolerancia referencial", valor: "± 0.2 mm" },
   { icon: Thermometer, label: "Tecnología", valor: "FDM (filamento fundido)" },
+  { icon: Palette, label: "Colores", valor: "Múltiples por filamento" },
 ];
 
 const materiales = [
