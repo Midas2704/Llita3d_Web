@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { obtenerProducto } from "@/lib/catalogo";
 import { getCategoria } from "@/data/categorias";
 import ProductoGaleria from "@/components/ProductoGaleria";
+import TextoFormateado from "@/components/TextoFormateado";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function ProductoPage({ params }: Params) {
         </Link>
       )}
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-2">
+      <div className="mt-6 grid gap-6 lg:grid-cols-2 lg:gap-10">
         {/* RF-WEB-FIC-001: galería de fotografías */}
         <ProductoGaleria imagenes={producto.imagenes} seed={producto.slug} nombre={producto.nombre} />
 
@@ -78,7 +79,7 @@ export default async function ProductoPage({ params }: Params) {
           </div>
 
           {/* RF-WEB-FIC-002: descripción y especificaciones */}
-          <p className="mt-6 whitespace-pre-line text-muted-foreground">{producto.descripcion}</p>
+          <TextoFormateado texto={producto.descripcion} className="mt-6 text-muted-foreground" />
 
           {producto.especificaciones.length > 0 && (
             <div className="mt-6">

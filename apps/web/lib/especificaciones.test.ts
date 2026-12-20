@@ -11,6 +11,10 @@ describe("aLista", () => {
     expect(aLista("Grosor 0.5 cm")).toEqual(["Grosor 0.5 cm"]);
   });
 
+  it("no divide medidas compuestas con dos decimales y una 'x'", () => {
+    expect(aLista("Tamaño 15,5 x 20,5 cm")).toEqual(["Tamaño 15,5 x 20,5 cm"]);
+  });
+
   it("ignora líneas vacías y recorta espacios", () => {
     expect(aLista("  Rojo \n\n Azul \n")).toEqual(["Rojo", "Azul"]);
   });

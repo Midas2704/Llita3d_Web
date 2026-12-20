@@ -29,7 +29,24 @@ export default async function Home() {
   return (
     <div>
       {/* RF-WEB-INI-001/002: presentación de Llita.3D y banner con productos destacados */}
-      <Hero nombreNegocio={marca?.nombreNegocio} slogan={marca?.slogan} imagenesHero={marca?.imagenesHero} />
+      <Hero
+        nombreNegocio={marca?.nombreNegocio}
+        slogan={marca?.slogan}
+        heroImagen={
+          marca?.heroImagenUrl
+            ? {
+                url: marca.heroImagenUrl,
+                alt: marca.heroImagenAlt || marca.nombreNegocio || "Llita.3D",
+                urlMobile: marca.heroImagenMobilUrl,
+                altMobile: marca.heroImagenMobilAlt,
+                ajuste: marca.heroAjuste,
+                posicionX: marca.heroPosicionX,
+                posicionY: marca.heroPosicionY,
+                zoom: marca.heroZoom,
+              }
+            : null
+        }
+      />
 
       {/* RF-WEB-INI-002: productos destacados */}
       <section className="mx-auto max-w-6xl px-4 py-16">
