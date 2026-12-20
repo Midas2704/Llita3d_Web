@@ -43,6 +43,24 @@ class ProductoCatalogo(Base):
     actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
+class CategoriaCatalogo(Base):
+    """Categorías del catálogo (/catalogo, /admin/catalogo/categorias),
+    administrables por Jefa sin tocar código (antes data/categorias.ts
+    estático). Dominio COM. slug es la clave primaria porque productos_catalogo
+    y productos_tienda ya guardan categoria_slug como texto libre apuntando
+    a este valor."""
+
+    __tablename__ = "categorias_catalogo"
+
+    slug: Mapped[str] = mapped_column(String(80), primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(100), nullable=False)
+    descripcion: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    orden: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    activa: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
 class ProductoTienda(Base):
     """Productos de compra inmediata (/tienda, /admin/tienda, PR #24): trabajos
     ya hechos con precio/stock fijos, a diferencia del catálogo (a pedido).

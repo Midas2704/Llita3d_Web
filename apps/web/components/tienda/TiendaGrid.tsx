@@ -10,7 +10,7 @@ import {
   disponibilidadTienda,
   type ProductoTienda,
 } from "@/lib/estadosTienda";
-import type { Categoria } from "@/data/categorias";
+import type { CategoriaCatalogo as Categoria } from "@/lib/catalogoCategoriasTypes";
 
 const COLORES_DISPONIBILIDAD: Record<ReturnType<typeof disponibilidadTienda>, string> = {
   INMEDIATA: "bg-success/15 text-success",
