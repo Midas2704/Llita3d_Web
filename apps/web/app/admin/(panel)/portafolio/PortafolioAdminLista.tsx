@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Images, Trash2, Upload } from "lucide-react";
 import { urlImagenPortafolio, type TrabajoPortafolio } from "@/lib/portafolioCliente";
 
 type Estado = { tipo: "idle" } | { tipo: "error"; mensaje: string };
+
+const TITULO_PENDIENTE = "Sin título (completar)";
+const CATEGORIA_PENDIENTE = "Sin categoría";
 
 export default function PortafolioAdminLista({
   trabajosIniciales,
@@ -17,8 +20,45 @@ export default function PortafolioAdminLista({
   const [estado, setEstado] = useState<Estado>({ tipo: "idle" });
   const [subiendo, setSubiendo] = useState(false);
   const [accionando, setAccionando] = useState<string | null>(null);
+  const [subiendoLote, setSubiendoLote] = useState<{ total: number; hechos: number } | null>(null);
+  const [erroresLote, setErroresLote] = useState<string[]>([]);
 
   const categoriasExistentes = Array.from(new Set(trabajos.map((t) => t.categoria))).sort();
+
+  async function subirLote(e: React.ChangeEvent<HTMLInputElement>) {
+    const archivos = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (archivos.length === 0) return;
+
+    setErroresLote([]);
+    setSubiendoLote({ total: archivos.length, hechos: 0 });
+    const errores: string[] = [];
+
+    for (const archivo of archivos) {
+      const formData = new FormData();
+      formData.set("titulo", TITULO_PENDIENTE);
+      formData.set("categoria", CATEGORIA_PENDIENTE);
+      formData.set("descripcion", "");
+      formData.set("visible", "false");
+      formData.set("imagen", archivo);
+      try {
+        const res = await fetch("/api/admin/portafolio", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          errores.push(`${archivo.name}: ${data.error ?? "No se pudo subir."}`);
+        } else {
+          setTrabajos((prev) => [...prev, data.trabajo].sort((a, b) => a.orden - b.orden));
+        }
+      } catch {
+        errores.push(`${archivo.name}: error de red.`);
+      }
+      setSubiendoLote((prev) => (prev ? { ...prev, hechos: prev.hechos + 1 } : prev));
+    }
+
+    setSubiendoLote(null);
+    setErroresLote(errores);
+    router.refresh();
+  }
 
   async function crear(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -119,6 +159,41 @@ export default function PortafolioAdminLista({
 
   return (
     <div>
+      <div className="mt-6 rounded-xl border border-border p-4">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          Carga masiva de fotos
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Sube varias fotos de una vez (una por proyecto). Cada una queda guardada por separado,
+          oculta y marcada como &quot;{TITULO_PENDIENTE}&quot; para que después le pongas título,
+          categoría y descripción una por una más abajo.
+        </p>
+        <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover">
+          <Images size={16} aria-hidden />
+          Elegir fotos
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            className="hidden"
+            disabled={subiendoLote !== null}
+            onChange={subirLote}
+          />
+        </label>
+        {subiendoLote && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Subiendo {subiendoLote.hechos + 1} de {subiendoLote.total}...
+          </p>
+        )}
+        {erroresLote.length > 0 && (
+          <ul className="mt-2 space-y-1 text-sm text-destructive">
+            {erroresLote.map((err) => (
+              <li key={err}>{err}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       <form onSubmit={crear} className="mt-6 grid gap-4 rounded-xl border border-border p-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
@@ -191,13 +266,23 @@ export default function PortafolioAdminLista({
 
       <div className="mt-8 space-y-3">
         {trabajos.map((trabajo, idx) => (
-          <div key={trabajo.id} className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row">
+          <div
+            key={trabajo.id}
+            className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row ${
+              trabajo.titulo === TITULO_PENDIENTE ? "border-primary/40 bg-primary/5" : "border-border"
+            }`}
+          >
             <img
               src={urlImagenPortafolio(trabajo.imagenUrl)}
               alt={trabajo.titulo}
               className="h-32 w-full rounded-lg object-cover sm:w-32"
             />
             <div className="flex-1">
+              {trabajo.titulo === TITULO_PENDIENTE && (
+                <span className="mb-1 inline-block rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white">
+                  Falta completar
+                </span>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <input
                   defaultValue={trabajo.titulo}
