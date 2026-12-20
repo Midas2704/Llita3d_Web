@@ -1,10 +1,12 @@
-import { ETIQUETAS_METODO_PAGO, type Pago } from "@/lib/estados";
+import { ETIQUETAS_METODO_PAGO, ETIQUETAS_TIPO_PAGO, urlArchivoApi, type Pago } from "@/lib/estados";
 
 export default function PagoInfo({ pago }: { pago: Pago }) {
   return (
     <div className="rounded-xl border border-border bg-surface p-4 text-sm">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold">Pago · {ETIQUETAS_METODO_PAGO[pago.metodo]}</h3>
+        <h3 className="font-semibold">
+          {ETIQUETAS_TIPO_PAGO[pago.tipo]} · {ETIQUETAS_METODO_PAGO[pago.metodo]}
+        </h3>
         <span
           className={`rounded-full px-3 py-1 text-xs font-semibold ${
             pago.confirmadoEn
@@ -36,6 +38,17 @@ export default function PagoInfo({ pago }: { pago: Pago }) {
           Confirmado el {new Date(pago.confirmadoEn).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}
           {pago.notaConfirmacion ? ` — ${pago.notaConfirmacion}` : ""}
         </p>
+      )}
+
+      {pago.comprobanteUrl && (
+        <a
+          href={urlArchivoApi(pago.comprobanteUrl)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
+        >
+          Ver comprobante
+        </a>
       )}
     </div>
   );

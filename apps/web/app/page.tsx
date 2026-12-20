@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { categorias } from "@/data/categorias";
+import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosPublico } from "@/lib/catalogo";
 import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
@@ -26,6 +26,7 @@ export default async function Home() {
   const calificaciones = await obtenerResumenCalificaciones();
   const resenas = await obtenerCalificacionesRecientes();
   const marca = await obtenerConfiguracionMarca().catch(() => undefined);
+  const categorias = await listarCategoriasPublicas();
 
   const nombreNegocio = marca?.nombreNegocio ?? "Llita.3D";
   const jsonLdLocalBusiness = {

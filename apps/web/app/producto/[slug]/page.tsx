@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerProductoPublico } from "@/lib/catalogo";
-import { getCategoria } from "@/data/categorias";
+import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import ProductoGaleria from "@/components/ProductoGaleria";
 import TextoFormateado from "@/components/TextoFormateado";
 import { esFotoReal } from "@/components/ProductoFoto";
@@ -43,7 +43,8 @@ export default async function ProductoPage({ params }: Params) {
   const producto = await obtenerProductoPublico(params.slug);
   if (!producto) notFound();
 
-  const categoria = getCategoria(producto.categoriaSlug);
+  const categorias = await listarCategoriasPublicas();
+  const categoria = categorias.find((c) => c.slug === producto.categoriaSlug);
 
   const jsonLdProducto = {
     "@context": "https://schema.org",

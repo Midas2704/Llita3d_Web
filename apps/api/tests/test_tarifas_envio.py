@@ -107,7 +107,10 @@ def test_checkout_suma_costo_de_envio_al_total() -> None:
 
     opciones = client.get(f"/api/v1/pedidos/{pedido_id}/pago/opciones", headers=cliente_headers)
     assert opciones.status_code == 200
-    assert opciones.json()["totalBase"] == 15000.0
+    # Pedido personalizado: la primera etapa es el adelanto (50% por
+    # defecto) sobre el total CON envío incluido, no el total completo.
+    assert opciones.json()["totalPedido"] == 15000.0
+    assert opciones.json()["totalBase"] == 7500.0
 
     retiro = client.patch(
         f"/api/v1/pedidos/{pedido_id}/envio", json={"regionEnvio": None}, headers=cliente_headers
@@ -117,4 +120,4 @@ def test_checkout_suma_costo_de_envio_al_total() -> None:
     assert retiro.json()["regionEnvio"] is None
 
     opciones_sin_envio = client.get(f"/api/v1/pedidos/{pedido_id}/pago/opciones", headers=cliente_headers)
-    assert opciones_sin_envio.json()["totalBase"] == 10000.0
+    assert opciones_sin_envio.json()["totalBase"] == 5000.0

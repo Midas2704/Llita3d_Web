@@ -7,6 +7,8 @@ const COLORES: Record<EstadoPedido, string> = {
   RECHAZADO: "bg-destructive/15 text-destructive",
   PENDIENTE_PAGO: "bg-warning/15 text-warning",
   PAGADO: "bg-accent/15 text-accent",
+  PAGADO_PARCIALMENTE: "bg-accent/15 text-accent",
+  PAGADO_COMPLETO: "bg-accent/15 text-accent",
   EN_PRODUCCION: "bg-primary/15 text-primary",
   LISTO: "bg-success/15 text-success",
   ENTREGADO: "bg-success/15 text-success",

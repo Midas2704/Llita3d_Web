@@ -5,6 +5,12 @@
 // E05 (checkout/pago) agrega RECHAZADO (el COMERCIAL rechaza la cotización),
 // PENDIENTE_PAGO (el cliente eligió un método de pago y está esperando
 // confirmación) y PAGADO (el pago fue confirmado, antes de pasar a producción).
+// Condiciones de pago (ver /admin/configuracion/pagos): los pedidos
+// personalizados (origen=PERSONALIZADO) pagan en 2 etapas (adelanto al
+// aprobar la cotización, saldo al recibir el producto), por eso hay 2
+// estados de "pagado" (PAGADO_PARCIALMENTE tras el adelanto,
+// PAGADO_COMPLETO tras el saldo). PAGADO sigue siendo 100% de una vez
+// (tienda/compra directa, origen=TIENDA, que no tiene excepciones).
 export const ESTADOS_PEDIDO = [
   "SOLICITADO",
   "EN_COTIZACION",
@@ -12,6 +18,8 @@ export const ESTADOS_PEDIDO = [
   "RECHAZADO",
   "PENDIENTE_PAGO",
   "PAGADO",
+  "PAGADO_PARCIALMENTE",
+  "PAGADO_COMPLETO",
   "EN_PRODUCCION",
   "LISTO",
   "ENTREGADO",
@@ -27,10 +35,24 @@ export const ETIQUETAS_ESTADO: Record<EstadoPedido, string> = {
   RECHAZADO: "Cotización rechazada",
   PENDIENTE_PAGO: "Pendiente de pago",
   PAGADO: "Pago confirmado",
+  PAGADO_PARCIALMENTE: "Adelanto pagado",
+  PAGADO_COMPLETO: "Pagado por completo",
   EN_PRODUCCION: "En producción",
   LISTO: "Listo para retiro/envío",
   ENTREGADO: "Entregado",
   CANCELADO: "Cancelado",
+};
+
+export const ORIGENES_PEDIDO = ["PERSONALIZADO", "TIENDA"] as const;
+export type OrigenPedido = (typeof ORIGENES_PEDIDO)[number];
+
+export const TIPOS_PAGO = ["COMPLETO", "ADELANTO", "SALDO", "MANUAL"] as const;
+export type TipoPago = (typeof TIPOS_PAGO)[number];
+export const ETIQUETAS_TIPO_PAGO: Record<TipoPago, string> = {
+  COMPLETO: "Pago completo",
+  ADELANTO: "Adelanto",
+  SALDO: "Saldo restante",
+  MANUAL: "Pago registrado manualmente",
 };
 
 export type EventoHistorial = {
@@ -71,12 +93,24 @@ export type OpcionPago = {
 };
 
 export type OpcionesPago = {
+  etapa: TipoPago;
   totalBase: number;
+  totalPedido: number;
   descuentoTransferenciaPct: number;
   opciones: OpcionPago[];
 };
 
+const API_PUBLIC_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+// Las imágenes que sube el backend (comprobantes de pago, fotos de
+// portafolio, etc.) se guardan como rutas relativas (/uploads/...): hay que
+// resolverlas contra la URL pública de la API para poder mostrarlas.
+export function urlArchivoApi(ruta: string): string {
+  return new URL(ruta, API_PUBLIC_URL).toString();
+}
+
 export type Pago = {
+  tipo: TipoPago;
   metodo: MetodoPago;
   monto: number;
   referencia: string;
@@ -84,6 +118,7 @@ export type Pago = {
   creadoEn: string;
   confirmadoEn?: string;
   notaConfirmacion?: string;
+  comprobanteUrl?: string | null;
 };
 
 // Calificación (1-5 estrellas + comentario opcional) que el cliente deja al
@@ -113,12 +148,16 @@ export type Pedido = {
   productoNombre: string;
   cantidad: number;
   estado: EstadoPedido;
+  origen: OrigenPedido;
   total: number | null;
   regionEnvio?: string | null;
   costoEnvio?: number | null;
   creadoEn: string;
   historial: EventoHistorial[];
+  pagos: Pago[];
   pago?: Pago;
+  totalPagado: number;
+  saldoPendiente?: number | null;
   calificacion?: Calificacion | null;
   items?: ItemPedido[];
 };

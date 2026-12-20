@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { confirmarPagoSchema } from "@/lib/validation";
 import { confirmarPago } from "@/lib/pedidos";
 import { obtenerSesionStaff } from "@/lib/session";
 
@@ -17,17 +16,19 @@ export async function PATCH(request: Request, { params }: Params) {
     return NextResponse.json({ error: "No autenticado." }, { status: 401 });
   }
 
-  const body = await request.json().catch(() => ({}));
-  const resultado = confirmarPagoSchema.safeParse(body ?? {});
-  if (!resultado.success) {
-    return NextResponse.json(
-      { error: "Revisa los campos marcados.", issues: resultado.error.flatten().fieldErrors },
-      { status: 422 },
-    );
+  const formData = await request.formData().catch(() => null);
+  const comprobante = formData?.get("comprobante");
+  if (!formData || !(comprobante instanceof File) || comprobante.size === 0) {
+    return NextResponse.json({ error: "Adjunta el comprobante del pago." }, { status: 422 });
   }
+  const nota = formData.get("nota");
 
   try {
-    const pedido = await confirmarPago(params.id, resultado.data.nota);
+    const pedido = await confirmarPago(
+      params.id,
+      comprobante,
+      typeof nota === "string" && nota ? nota : undefined,
+    );
     if (!pedido) {
       return NextResponse.json({ error: "Pedido no encontrado." }, { status: 404 });
     }

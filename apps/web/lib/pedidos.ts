@@ -1,4 +1,4 @@
-import { apiFetch } from "./apiClient";
+import { apiFetch, apiFetchForm } from "./apiClient";
 import { obtenerTokenCliente, obtenerTokenStaff } from "./session";
 import {
   ESTADOS_PEDIDO,
@@ -104,12 +104,37 @@ export async function iniciarPagoMercadoPago(id: string): Promise<string> {
 }
 
 // Confirmación de pago recibido (E05): la hace el equipo (COMERCIAL/FINANZAS)
-// desde /admin, hoy a mano porque no hay pasarela/webhook real (ver apps/api
-// app/api/v1/pedidos.py).
-export async function confirmarPago(id: string, nota?: string): Promise<Pedido | undefined> {
+// desde /admin. Exige un comprobante (captura de la transferencia, etc.)
+// para constatar el pago antes de confirmarlo.
+export async function confirmarPago(
+  id: string,
+  comprobante: File,
+  nota?: string,
+): Promise<Pedido | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;
-  return apiFetch<Pedido>(`/pedidos/${id}/confirmar-pago`, { method: "POST", token, body: { nota } });
+  const formData = new FormData();
+  formData.append("comprobante", comprobante);
+  if (nota) formData.append("nota", nota);
+  return apiFetchForm<Pedido>(`/pedidos/${id}/confirmar-pago`, formData, { token });
+}
+
+// Jefa registra un pago que recibió fuera de la plataforma (WhatsApp,
+// transferencia directa acordada por fuera): cualquier monto, con
+// comprobante obligatorio. No bloquea avanzar el pedido de etapa aunque no
+// haya ningún pago registrado todavía.
+export async function registrarPagoManual(
+  id: string,
+  datos: { monto: number; comprobante: File; metodo?: MetodoPago; nota?: string },
+): Promise<Pedido | undefined> {
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  const formData = new FormData();
+  formData.append("monto", String(datos.monto));
+  formData.append("comprobante", datos.comprobante);
+  if (datos.metodo) formData.append("metodo", datos.metodo);
+  if (datos.nota) formData.append("nota", datos.nota);
+  return apiFetchForm<Pedido>(`/pedidos/${id}/pagos/manual`, formData, { token });
 }
 
 // Staff (COMERCIAL/SUPERADMIN/ATENCION_CLIENTE/FINANZAS): registra un pedido
