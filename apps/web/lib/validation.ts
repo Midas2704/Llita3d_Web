@@ -227,6 +227,19 @@ export const comprarTiendaSchema = z.object({
 });
 export type ComprarTiendaInput = z.infer<typeof comprarTiendaSchema>;
 
+// Checkout del carrito (/carrito): varios productos en un solo pedido.
+export const comprarCarritoSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        productoId: z.string().trim().min(1),
+        cantidad: z.coerce.number().int().min(1, "La cantidad mínima es 1 unidad."),
+      }),
+    )
+    .min(1, "El carrito está vacío."),
+});
+export type ComprarCarritoInput = z.infer<typeof comprarCarritoSchema>;
+
 // Gestión de productos de /admin/tienda.
 export const productoTiendaSchema = z.object({
   nombre: z.string().trim().min(2, "Ingresa el nombre del producto.").max(120),
@@ -240,6 +253,13 @@ export const productoTiendaSchema = z.object({
   imagen: z.string().nullable().default(null),
 });
 export type ProductoTiendaInput = z.infer<typeof productoTiendaSchema>;
+
+// Edición rápida de stock desde /admin/tienda (igual que el toggle de
+// "visible": no exige el resto de productoTiendaSchema).
+export const stockTiendaSchema = z.object({
+  stock: z.coerce.number({ message: "Ingresa un stock válido." }).int().min(0),
+});
+export type StockTiendaInput = z.infer<typeof stockTiendaSchema>;
 
 // Panel Finanzas (/admin/finanzas): E07.
 export const crearGastoSchema = z.object({
@@ -279,6 +299,16 @@ export const configuracionPagosSchema = z.object({
   descuentoTransferenciaPct: z.coerce.number().min(0).max(1),
 });
 export type ConfiguracionPagosInput = z.infer<typeof configuracionPagosSchema>;
+
+// Términos y condiciones (/admin/configuracion/terminos).
+export const terminosCondicionesSchema = z.object({
+  condicionesGenerales: z.string().trim().min(1, "Este texto no puede quedar vacío.").max(20000).optional(),
+  plazosEntrega: z.string().trim().min(1, "Este texto no puede quedar vacío.").max(20000).optional(),
+  condicionesPago: z.string().trim().min(1, "Este texto no puede quedar vacío.").max(20000).optional(),
+  cancelaciones: z.string().trim().min(1, "Este texto no puede quedar vacío.").max(20000).optional(),
+  politicaDevoluciones: z.string().trim().min(1, "Este texto no puede quedar vacío.").max(20000).optional(),
+});
+export type TerminosCondicionesInput = z.infer<typeof terminosCondicionesSchema>;
 
 // Configuración de marca (/admin/configuracion/marca).
 export const configuracionMarcaSchema = z.object({
