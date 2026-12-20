@@ -313,6 +313,31 @@ y `API_INTERNAL_URL` (frontend → backend, URL interna de red). `JWT_SECRET`
 ahora lo comparten `apps/api` y `apps/web`: debe ser el mismo valor en
 ambos servicios.
 
+### Google Analytics (opcional, `apps/web`)
+
+El sitio puede reportar tráfico a Google Analytics 4. Está apagado por
+defecto (sin dependencias nuevas, sin ningún script cargado) hasta que se
+configure.
+
+Para activarlo, Jefa debe:
+
+1. Entrar a [analytics.google.com](https://analytics.google.com) con su
+   cuenta de Google.
+2. Crear una propiedad nueva (tipo "Web", GA4) para `llita3d.cl`, si no
+   tiene una ya.
+3. Copiar el "ID de medición" que entrega (formato `G-XXXXXXXXXX`).
+4. Pegarlo en `NEXT_PUBLIC_GA_MEASUREMENT_ID` del `.env` del servidor y
+   volver a desplegar (`docker compose -f docker-compose.prod.yml up -d --build`):
+   es una variable `NEXT_PUBLIC_*`, se inyecta en el bundle del navegador en
+   build time (ver `args` del servicio `web` en `docker-compose.prod.yml`),
+   no basta con cambiar el `.env` en caliente.
+
+El componente (`apps/web/components/GoogleAnalytics.tsx`) también respeta
+"Do Not Track" del navegador: si el visitante lo tiene activado, no carga
+el script aunque la variable esté puesta. También se puede ver un resumen
+y el link directo a Google Analytics desde `/admin/reportes` (sección
+"Analítica web").
+
 ### Docker de producción
 
 - `apps/api/Dockerfile.prod` y `apps/web/Dockerfile.prod` (build multi-stage,
