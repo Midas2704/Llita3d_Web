@@ -227,6 +227,19 @@ export const comprarTiendaSchema = z.object({
 });
 export type ComprarTiendaInput = z.infer<typeof comprarTiendaSchema>;
 
+// Checkout del carrito (/carrito): varios productos en un solo pedido.
+export const comprarCarritoSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        productoId: z.string().trim().min(1),
+        cantidad: z.coerce.number().int().min(1, "La cantidad mínima es 1 unidad."),
+      }),
+    )
+    .min(1, "El carrito está vacío."),
+});
+export type ComprarCarritoInput = z.infer<typeof comprarCarritoSchema>;
+
 // Gestión de productos de /admin/tienda.
 export const productoTiendaSchema = z.object({
   nombre: z.string().trim().min(2, "Ingresa el nombre del producto.").max(120),

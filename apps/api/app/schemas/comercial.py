@@ -94,6 +94,24 @@ class CalificacionResponse(BaseModel):
         )
 
 
+class ItemPedidoResponse(BaseModel):
+    productoSlug: str
+    productoNombre: str
+    cantidad: int
+    precioUnitario: float
+    subtotal: float
+
+    @classmethod
+    def from_model(cls, item) -> "ItemPedidoResponse":
+        return cls(
+            productoSlug=item.producto_slug,
+            productoNombre=item.producto_nombre,
+            cantidad=item.cantidad,
+            precioUnitario=float(item.precio_unitario),
+            subtotal=float(item.subtotal),
+        )
+
+
 class PedidoResponse(BaseModel):
     id: str
     referencia: str
@@ -109,6 +127,7 @@ class PedidoResponse(BaseModel):
     historial: list[EventoHistorialResponse]
     pago: PagoResponse | None = None
     calificacion: CalificacionResponse | None = None
+    items: list[ItemPedidoResponse] = []
 
     @classmethod
     def from_model(cls, pedido) -> "PedidoResponse":
@@ -129,6 +148,7 @@ class PedidoResponse(BaseModel):
             calificacion=(
                 CalificacionResponse.from_model(pedido.calificacion) if pedido.calificacion else None
             ),
+            items=[ItemPedidoResponse.from_model(i) for i in pedido.items],
         )
 
 
@@ -168,6 +188,17 @@ class CompraDirectaRequest(BaseModel):
     productoNombre: str = Field(min_length=1, max_length=200)
     cantidad: int = Field(ge=1)
     precioUnitario: float = Field(gt=0)
+
+
+class ItemCarritoRequest(BaseModel):
+    productoSlug: str = Field(min_length=1, max_length=120)
+    productoNombre: str = Field(min_length=1, max_length=200)
+    cantidad: int = Field(ge=1)
+    precioUnitario: float = Field(gt=0)
+
+
+class CompraCarritoRequest(BaseModel):
+    items: list[ItemCarritoRequest] = Field(min_length=1)
 
 
 class OpcionPagoResponse(BaseModel):

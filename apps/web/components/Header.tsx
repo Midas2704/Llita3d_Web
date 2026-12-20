@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Menu, X } from "lucide-react";
+import CartIcon from "@/components/carrito/CartIcon";
 
 type NavLink = { href: string; label: string };
 type NavItem = NavLink | { label: string; children: NavLink[] };
@@ -178,6 +179,7 @@ export default function Header({ nombreNegocio = "Llita.3D", urlLogoIcon = null 
         </nav>
 
         <div className="flex items-center gap-3">
+          <CartIcon />
           <Link
             href="/cotizar"
             className="hidden rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 hover:bg-primary-hover sm:inline-block lg:inline-block"
