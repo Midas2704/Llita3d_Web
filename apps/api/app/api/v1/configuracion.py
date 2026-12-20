@@ -5,10 +5,13 @@ from app.api.deps import require_roles
 from app.db.base import get_db
 from app.models.comercial import DESCUENTO_TRANSFERENCIA, ConfiguracionPagos
 from app.models.rbac import RoleName
+from app.models.terminos import TerminosCondiciones
 from app.schemas.configuracion import (
     ActualizarConfiguracionPagosRequest,
+    ActualizarTerminosCondicionesRequest,
     CondicionesPagoPublicasResponse,
     ConfiguracionPagosResponse,
+    TerminosCondicionesResponse,
 )
 
 router = APIRouter(prefix="/configuracion", tags=["configuracion"])
@@ -62,3 +65,52 @@ def actualizar(
     db.commit()
     db.refresh(config)
     return ConfiguracionPagosResponse.from_model(config)
+
+
+def obtener_terminos_condiciones(db: Session) -> TerminosCondiciones:
+    config = db.get(TerminosCondiciones, "global")
+    if config is None:
+        # La migración 0026 siembra la fila; esto solo cubre el caso de una
+        # base de datos sin esa migración aplicada todavía.
+        config = TerminosCondiciones(
+            id="global",
+            condiciones_generales="Pendiente de redactar.",
+            plazos_entrega="Pendiente de redactar.",
+            condiciones_pago="Pendiente de redactar.",
+            cancelaciones="Pendiente de redactar.",
+            politica_devoluciones="Pendiente de redactar.",
+        )
+        db.add(config)
+        db.commit()
+        db.refresh(config)
+    return config
+
+
+@router.get("/terminos", response_model=TerminosCondicionesResponse)
+def obtener_terminos(db: Session = Depends(get_db)) -> TerminosCondicionesResponse:
+    """Pública: la consume la página /terminos y el panel admin para precargar el formulario."""
+    return TerminosCondicionesResponse.from_model(obtener_terminos_condiciones(db))
+
+
+@router.put(
+    "/terminos",
+    response_model=TerminosCondicionesResponse,
+    dependencies=[Depends(require_roles(RoleName.SUPERADMIN))],
+)
+def actualizar_terminos(
+    payload: ActualizarTerminosCondicionesRequest, db: Session = Depends(get_db)
+) -> TerminosCondicionesResponse:
+    config = obtener_terminos_condiciones(db)
+    campo_por_clave = {
+        "condicionesGenerales": "condiciones_generales",
+        "plazosEntrega": "plazos_entrega",
+        "condicionesPago": "condiciones_pago",
+        "cancelaciones": "cancelaciones",
+        "politicaDevoluciones": "politica_devoluciones",
+    }
+    datos = payload.model_dump(exclude_unset=True)
+    for clave, valor in datos.items():
+        setattr(config, campo_por_clave[clave], valor)
+    db.commit()
+    db.refresh(config)
+    return TerminosCondicionesResponse.from_model(config)

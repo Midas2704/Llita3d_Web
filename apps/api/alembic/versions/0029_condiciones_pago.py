@@ -24,8 +24,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0026"
-down_revision: Union[str, None] = "0025"
+revision: str = "0029"
+down_revision: Union[str, None] = "0028"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -74,16 +74,19 @@ def upgrade() -> None:
             "origen", origen_pedido, nullable=False, server_default="PERSONALIZADO"
         ),
     )
-    # Los pedidos existentes creados vía /compra-directa (tienda) no
-    # quedaron marcados al nacer; se detectan por la nota de historial que
-    # deja comprar_directo() y se corrigen aquí para que mantengan la regla
-    # de pago 100% que ya tenían.
+    # Los pedidos existentes creados vía /compra-directa o /compra-carrito
+    # (tienda) no quedaron marcados al nacer; se detectan por la nota de
+    # historial que dejan esos endpoints y se corrigen aquí para que
+    # mantengan la regla de pago 100% que ya tenían.
     op.execute(
         """
         UPDATE pedidos SET origen = 'TIENDA'
         WHERE id IN (
             SELECT pedido_id FROM eventos_historial_pedido
-            WHERE nota = 'Compra inmediata desde /tienda.'
+            WHERE nota IN (
+                'Compra inmediata desde /tienda.',
+                'Compra inmediata desde el carrito de /tienda.'
+            )
         )
         """
     )

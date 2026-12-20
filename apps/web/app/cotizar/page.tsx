@@ -7,7 +7,10 @@ import { obtenerCondicionesPagoPublicas } from "@/lib/condicionesPago";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Cotizar — Llita.3D",
+  title: "Cotizar",
+  description:
+    "Pide tu cotización de impresión 3D sin costo con Llita.3D: medallas, trofeos, llaveros, pins y proyectos personalizados.",
+  alternates: { canonical: "/cotizar" },
 };
 
 export default async function CotizarPage() {

@@ -25,6 +25,8 @@ import {
   Tag,
   Palette,
   Radio,
+  FileText,
+  Info,
 } from "lucide-react";
 
 // E03 CRM: "Clientes" y "Oportunidades" son visibles para SUPERADMIN, COMERCIAL y CRM.
@@ -70,6 +72,12 @@ const links = [
     icon: Image,
     roles: ["SUPERADMIN", "COMERCIAL", "MARKETING"],
   },
+  {
+    href: "/admin/nosotros",
+    label: "Nosotros",
+    icon: Info,
+    roles: ["SUPERADMIN", "MARKETING"],
+  },
   { href: "/admin/reportes", label: "Reportes", icon: BarChart3, roles: ["SUPERADMIN", "MARKETING"] },
   { href: "/admin/seguridad", label: "Seguridad", icon: ShieldCheck, roles: ["SUPERADMIN"] },
   {
@@ -82,6 +90,12 @@ const links = [
     href: "/admin/configuracion/marca",
     label: "Marca",
     icon: Palette,
+    roles: ["SUPERADMIN"],
+  },
+  {
+    href: "/admin/configuracion/terminos",
+    label: "Términos y condiciones",
+    icon: FileText,
     roles: ["SUPERADMIN"],
   },
 ];

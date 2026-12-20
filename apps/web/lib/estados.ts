@@ -129,6 +129,17 @@ export type Calificacion = {
   creadoEn: string;
 };
 
+// Desglose de un pedido con más de un producto (compra desde el carrito de
+// /tienda). productoNombre/cantidad/total del pedido siguen siendo un
+// resumen agregado; items trae el detalle por producto cuando hay más de uno.
+export type ItemPedido = {
+  productoSlug: string;
+  productoNombre: string;
+  cantidad: number;
+  precioUnitario: number;
+  subtotal: number;
+};
+
 export type Pedido = {
   id: string;
   referencia: string;
@@ -148,4 +159,5 @@ export type Pedido = {
   totalPagado: number;
   saldoPendiente?: number | null;
   calificacion?: Calificacion | null;
+  items?: ItemPedido[];
 };
