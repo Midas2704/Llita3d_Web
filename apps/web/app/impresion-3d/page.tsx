@@ -1,4 +1,5 @@
-import { Layers, Printer, Ruler, Thermometer } from "lucide-react";
+import Link from "next/link";
+import { Layers, Palette, Printer, Ruler, Thermometer } from "lucide-react";
 import RevealGrid from "@/components/RevealGrid";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import SelectorMaterial from "@/components/impresion-3d/SelectorMaterial";
@@ -25,6 +26,7 @@ const caracteristicas = [
   { icon: Layers, label: "Multicolor", valor: "Hasta 4 filamentos (AMS)" },
   { icon: Printer, label: "Tolerancia referencial", valor: "± 0.2 mm" },
   { icon: Thermometer, label: "Tecnología", valor: "FDM (filamento fundido)" },
+  { icon: Palette, label: "Colores", valor: "Múltiples por filamento" },
 ];
 
 const materiales = [
@@ -107,6 +109,19 @@ export default function Impresion3DPage() {
           <SelectorMaterial />
         </div>
       </section>
+
+      <div className="mt-10 rounded-xl border border-primary/30 bg-primary/5 p-6 text-center">
+        <p className="font-semibold">¿No sabes qué material te conviene?</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Cuéntanos tu proyecto al cotizar y te recomendamos el material adecuado.
+        </p>
+        <Link
+          href="/cotizar"
+          className="mt-4 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+        >
+          Cotizar ahora
+        </Link>
+      </div>
     </div>
   );
 }
