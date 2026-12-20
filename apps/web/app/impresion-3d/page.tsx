@@ -5,7 +5,10 @@ import PlaceholderImage from "@/components/PlaceholderImage";
 import SelectorMaterial from "@/components/impresion-3d/SelectorMaterial";
 
 export const metadata = {
-  title: "Impresión 3D — Llita.3D",
+  title: "Impresión 3D",
+  description:
+    "Cómo imprimimos en 3D en Llita.3D: impresoras Bambu Lab A1, materiales PLA/PETG/TPU, tamaño máximo y tolerancias.",
+  alternates: { canonical: "/impresion-3d" },
 };
 
 const maquinas = [
@@ -55,8 +58,6 @@ export default function Impresion3DPage() {
       <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Nuestras máquinas y materiales</h1>
       <p className="mt-4 max-w-2xl text-muted-foreground">
         Conoce con qué equipos trabajamos, qué materiales ofrecemos y cuál conviene para tu proyecto.
-        No trabajamos con ABS ni ASA, ya que requieren una cámara cerrada que nuestras impresoras no
-        tienen.
       </p>
 
       <section className="mt-12">

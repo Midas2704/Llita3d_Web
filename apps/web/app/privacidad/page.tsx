@@ -1,7 +1,8 @@
 export const metadata = {
-  title: "Política de privacidad — Llita.3D",
+  title: "Política de privacidad",
   description:
     "Cómo Llita.3D recopila, usa y protege los datos personales de sus clientes, conforme a la Ley 19.628 sobre protección de la vida privada.",
+  alternates: { canonical: "/privacidad" },
 };
 
 export default function PrivacidadPage() {
