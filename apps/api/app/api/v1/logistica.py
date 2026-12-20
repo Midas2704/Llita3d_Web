@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import Principal, get_current_principal, require_roles
 from app.db.base import get_db
-from app.models.comercial import Pedido
+from app.models.comercial import Cliente, Pedido
 from app.models.logistica import Envio, TarifaEnvio
 from app.models.rbac import RoleName
 from app.schemas.logistica import (
@@ -17,6 +17,7 @@ from app.schemas.logistica import (
     EnvioResponse,
     TarifaEnvioResponse,
 )
+from app.services.email import enviar_envio_en_camino
 
 router = APIRouter(prefix="/logistica", tags=["logistica"])
 router_envios = APIRouter(prefix="/envios", tags=["logistica"])
@@ -92,6 +93,7 @@ def actualizar_de_pedido(
 
     envio = db.scalar(select(Envio).where(Envio.pedido_id == pid))
     ahora = _now_iso()
+    paso_a_en_camino = False
 
     if envio is None:
         estado_inicial = payload.estado or "PREPARANDO"
@@ -104,12 +106,14 @@ def actualizar_de_pedido(
             historial=[{"estado": estado_inicial, "fecha": ahora, "nota": payload.nota or None}],
         )
         db.add(envio)
+        paso_a_en_camino = estado_inicial == "EN_CAMINO"
     else:
         if payload.transportista is not None:
             envio.transportista = payload.transportista
         if payload.tracking is not None:
             envio.tracking = payload.tracking
         if payload.estado is not None and payload.estado != envio.estado:
+            paso_a_en_camino = payload.estado == "EN_CAMINO"
             envio.estado = payload.estado
             envio.historial = [
                 *envio.historial,
@@ -118,6 +122,14 @@ def actualizar_de_pedido(
 
     db.commit()
     db.refresh(envio)
+
+    if paso_a_en_camino:
+        cliente = db.get(Cliente, pedido.cliente_id)
+        if cliente is not None:
+            enviar_envio_en_camino(
+                cliente.email, cliente.nombre, pedido.referencia, envio.transportista, envio.tracking
+            )
+
     return EnvioResponse.from_model(envio)
 
 

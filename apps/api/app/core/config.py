@@ -35,6 +35,15 @@ class Settings(BaseSettings):
     ai_prompt_crear_diseno: str = ""
     ai_prompt_transformar_imagen: str = ""
 
+    # --- Emails transaccionales (Resend) ---
+    # Vacío = los emails solo se loguean en consola, no se bloquea ningún
+    # flujo (registro, cotización, pago, etc) por falta de credenciales.
+    resend_api_key: str = ""
+    email_from: str = "Llita.3D <notificaciones@llita3d.cl>"
+    # Correo de la dueña/equipo donde llegan las notificaciones internas
+    # (nueva solicitud, pago confirmado). Vacío = no se envía ninguna.
+    email_notificaciones: str = ""
+
     @property
     def cors_allow_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_allow_origins.split(",") if origin.strip()]

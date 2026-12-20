@@ -17,6 +17,7 @@ from app.schemas.comercial import (
     LoginClienteRequest,
     RegistroClienteRequest,
 )
+from app.services.email import enviar_bienvenida
 
 router = APIRouter(prefix="/clientes", tags=["clientes"])
 
@@ -44,6 +45,7 @@ def registro(payload: RegistroClienteRequest, db: Session = Depends(get_db)) -> 
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
+    enviar_bienvenida(cliente.email, cliente.nombre)
     return ClienteConTokenResponse(
         cliente=ClienteResponse.from_model(cliente), access_token=_token_para(cliente)
     )
