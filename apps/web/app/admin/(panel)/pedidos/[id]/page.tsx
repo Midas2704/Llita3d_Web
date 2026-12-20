@@ -60,6 +60,22 @@ export default async function PedidoAdminPage({ params }: Params) {
         </div>
       </dl>
 
+      {pedido.items && pedido.items.length > 1 && (
+        <div className="mt-6 rounded-xl border border-border p-4">
+          <h2 className="text-lg font-semibold">Productos de este pedido</h2>
+          <ul className="mt-3 divide-y divide-border text-sm">
+            {pedido.items.map((item) => (
+              <li key={item.productoSlug} className="flex items-center justify-between gap-3 py-2">
+                <span>
+                  {item.productoNombre} <span className="text-muted-foreground">× {item.cantidad}</span>
+                </span>
+                <span className="font-semibold">${item.subtotal.toLocaleString("es-CL")}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {pedido.pago && (
         <div className="mt-6">
           <PagoInfo pago={pedido.pago} />
