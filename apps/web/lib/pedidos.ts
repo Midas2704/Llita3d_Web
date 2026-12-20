@@ -5,13 +5,14 @@ import {
   ETIQUETAS_ESTADO,
   type EstadoPedido,
   type EventoHistorial,
+  type ItemPedido,
   type MetodoPago,
   type OpcionesPago,
   type Pedido,
 } from "./estados";
 
 export { ESTADOS_PEDIDO, ETIQUETAS_ESTADO };
-export type { EstadoPedido, EventoHistorial, Pedido };
+export type { EstadoPedido, EventoHistorial, ItemPedido, Pedido };
 
 export async function listarPedidos(): Promise<Pedido[]> {
   const token = await obtenerTokenStaff();
@@ -135,6 +136,16 @@ export async function comprarDirecto(datos: {
   const token = await obtenerTokenCliente();
   if (!token) throw new Error("Debes iniciar sesión para comprar.");
   return apiFetch<Pedido>("/pedidos/compra-directa", { method: "POST", token, body: datos });
+}
+
+// Checkout del carrito (/carrito): un solo pedido con uno o más productos
+// distintos (ver POST /pedidos/compra-carrito en apps/api).
+export async function comprarCarrito(
+  items: Array<{ productoSlug: string; productoNombre: string; cantidad: number; precioUnitario: number }>,
+): Promise<Pedido> {
+  const token = await obtenerTokenCliente();
+  if (!token) throw new Error("Debes iniciar sesión para comprar.");
+  return apiFetch<Pedido>("/pedidos/compra-carrito", { method: "POST", token, body: { items } });
 }
 
 // El cliente confirma que recibió su pedido (LISTO -> ENTREGADO), lo que

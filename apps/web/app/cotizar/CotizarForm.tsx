@@ -12,6 +12,8 @@ const TOTAL_PASOS = 3;
 export default function CotizarForm({ productos }: { productos: Producto[] }) {
   const searchParams = useSearchParams();
   const productoInicial = searchParams.get("producto") ?? "";
+  // Prellenado desde /tienda al solicitar por encargo un producto puntual.
+  const notaInicial = searchParams.get("nota") ?? "";
 
   const [paso, setPaso] = useState(1);
   const [direccion, setDireccion] = useState(1);
@@ -63,7 +65,7 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
     dimensiones: "",
     colores: "",
     fechaRequerida: "",
-    observaciones: "",
+    observaciones: notaInicial,
     nombre: "",
     email: "",
     telefono: "",
