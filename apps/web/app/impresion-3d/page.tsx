@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Layers, Printer, Ruler, Thermometer } from "lucide-react";
 import RevealGrid from "@/components/RevealGrid";
 import PlaceholderImage from "@/components/PlaceholderImage";
@@ -107,6 +108,24 @@ export default function Impresion3DPage() {
           <SelectorMaterial />
         </div>
       </section>
+
+      <p className="mt-10 text-xs text-muted-foreground/80">
+        No trabajamos con ABS/ASA de forma estándar: nuestras impresoras no tienen cámara cerrada,
+        lo que afecta la calidad de esos materiales.
+      </p>
+
+      <div className="mt-6 rounded-xl border border-primary/30 bg-primary/5 p-6 text-center">
+        <p className="font-semibold">¿Ya sabes qué necesitas?</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Cuéntanos tu proyecto al cotizar y confirmamos material, tamaño y plazo.
+        </p>
+        <Link
+          href="/cotizar"
+          className="mt-4 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+        >
+          Cotizar ahora
+        </Link>
+      </div>
     </div>
   );
 }

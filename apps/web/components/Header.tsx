@@ -17,7 +17,6 @@ const links: NavItem[] = [
     label: "Servicios",
     children: [
       { href: "/impresion-3d", label: "Impresión 3D" },
-      { href: "/materiales", label: "Materiales" },
       { href: "/tarifas", label: "Tarifario" },
     ],
   },
