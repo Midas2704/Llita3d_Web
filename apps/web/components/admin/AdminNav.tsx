@@ -25,6 +25,7 @@ import {
   Tag,
   Palette,
   Radio,
+  FileText,
   Info,
 } from "lucide-react";
 
@@ -89,6 +90,12 @@ const links = [
     href: "/admin/configuracion/marca",
     label: "Marca",
     icon: Palette,
+    roles: ["SUPERADMIN"],
+  },
+  {
+    href: "/admin/configuracion/terminos",
+    label: "Términos y condiciones",
+    icon: FileText,
     roles: ["SUPERADMIN"],
   },
 ];

@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import LogoWatermark from "@/components/LogoWatermark";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import BannerPromocional from "@/components/BannerPromocional";
+import CookieBanner from "@/components/CookieBanner";
 import { CartProvider } from "@/components/carrito/CartContext";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { obtenerConfiguracionMarca, hexAHslTriple, urlImagenMarca } from "@/lib/marca";
@@ -139,6 +140,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           />
           <WhatsAppButton numero={marca.whatsapp} />
           <GoogleAnalytics measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? ""} />
+          <CookieBanner />
         </CartProvider>
       </body>
     </html>
