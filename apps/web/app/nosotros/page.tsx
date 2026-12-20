@@ -2,7 +2,10 @@ import { Heart, Sparkles, Target, Users } from "lucide-react";
 import RevealGrid from "@/components/RevealGrid";
 
 export const metadata = {
-  title: "Sobre nosotros — Llita.3D",
+  title: "Sobre nosotros",
+  description:
+    "Conoce la historia, misión y valores de Llita.3D, taller de impresión 3D personalizada en Chile.",
+  alternates: { canonical: "/nosotros" },
 };
 
 const valores = [

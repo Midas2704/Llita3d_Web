@@ -3,8 +3,9 @@ import type { TarifaBase } from "@/lib/tarifasTypes";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Tarifario base — Llita.3D",
+  title: "Tarifario base",
   description: "Precios base referenciales de Llita.3D por categoría, cantidad y unidad.",
+  alternates: { canonical: "/tarifas" },
 };
 
 function formatearCLP(valor: number): string {

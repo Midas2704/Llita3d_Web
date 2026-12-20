@@ -7,7 +7,10 @@ import RevealGrid from "@/components/RevealGrid";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Catálogo — Llita.3D",
+  title: "Catálogo",
+  description:
+    "Catálogo de impresión 3D de Llita.3D: medallas, trofeos, llaveros, pins y más, personalizables por color, tamaño y diseño.",
+  alternates: { canonical: "/catalogo" },
 };
 
 export default async function CatalogoPage() {

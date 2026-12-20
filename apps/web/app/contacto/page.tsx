@@ -1,7 +1,9 @@
 import ContactoForm from "./ContactoForm";
 
 export const metadata = {
-  title: "Contacto — Llita.3D",
+  title: "Contacto",
+  description: "Contáctanos por WhatsApp, Instagram o correo para consultas sobre impresión 3D con Llita.3D.",
+  alternates: { canonical: "/contacto" },
 };
 
 export default function ContactoPage() {
