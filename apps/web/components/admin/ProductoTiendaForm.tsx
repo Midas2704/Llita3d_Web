@@ -3,12 +3,18 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { categorias } from "@/data/categorias";
+import type { CategoriaCatalogo } from "@/lib/catalogoCategoriasTypes";
 import { ESTADOS_PRODUCTO_TIENDA, ETIQUETAS_ESTADO_TIENDA, type ProductoTienda } from "@/lib/estadosTienda";
 
 type Errores = Record<string, string[] | undefined>;
 
-export default function ProductoTiendaForm({ producto }: { producto?: ProductoTienda }) {
+export default function ProductoTiendaForm({
+  producto,
+  categorias,
+}: {
+  producto?: ProductoTienda;
+  categorias: CategoriaCatalogo[];
+}) {
   const router = useRouter();
   const esEdicion = Boolean(producto);
 

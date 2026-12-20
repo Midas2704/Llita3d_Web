@@ -138,12 +138,17 @@ def test_flujo_pedido_cotizacion_pago() -> None:
 
     confirmado = client.post(
         f"/api/v1/pedidos/{pedido_id}/confirmar-pago",
-        json={"nota": "Transferencia verificada."},
+        data={"nota": "Transferencia verificada."},
+        files={"comprobante": ("comprobante.jpg", b"contenido-de-prueba", "image/jpeg")},
         headers=staff_headers,
     )
-    assert confirmado.status_code == 200
-    assert confirmado.json()["estado"] == "PAGADO"
+    assert confirmado.status_code == 200, confirmado.text
+    # Pedido personalizado: el checkout ofreció el adelanto (50% por
+    # defecto), así que al confirmarlo queda parcialmente pagado, no
+    # "PAGADO" (eso es solo para un pago único de 100%).
+    assert confirmado.json()["estado"] == "PAGADO_PARCIALMENTE"
     assert confirmado.json()["pago"]["confirmadoEn"] is not None
+    assert confirmado.json()["pago"]["comprobanteUrl"] is not None
 
 
 def test_submissions_publicas_y_lectura_staff() -> None:

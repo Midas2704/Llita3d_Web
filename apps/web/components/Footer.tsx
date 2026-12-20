@@ -24,6 +24,7 @@ const EMPRESA = [
   { href: "/nosotros", label: "Nosotros" },
   { href: "/contacto", label: "Contacto" },
   { href: "/#faq", label: "Preguntas frecuentes" },
+  { href: "/condiciones-de-pago", label: "Condiciones de pago" },
   { href: "/terminos", label: "Términos y condiciones" },
   { href: "/privacidad", label: "Política de privacidad" },
 ];

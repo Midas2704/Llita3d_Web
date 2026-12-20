@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field
 
-from app.models.comercial import EstadoPedido, MetodoPago, TipoSubmission
+from app.models.comercial import EstadoPedido, MetodoPago, OrigenPedido, TipoPago, TipoSubmission
 
 
 class RegistroClienteRequest(BaseModel):
@@ -74,6 +74,7 @@ class EventoHistorialResponse(BaseModel):
 
 
 class PagoResponse(BaseModel):
+    tipo: TipoPago
     metodo: MetodoPago
     monto: float
     referencia: str
@@ -81,10 +82,12 @@ class PagoResponse(BaseModel):
     creadoEn: datetime
     confirmadoEn: datetime | None = None
     notaConfirmacion: str | None = None
+    comprobanteUrl: str | None = None
 
     @classmethod
     def from_model(cls, pago) -> "PagoResponse":
         return cls(
+            tipo=pago.tipo,
             metodo=pago.metodo,
             monto=float(pago.monto),
             referencia=pago.referencia,
@@ -92,6 +95,7 @@ class PagoResponse(BaseModel):
             creadoEn=pago.creado_en,
             confirmadoEn=pago.confirmado_en,
             notaConfirmacion=pago.nota_confirmacion,
+            comprobanteUrl=pago.comprobante_url,
         )
 
 
@@ -135,17 +139,38 @@ class PedidoResponse(BaseModel):
     productoNombre: str
     cantidad: int
     estado: EstadoPedido
+    origen: OrigenPedido
     total: float | None
     regionEnvio: str | None = None
     costoEnvio: float | None = None
     creadoEn: datetime
     historial: list[EventoHistorialResponse]
+    pagos: list[PagoResponse]
+    # Último pago (pendiente si hay uno, si no el más reciente): se mantiene
+    # además de `pagos` porque la mayoría de las vistas solo necesitan el
+    # pago "actual".
     pago: PagoResponse | None = None
+    # Total pagado (suma de pagos confirmados, online + manuales) y saldo
+    # pendiente (None si el pedido no tiene total definido todavía). Un
+    # pedido personalizado puede tener varios pagos parciales (ver
+    # TipoPago.MANUAL), no solo adelanto/saldo.
+    totalPagado: float
+    saldoPendiente: float | None = None
     calificacion: CalificacionResponse | None = None
     items: list[ItemPedidoResponse] = []
 
     @classmethod
     def from_model(cls, pedido) -> "PedidoResponse":
+        pagos = list(pedido.pagos)
+        ultimo_pago = next((p for p in reversed(pagos) if p.confirmado_en is None), None) or (
+            pagos[-1] if pagos else None
+        )
+        total_pagado = round(
+            sum(float(p.monto_saldado) for p in pagos if p.confirmado_en is not None), 2
+        )
+        total_con_envio = (
+            float(pedido.total) + float(pedido.costo_envio or 0) if pedido.total is not None else None
+        )
         return cls(
             id=str(pedido.id),
             referencia=pedido.referencia,
@@ -154,12 +179,18 @@ class PedidoResponse(BaseModel):
             productoNombre=pedido.producto_nombre,
             cantidad=pedido.cantidad,
             estado=pedido.estado,
+            origen=pedido.origen,
             total=float(pedido.total) if pedido.total is not None else None,
             regionEnvio=pedido.region_envio,
             costoEnvio=float(pedido.costo_envio) if pedido.costo_envio is not None else None,
             creadoEn=pedido.created_at,
             historial=[EventoHistorialResponse.from_model(e) for e in pedido.historial],
-            pago=PagoResponse.from_model(pedido.pago) if pedido.pago else None,
+            pagos=[PagoResponse.from_model(p) for p in pagos],
+            pago=PagoResponse.from_model(ultimo_pago) if ultimo_pago else None,
+            totalPagado=total_pagado,
+            saldoPendiente=(
+                round(total_con_envio - total_pagado, 2) if total_con_envio is not None else None
+            ),
             calificacion=(
                 CalificacionResponse.from_model(pedido.calificacion) if pedido.calificacion else None
             ),
@@ -187,10 +218,6 @@ class IniciarPagoRequest(BaseModel):
 class ActualizarEnvioPedidoRequest(BaseModel):
     # None/vacío = "Retiro en taller / Sin envío" (costo 0).
     regionEnvio: str | None = Field(default=None, max_length=80)
-
-
-class ConfirmarPagoRequest(BaseModel):
-    nota: str | None = Field(default=None, max_length=500)
 
 
 class CalificarPedidoRequest(BaseModel):
@@ -223,7 +250,14 @@ class OpcionPagoResponse(BaseModel):
 
 
 class OpcionesPagoResponse(BaseModel):
+    # Etapa que se está pagando ahora: ADELANTO/SALDO (pedido personalizado,
+    # ver OrigenPedido) o COMPLETO (tienda, o pedido personalizado antiguo
+    # de 1 sola etapa). totalBase es el monto de ESTA etapa (ya viene con el
+    # envío incluido cuando corresponde); totalPedido es el total completo
+    # del pedido, para mostrar "adelanto de $X sobre $Y".
+    etapa: TipoPago
     totalBase: float
+    totalPedido: float
     descuentoTransferenciaPct: float
     opciones: list[OpcionPagoResponse]
 

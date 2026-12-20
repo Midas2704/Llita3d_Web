@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { categorias, getCategoria } from "@/data/categorias";
+import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosPorCategoria } from "@/lib/catalogo";
 import ProductoFoto from "@/components/ProductoFoto";
 import RevealGrid from "@/components/RevealGrid";
@@ -9,8 +9,9 @@ export const dynamic = "force-dynamic";
 
 type Params = { params: { categoria: string } };
 
-export function generateMetadata({ params }: Params) {
-  const categoria = getCategoria(params.categoria);
+export async function generateMetadata({ params }: Params) {
+  const categorias = await listarCategoriasPublicas();
+  const categoria = categorias.find((c) => c.slug === params.categoria);
   if (!categoria) return { title: "Catálogo" };
   return {
     title: categoria.nombre,
@@ -20,7 +21,8 @@ export function generateMetadata({ params }: Params) {
 }
 
 export default async function CategoriaPage({ params }: Params) {
-  const categoria = getCategoria(params.categoria);
+  const categorias = await listarCategoriasPublicas();
+  const categoria = categorias.find((c) => c.slug === params.categoria);
   if (!categoria) notFound();
 
   const productosCategoria = await listarProductosPorCategoria(categoria.slug);

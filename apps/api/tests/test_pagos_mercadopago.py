@@ -9,6 +9,10 @@ from app.main import app
 client = TestClient(app)
 
 
+def _comprobante_falso() -> dict:
+    return {"comprobante": ("comprobante.jpg", b"contenido-de-prueba", "image/jpeg")}
+
+
 def _admin_token() -> str:
     response = client.post(
         "/api/v1/auth/login",
@@ -57,12 +61,16 @@ def _crear_pedido_cotizado(email: str) -> tuple[str, dict]:
 
 
 def test_opciones_pago_aplica_descuento_por_transferencia() -> None:
+    # Pedido personalizado (origen por defecto): la primera etapa es el
+    # adelanto (50% por defecto), no el total completo.
     pedido_id, cliente_headers = _crear_pedido_cotizado("opciones.pago@example.com")
 
     respuesta = client.get(f"/api/v1/pedidos/{pedido_id}/pago/opciones", headers=cliente_headers)
     assert respuesta.status_code == 200, respuesta.text
     data = respuesta.json()
-    assert data["totalBase"] == 10000.0
+    assert data["etapa"] == "ADELANTO"
+    assert data["totalPedido"] == 10000.0
+    assert data["totalBase"] == 5000.0
 
     por_metodo = {o["metodo"]: o for o in data["opciones"]}
     assert por_metodo["TRANSFERENCIA"]["habilitado"] is True
@@ -83,7 +91,8 @@ def test_iniciar_pago_transferencia_cobra_el_monto_con_descuento() -> None:
         headers=cliente_headers,
     )
     assert pago.status_code == 200, pago.text
-    assert pago.json()["pago"]["monto"] < 10000.0
+    assert pago.json()["pago"]["tipo"] == "ADELANTO"
+    assert pago.json()["pago"]["monto"] < 5000.0
 
 
 def test_mercadopago_sin_token_configurado_devuelve_422() -> None:
@@ -109,7 +118,8 @@ def test_mercadopago_con_token_crea_preferencia_y_redirige(monkeypatch: pytest.M
     pedido = client.get(f"/api/v1/pedidos/{pedido_id}", headers=cliente_headers)
     assert pedido.json()["estado"] == "PENDIENTE_PAGO"
     assert pedido.json()["pago"]["metodo"] == "MERCADOPAGO"
-    assert pedido.json()["pago"]["monto"] == 10000.0
+    assert pedido.json()["pago"]["tipo"] == "ADELANTO"
+    assert pedido.json()["pago"]["monto"] == 5000.0
 
 
 def test_webhook_mercadopago_confirma_pago_aprobado(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -140,8 +150,117 @@ def test_webhook_mercadopago_confirma_pago_aprobado(monkeypatch: pytest.MonkeyPa
     assert webhook.status_code == 200, webhook.text
 
     pedido = client.get(f"/api/v1/pedidos/{pedido_id}", headers=cliente_headers)
-    assert pedido.json()["estado"] == "PAGADO"
+    # Solo se confirmó el adelanto: el pedido queda parcialmente pagado, no
+    # "PAGADO" (eso solo ocurre con un pago único de 100%, p.ej. tienda).
+    assert pedido.json()["estado"] == "PAGADO_PARCIALMENTE"
     assert pedido.json()["pago"]["confirmadoEn"] is not None
+
+
+def test_flujo_completo_adelanto_y_saldo_pedido_personalizado() -> None:
+    admin_headers = {"Authorization": f"Bearer {_admin_token()}"}
+    pedido_id, cliente_headers = _crear_pedido_cotizado("adelanto.saldo@example.com")
+
+    pago_adelanto = client.post(
+        f"/api/v1/pedidos/{pedido_id}/pago", json={"metodo": "TRANSFERENCIA"}, headers=cliente_headers
+    )
+    assert pago_adelanto.status_code == 200, pago_adelanto.text
+
+    confirmar_adelanto = client.post(
+        f"/api/v1/pedidos/{pedido_id}/confirmar-pago", files=_comprobante_falso(), headers=admin_headers
+    )
+    assert confirmar_adelanto.status_code == 200, confirmar_adelanto.text
+    assert confirmar_adelanto.json()["estado"] == "PAGADO_PARCIALMENTE"
+
+    # El saldo ya se puede cotizar, pero no se puede pagar todavía: solo se
+    # paga una vez el pedido llega a ENTREGADO.
+    no_se_puede_pagar_aun = client.post(
+        f"/api/v1/pedidos/{pedido_id}/pago", json={"metodo": "TRANSFERENCIA"}, headers=cliente_headers
+    )
+    assert no_se_puede_pagar_aun.status_code == 409
+
+    for estado in ("EN_PRODUCCION", "LISTO"):
+        avance = client.patch(
+            f"/api/v1/pedidos/{pedido_id}/estado", json={"estado": estado}, headers=admin_headers
+        )
+        assert avance.status_code == 200, avance.text
+
+    recibido = client.post(f"/api/v1/pedidos/{pedido_id}/recibir", headers=cliente_headers)
+    assert recibido.status_code == 200
+    assert recibido.json()["estado"] == "ENTREGADO"
+
+    opciones_saldo = client.get(f"/api/v1/pedidos/{pedido_id}/pago/opciones", headers=cliente_headers)
+    assert opciones_saldo.status_code == 200, opciones_saldo.text
+    assert opciones_saldo.json()["etapa"] == "SALDO"
+    assert opciones_saldo.json()["totalBase"] == 5000.0
+
+    pago_saldo = client.post(
+        f"/api/v1/pedidos/{pedido_id}/pago", json={"metodo": "TRANSFERENCIA"}, headers=cliente_headers
+    )
+    assert pago_saldo.status_code == 200, pago_saldo.text
+    assert pago_saldo.json()["pago"]["tipo"] == "SALDO"
+
+    confirmar_saldo = client.post(
+        f"/api/v1/pedidos/{pedido_id}/confirmar-pago", files=_comprobante_falso(), headers=admin_headers
+    )
+    assert confirmar_saldo.status_code == 200, confirmar_saldo.text
+    assert confirmar_saldo.json()["estado"] == "PAGADO_COMPLETO"
+    assert len(confirmar_saldo.json()["pagos"]) == 2
+
+
+def test_pago_manual_con_comprobante_y_avance_libre_de_etapa() -> None:
+    admin_headers = {"Authorization": f"Bearer {_admin_token()}"}
+    pedido_id, cliente_headers = _crear_pedido_cotizado("pago.manual@example.com")
+
+    # Sin comprobante, se rechaza.
+    sin_comprobante = client.post(
+        f"/api/v1/pedidos/{pedido_id}/pagos/manual",
+        data={"monto": "3000"},
+        headers=admin_headers,
+    )
+    assert sin_comprobante.status_code == 422
+
+    # Jefa registra un pago parcial (recibido por WhatsApp) con comprobante.
+    manual = client.post(
+        f"/api/v1/pedidos/{pedido_id}/pagos/manual",
+        data={"monto": "3000", "nota": "Pagado por WhatsApp."},
+        files=_comprobante_falso(),
+        headers=admin_headers,
+    )
+    assert manual.status_code == 201, manual.text
+    data = manual.json()
+    assert data["estado"] == "PAGADO_PARCIALMENTE"
+    assert data["totalPagado"] == 3000.0
+    assert data["saldoPendiente"] == 7000.0
+    assert data["pagos"][-1]["tipo"] == "MANUAL"
+    assert data["pagos"][-1]["comprobanteUrl"] is not None
+
+    # Jefa puede avanzar de etapa aunque el pedido no esté pagado por completo.
+    avance = client.patch(
+        f"/api/v1/pedidos/{pedido_id}/estado", json={"estado": "EN_PRODUCCION"}, headers=admin_headers
+    )
+    assert avance.status_code == 200, avance.text
+    assert avance.json()["estado"] == "EN_PRODUCCION"
+
+    # El monto no puede exceder el saldo pendiente.
+    excede = client.post(
+        f"/api/v1/pedidos/{pedido_id}/pagos/manual",
+        data={"monto": "99999"},
+        files=_comprobante_falso(),
+        headers=admin_headers,
+    )
+    assert excede.status_code == 422
+
+    # Un segundo pago manual que cubre el resto deja el pedido pagado por completo.
+    resto = client.post(
+        f"/api/v1/pedidos/{pedido_id}/pagos/manual",
+        data={"monto": "7000"},
+        files=_comprobante_falso(),
+        headers=admin_headers,
+    )
+    assert resto.status_code == 201, resto.text
+    assert resto.json()["estado"] == "PAGADO_COMPLETO"
+    assert resto.json()["saldoPendiente"] == 0.0
+    assert len(resto.json()["pagos"]) == 2
 
 
 def test_webhook_mercadopago_ignora_eventos_que_no_son_pago() -> None:

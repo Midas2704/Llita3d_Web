@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { categorias } from "@/data/categorias";
+import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosPublico } from "@/lib/catalogo";
 import { listarPortafolioPublico } from "@/lib/portafolio";
 import { SITE_URL } from "@/lib/seo";
@@ -18,9 +18,10 @@ const PAGINAS_ESTATICAS: Array<{ ruta: string; prioridad: number; frecuencia: Me
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [productos, portafolio] = await Promise.all([
+  const [productos, portafolio, categorias] = await Promise.all([
     listarProductosPublico().catch(() => []),
     listarPortafolioPublico().catch(() => []),
+    listarCategoriasPublicas().catch(() => []),
   ]);
 
   const estaticas: MetadataRoute.Sitemap = PAGINAS_ESTATICAS.map(({ ruta, prioridad, frecuencia }) => ({

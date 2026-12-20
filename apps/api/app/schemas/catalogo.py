@@ -1,6 +1,45 @@
 from pydantic import BaseModel, Field
 
 
+class CategoriaCatalogoResponse(BaseModel):
+    slug: str
+    nombre: str
+    descripcion: str
+    orden: int
+    activa: bool
+
+    @classmethod
+    def from_model(cls, categoria) -> "CategoriaCatalogoResponse":
+        return cls(
+            slug=categoria.slug,
+            nombre=categoria.nombre,
+            descripcion=categoria.descripcion,
+            orden=categoria.orden,
+            activa=categoria.activa,
+        )
+
+
+class CrearCategoriaCatalogoRequest(BaseModel):
+    nombre: str = Field(min_length=2, max_length=100)
+    descripcion: str = Field(default="", max_length=2000)
+    activa: bool = True
+
+
+class ActualizarCategoriaCatalogoRequest(BaseModel):
+    nombre: str | None = Field(default=None, min_length=2, max_length=100)
+    descripcion: str | None = Field(default=None, max_length=2000)
+    activa: bool | None = None
+
+
+class OrdenCategoriaCatalogoItem(BaseModel):
+    slug: str
+    orden: int
+
+
+class ReordenarCategoriasCatalogoRequest(BaseModel):
+    items: list[OrdenCategoriaCatalogoItem]
+
+
 class ProductoResponse(BaseModel):
     slug: str
     nombre: str

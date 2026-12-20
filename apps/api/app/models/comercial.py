@@ -24,10 +24,27 @@ class EstadoPedido(str, enum.Enum):
     RECHAZADO = "RECHAZADO"
     PENDIENTE_PAGO = "PENDIENTE_PAGO"
     PAGADO = "PAGADO"
+    # Pedidos personalizados (origen=PERSONALIZADO) pagan en 2 etapas: el
+    # adelanto los deja en PAGADO_PARCIALMENTE (sigue el mismo camino que
+    # PAGADO hacia producción) y el saldo, pagado recién al llegar a
+    # ENTREGADO, los deja en PAGADO_COMPLETO. PAGADO sigue siendo el estado
+    # de un pago 100% (tienda/compra directa, origen=TIENDA).
+    PAGADO_PARCIALMENTE = "PAGADO_PARCIALMENTE"
+    PAGADO_COMPLETO = "PAGADO_COMPLETO"
     EN_PRODUCCION = "EN_PRODUCCION"
     LISTO = "LISTO"
     ENTREGADO = "ENTREGADO"
     CANCELADO = "CANCELADO"
+
+
+class OrigenPedido(str, enum.Enum):
+    """De dónde nace el pedido: determina las condiciones de pago (ver
+    ConfiguracionPagos). PERSONALIZADO = cotización evaluada por el staff,
+    paga en 2 etapas (adelanto + saldo al recibir). TIENDA = compra
+    inmediata desde /tienda, paga 100% al momento, sin excepción."""
+
+    PERSONALIZADO = "PERSONALIZADO"
+    TIENDA = "TIENDA"
 
 
 class MetodoPago(str, enum.Enum):
@@ -35,6 +52,21 @@ class MetodoPago(str, enum.Enum):
     WEBPAY = "WEBPAY"
     MERCADOPAGO = "MERCADOPAGO"
     FLOW = "FLOW"
+
+
+class TipoPago(str, enum.Enum):
+    """A qué etapa corresponde un PagoPedido. COMPLETO = pago único (tienda,
+    o pedidos personalizados creados antes de esta migración). ADELANTO/SALDO
+    = las 2 etapas "normales" de un pedido personalizado pagado desde el
+    checkout online. MANUAL = Jefa registra un pago que recibió fuera de la
+    plataforma (WhatsApp, transferencia directa), con comprobante
+    obligatorio; puede ser cualquier monto, no necesariamente el adelanto o
+    el saldo completo."""
+
+    COMPLETO = "COMPLETO"
+    ADELANTO = "ADELANTO"
+    SALDO = "SALDO"
+    MANUAL = "MANUAL"
 
 
 # TRANSFERENCIA siempre está disponible. MERCADOPAGO y FLOW dependen de que
@@ -50,6 +82,16 @@ METODOS_PAGO_HABILITADOS = {MetodoPago.TRANSFERENCIA}
 # simplemente el costo de la pasarela, visible solo en los métodos que la usan.
 DESCUENTO_TRANSFERENCIA = 0.035
 
+# % de adelanto por defecto para pedidos personalizados (editable desde
+# /admin/configuracion/pagos). La tienda siempre cobra 100% al momento.
+ADELANTO_PEDIDO_PERSONALIZADO_DEFAULT = 0.5
+
+TEXTO_CONDICIONES_PAGO_DEFAULT = (
+    "Pedidos personalizados: se cobra un adelanto del 50% al aprobar la "
+    "cotización. El saldo restante se paga al recibir el producto. "
+    "Compras en la tienda: se pagan 100% al momento de la compra."
+)
+
 
 class ConfiguracionPagos(Base):
     """Fila única (id="global") con el % de descuento por transferencia,
@@ -61,6 +103,16 @@ class ConfiguracionPagos(Base):
 
     id: Mapped[str] = mapped_column(String(20), primary_key=True, default="global")
     descuento_transferencia_pct: Mapped[float] = mapped_column(Numeric(5, 4), nullable=False)
+    # Condiciones de pago de pedidos personalizados (no aplica a /tienda, que
+    # siempre paga 100% al momento, ver OrigenPedido). Editable desde
+    # /admin/configuracion/pagos.
+    adelanto_pedido_personalizado_pct: Mapped[float] = mapped_column(
+        Numeric(5, 4), nullable=False, default=ADELANTO_PEDIDO_PERSONALIZADO_DEFAULT
+    )
+    texto_condiciones_pago: Mapped[str] = mapped_column(
+        Text, nullable=False, default=TEXTO_CONDICIONES_PAGO_DEFAULT
+    )
+    pago_al_recibir_habilitado: Mapped[bool] = mapped_column(default=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
@@ -104,6 +156,9 @@ class Pedido(Base):
     estado: Mapped[EstadoPedido] = mapped_column(
         Enum(EstadoPedido, name="estado_pedido"), default=EstadoPedido.SOLICITADO, nullable=False
     )
+    origen: Mapped[OrigenPedido] = mapped_column(
+        Enum(OrigenPedido, name="origen_pedido"), default=OrigenPedido.PERSONALIZADO, nullable=False
+    )
     total: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
     region_envio: Mapped[str | None] = mapped_column(String(80), nullable=True)
     costo_envio: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
@@ -113,8 +168,10 @@ class Pedido(Base):
     historial: Mapped[list["EventoHistorialPedido"]] = relationship(
         back_populates="pedido", order_by="EventoHistorialPedido.fecha", cascade="all, delete-orphan"
     )
-    pago: Mapped["PagoPedido | None"] = relationship(
-        back_populates="pedido", uselist=False, cascade="all, delete-orphan"
+    # Uno o dos pagos: COMPLETO (tienda) o ADELANTO + SALDO (personalizado,
+    # ver TipoPago). Nunca hay más de un pago sin confirmar a la vez.
+    pagos: Mapped[list["PagoPedido"]] = relationship(
+        back_populates="pedido", order_by="PagoPedido.creado_en", cascade="all, delete-orphan"
     )
     calificacion: Mapped["CalificacionPedido | None"] = relationship(
         back_populates="pedido", uselist=False, cascade="all, delete-orphan"
@@ -159,18 +216,36 @@ class EventoHistorialPedido(Base):
 class PagoPedido(Base):
     __tablename__ = "pagos_pedido"
 
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
     pedido_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("pedidos.id"), primary_key=True
+        UUID(as_uuid=True), ForeignKey("pedidos.id"), nullable=False, index=True
+    )
+    tipo: Mapped[TipoPago] = mapped_column(
+        Enum(TipoPago, name="tipo_pago"), default=TipoPago.COMPLETO, nullable=False
     )
     metodo: Mapped[MetodoPago] = mapped_column(Enum(MetodoPago, name="metodo_pago"), nullable=False)
+    # Lo que el cliente efectivamente paga (dólares/pesos reales, usado para
+    # ingresos en Finanzas): con transferencia es menor al monto "nominal"
+    # por el descuento (ver DESCUENTO_TRANSFERENCIA). monto_saldado es lo
+    # que este pago salda contra pedido.total (el monto nominal, sin
+    # descuento, para adelanto/saldo/completo; igual a `monto` en pagos
+    # manuales, que no tienen descuento): así el saldo pendiente del pedido
+    # no queda eternamente abierto por el descuento que la propia Llita.3D
+    # decidió asumir.
     monto: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    monto_saldado: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
     referencia: Mapped[str] = mapped_column(String(60), nullable=False)
     instrucciones: Mapped[str] = mapped_column(Text, nullable=False)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     confirmado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     nota_confirmacion: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Comprobante (captura de pantalla de la transferencia, etc.) que Jefa
+    # sube para constatar el pago antes de confirmarlo o registrarlo
+    # manualmente. Obligatorio para confirmar un pago (ver pedidos.py);
+    # nulo solo en pagos históricos confirmados antes de este requisito.
+    comprobante_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
-    pedido: Mapped[Pedido] = relationship(back_populates="pago")
+    pedido: Mapped[Pedido] = relationship(back_populates="pagos")
 
 
 class CalificacionPedido(Base):
