@@ -35,6 +35,15 @@ class Settings(BaseSettings):
     ai_prompt_crear_diseno: str = ""
     ai_prompt_transformar_imagen: str = ""
 
+    # --- Emails transaccionales (Resend) ---
+    # Vacío = los emails solo se loguean en consola, no se bloquea ningún
+    # flujo (registro, cotización, pago, etc) por falta de credenciales.
+    resend_api_key: str = ""
+    email_from: str = "Llita.3D <notificaciones@llita3d.cl>"
+    # Correo de la dueña/equipo donde llegan las notificaciones internas
+    # (nueva solicitud, pago confirmado). Vacío = no se envía ninguna.
+    email_notificaciones: str = ""
+
     @property
     def cors_allow_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_allow_origins.split(",") if origin.strip()]
@@ -51,20 +60,9 @@ class Settings(BaseSettings):
     def ia_diseno_habilitada(self) -> bool:
         return bool(self.openai_api_key)
 
-    # --- Email transaccional (recuperación de contraseña, etc.) ---
-    # Vacío = no se envían correos reales: el link de recuperación se
-    # devuelve en la respuesta JSON (modo desarrollo/prueba). Otro hilo
-    # puede reemplazar este envío por un proveedor transaccional (p. ej.
-    # Resend/Postmark) manteniendo la misma firma de enviar_email().
-    smtp_host: str = ""
-    smtp_port: int = 587
-    smtp_user: str = ""
-    smtp_password: str = ""
-    smtp_from: str = "no-responder@llita3d.cl"
-
     @property
     def email_habilitado(self) -> bool:
-        return bool(self.smtp_host)
+        return bool(self.resend_api_key)
 
 
 settings = Settings()

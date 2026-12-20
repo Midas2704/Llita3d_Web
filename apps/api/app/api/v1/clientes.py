@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_cliente, require_roles
 from app.core.config import settings
-from app.core.email import enviar_email
 from app.core.rate_limit import client_ip, login_limiter, recuperacion_password_limiter
 from app.core.security import (
     create_access_token,
@@ -29,6 +28,7 @@ from app.schemas.comercial import (
     RecuperarPasswordResponse,
     RegistroClienteRequest,
 )
+from app.services.email import enviar_bienvenida, enviar_reset_password
 
 TTL_TOKEN_RECUPERACION = timedelta(hours=1)
 
@@ -58,6 +58,7 @@ def registro(payload: RegistroClienteRequest, db: Session = Depends(get_db)) -> 
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
+    enviar_bienvenida(cliente.email, cliente.nombre)
     return ClienteConTokenResponse(
         cliente=ClienteResponse.from_model(cliente), access_token=_token_para(cliente)
     )
@@ -108,18 +109,11 @@ def recuperar_contrasena(
     db.commit()
 
     link = f"{settings.public_web_url}/mi-cuenta/nueva-contrasena?token={token}"
-    enviado = enviar_email(
-        cliente.email,
-        "Recupera tu contraseña — Llita 3D",
-        f"Hola {cliente.nombre},\n\n"
-        "Recibimos una solicitud para restablecer tu contraseña. Si fuiste tú, "
-        f"entra a este link (válido por 1 hora):\n{link}\n\n"
-        "Si no fuiste tú, ignora este correo.",
-    )
-    if enviado:
+    enviar_reset_password(cliente.email, link)
+    if settings.email_habilitado:
         return RecuperarPasswordResponse(mensaje=mensaje)
-    # Sin proveedor de email configurado (desarrollo/pruebas): se devuelve el
-    # token para poder probar el flujo completo sin un servidor SMTP real.
+    # Sin RESEND_API_KEY configurada (desarrollo/pruebas): se devuelve el
+    # token para poder probar el flujo completo sin depender de un email real.
     return RecuperarPasswordResponse(mensaje=mensaje, token=token)
 
 
