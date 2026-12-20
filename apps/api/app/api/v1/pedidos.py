@@ -41,6 +41,12 @@ from app.schemas.comercial import (
     OpcionPagoResponse,
     PedidoResponse,
 )
+from app.services.email import (
+    enviar_cotizacion_lista,
+    enviar_pago_confirmado,
+    enviar_pedido_listo,
+    notificar_equipo_pago_confirmado,
+)
 from app.services.mercadopago import MercadoPagoError, crear_preferencia
 
 router = APIRouter(prefix="/pedidos", tags=["pedidos"])
@@ -278,6 +284,14 @@ def actualizar_estado(
         ip=client_ip(request),
     )
     db.commit()
+
+    if payload.estado == EstadoPedido.COTIZADO and pedido.total is not None:
+        enviar_cotizacion_lista(
+            pedido.cliente.email, pedido.cliente.nombre, pedido.referencia, float(pedido.total)
+        )
+    elif payload.estado == EstadoPedido.LISTO:
+        enviar_pedido_listo(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
+
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 
@@ -633,6 +647,10 @@ async def confirmar_pago(
         ip=client_ip(request),
     )
     db.commit()
+
+    enviar_pago_confirmado(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
+    notificar_equipo_pago_confirmado(pedido.referencia, pedido.cliente.nombre, pedido.total)
+
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 

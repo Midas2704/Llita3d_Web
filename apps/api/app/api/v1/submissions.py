@@ -10,6 +10,7 @@ from app.db.base import get_db
 from app.models.comercial import Submission, TipoSubmission
 from app.models.rbac import RoleName
 from app.schemas.comercial import CrearSubmissionRequest, SubmissionResponse
+from app.services.email import enviar_confirmacion_solicitud, notificar_equipo_nueva_solicitud
 
 router = APIRouter(prefix="/submissions", tags=["submissions"])
 
@@ -27,6 +28,14 @@ def _crear(db: Session, tipo: TipoSubmission, prefijo: str, datos: dict) -> Subm
     db.add(submission)
     db.commit()
     db.refresh(submission)
+
+    nombre = str(datos.get("nombre") or "").strip()
+    email = str(datos.get("email") or "").strip()
+    telefono = str(datos.get("telefono") or "").strip()
+    if email:
+        enviar_confirmacion_solicitud(email, nombre, submission.referencia, tipo.value)
+    notificar_equipo_nueva_solicitud(submission.referencia, tipo.value, nombre, email, telefono)
+
     return SubmissionResponse(
         referencia=submission.referencia, tipo=submission.tipo, recibidoEn=submission.recibido_en
     )

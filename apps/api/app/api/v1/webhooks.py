@@ -9,6 +9,7 @@ from app.core.rate_limit import client_ip
 from app.db.base import get_db
 from app.models.audit import AuditLog
 from app.models.comercial import EstadoPedido, EventoHistorialPedido, PagoPedido
+from app.services.email import enviar_pago_confirmado, notificar_equipo_pago_confirmado
 from app.services.mercadopago import MercadoPagoError, obtener_pago, verificar_firma_webhook
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
@@ -74,4 +75,9 @@ async def webhook_mercadopago(request: Request, db: Session = Depends(get_db)) -
         )
     )
     db.commit()
+
+    cliente = pago.pedido.cliente
+    enviar_pago_confirmado(cliente.email, cliente.nombre, pago.pedido.referencia)
+    notificar_equipo_pago_confirmado(pago.pedido.referencia, cliente.nombre, pago.pedido.total)
+
     return {"recibido": True}
