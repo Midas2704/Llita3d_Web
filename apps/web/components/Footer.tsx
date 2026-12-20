@@ -16,7 +16,6 @@ const SERVICIOS = [
   { href: "/tienda", label: "Tienda" },
   { href: "/cotizar", label: "Cotizar" },
   { href: "/tarifas", label: "Tarifario" },
-  { href: "/materiales", label: "Materiales" },
 ];
 
 const EMPRESA = [
@@ -26,6 +25,7 @@ const EMPRESA = [
   { href: "/contacto", label: "Contacto" },
   { href: "/#faq", label: "Preguntas frecuentes" },
   { href: "/terminos", label: "Términos y condiciones" },
+  { href: "/privacidad", label: "Política de privacidad" },
 ];
 
 function formatearWhatsapp(numero: string): string {

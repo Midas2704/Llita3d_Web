@@ -5,6 +5,7 @@ import {
   clientesNuevosVsRecurrentes,
 } from "@/lib/reportes";
 import ReportesDashboard from "@/components/admin/ReportesDashboard";
+import AnaliticaWeb from "@/components/admin/AnaliticaWeb";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Reportes — Llita.3D" };
@@ -21,8 +22,8 @@ export default async function ReportesAdminPage() {
     <div>
       <h1 className="text-2xl font-bold">Reportes</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Dashboard de Business Intelligence (E08), construido sobre los datos de Pedidos y Finanzas. Sin analítica web
-        ni integración con plataformas de anuncios.
+        Dashboard de Business Intelligence (E08), construido sobre los datos de Pedidos y Finanzas. Sin integración
+        con plataformas de anuncios.
       </p>
 
       <ReportesDashboard
@@ -31,6 +32,8 @@ export default async function ReportesAdminPage() {
         productosMasSolicitados={productosMasSolicitados}
         estadoClientes={estadoClientes}
       />
+
+      <AnaliticaWeb activo={Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID)} />
     </div>
   );
 }

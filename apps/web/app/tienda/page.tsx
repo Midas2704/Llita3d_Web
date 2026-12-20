@@ -6,7 +6,10 @@ import TiendaGrid from "@/components/tienda/TiendaGrid";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Tienda — Llita.3D",
+  title: "Tienda",
+  description:
+    "Compra inmediata de productos de impresión 3D ya listos en Llita.3D, con precio y stock fijos, sin esperar cotización.",
+  alternates: { canonical: "/tienda" },
 };
 
 export default async function TiendaPage() {

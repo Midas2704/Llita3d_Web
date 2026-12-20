@@ -11,8 +11,8 @@ WORKDIR /app
 # runtime.
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
-# Igual que arriba: NEXT_PUBLIC_GA_MEASUREMENT_ID (banner de cookies/GA4) se
-# inyecta en el bundle del navegador, así que también necesita ser build arg.
+# Mismo motivo: NEXT_PUBLIC_GA_MEASUREMENT_ID se inyecta en el bundle del
+# navegador en build time. Vacío = Google Analytics no se carga.
 ARG NEXT_PUBLIC_GA_MEASUREMENT_ID
 ENV NEXT_PUBLIC_GA_MEASUREMENT_ID=${NEXT_PUBLIC_GA_MEASUREMENT_ID}
 COPY --from=deps /app/node_modules ./node_modules

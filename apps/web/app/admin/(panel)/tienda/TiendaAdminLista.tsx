@@ -19,6 +19,28 @@ export default function TiendaAdminLista({ productos }: { productos: ProductoTie
   const router = useRouter();
   const [eliminando, setEliminando] = useState<string | null>(null);
   const [cambiandoVisible, setCambiandoVisible] = useState<string | null>(null);
+  const [guardandoStock, setGuardandoStock] = useState<string | null>(null);
+  const [stockLocal, setStockLocal] = useState<Record<string, string>>({});
+
+  function stockDe(p: ProductoTienda) {
+    return stockLocal[p.id] ?? String(p.stock);
+  }
+
+  async function guardarStock(id: string) {
+    const valor = Number(stockLocal[id]);
+    if (!Number.isInteger(valor) || valor < 0) return;
+    setGuardandoStock(id);
+    try {
+      await fetch(`/api/admin/tienda/${id}/stock`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stock: valor }),
+      });
+      router.refresh();
+    } finally {
+      setGuardandoStock(null);
+    }
+  }
 
   async function eliminar(id: string) {
     if (!confirm("¿Eliminar este producto de la tienda?")) return;
@@ -75,13 +97,25 @@ export default function TiendaAdminLista({ productos }: { productos: ProductoTie
                 <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">
                   -{p.descuentoPct}%
                 </span>
-                <span className="text-muted-foreground">· Stock: {p.stock}</span>
               </p>
             ) : (
-              <p className="mt-1 text-sm text-muted-foreground">
-                ${p.precio.toLocaleString("es-CL")} · Stock: {p.stock}
-              </p>
+              <p className="mt-1 text-sm text-muted-foreground">${p.precio.toLocaleString("es-CL")}</p>
             )}
+            <div className="mt-2 flex items-center gap-2 text-sm">
+              <label htmlFor={`stock-${p.id}`} className="text-muted-foreground">
+                Stock
+              </label>
+              <input
+                id={`stock-${p.id}`}
+                type="number"
+                min={0}
+                value={stockDe(p)}
+                onChange={(e) => setStockLocal((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                onBlur={() => stockDe(p) !== String(p.stock) && guardarStock(p.id)}
+                className="w-20 rounded-lg border border-border bg-surface px-2 py-1 outline-none focus:border-primary"
+              />
+              {guardandoStock === p.id && <span className="text-xs text-muted-foreground">Guardando...</span>}
+            </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"

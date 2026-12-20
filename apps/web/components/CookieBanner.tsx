@@ -2,56 +2,28 @@
 
 import { useEffect, useState } from "react";
 import { Cookie } from "lucide-react";
+import { CLAVE_CONSENTIMIENTO_COOKIES, EVENTO_CONSENTIMIENTO_COOKIES } from "@/lib/cookies";
 
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-const CLAVE_CONSENTIMIENTO = "cookies_aceptadas";
-
-function cargarGoogleAnalytics(id: string) {
-  if (document.getElementById("ga4-script")) return;
-
-  const script = document.createElement("script");
-  script.id = "ga4-script";
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
-  document.head.appendChild(script);
-
-  const inline = document.createElement("script");
-  inline.id = "ga4-inline";
-  inline.innerHTML = `
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', '${id}');
-  `;
-  document.head.appendChild(inline);
-}
 
 // Banner de cookies: solo aparece si hay Google Analytics configurado
-// (NEXT_PUBLIC_GA_MEASUREMENT_ID) y el usuario no ha decidido antes. GA4 solo
-// se carga si acepta; "Solo esenciales" guarda el rechazo y no carga nada.
+// (NEXT_PUBLIC_GA_MEASUREMENT_ID) y el usuario no ha decidido antes. Solo
+// guarda la decisión; quien de verdad carga (o no) GA4 es
+// GoogleAnalytics.tsx, que escucha el evento disparado aquí.
 export default function CookieBanner() {
   const [mostrar, setMostrar] = useState(false);
 
   useEffect(() => {
     if (!GA_MEASUREMENT_ID) return;
-    const decision = localStorage.getItem(CLAVE_CONSENTIMIENTO);
-    if (decision === "true") {
-      cargarGoogleAnalytics(GA_MEASUREMENT_ID);
-    } else if (decision !== "false") {
-      setMostrar(true);
-    }
+    const decision = localStorage.getItem(CLAVE_CONSENTIMIENTO_COOKIES);
+    if (decision !== "true" && decision !== "false") setMostrar(true);
   }, []);
 
   if (!GA_MEASUREMENT_ID || !mostrar) return null;
 
-  function aceptar() {
-    localStorage.setItem(CLAVE_CONSENTIMIENTO, "true");
-    cargarGoogleAnalytics(GA_MEASUREMENT_ID as string);
-    setMostrar(false);
-  }
-
-  function rechazar() {
-    localStorage.setItem(CLAVE_CONSENTIMIENTO, "false");
+  function decidir(valor: "true" | "false") {
+    localStorage.setItem(CLAVE_CONSENTIMIENTO_COOKIES, valor);
+    window.dispatchEvent(new Event(EVENTO_CONSENTIMIENTO_COOKIES));
     setMostrar(false);
   }
 
@@ -72,14 +44,14 @@ export default function CookieBanner() {
       <div className="mt-3 flex gap-2">
         <button
           type="button"
-          onClick={aceptar}
+          onClick={() => decidir("true")}
           className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover"
         >
           Aceptar
         </button>
         <button
           type="button"
-          onClick={rechazar}
+          onClick={() => decidir("false")}
           className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
         >
           Solo esenciales
