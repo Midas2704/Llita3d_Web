@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { obtenerProducto } from "@/lib/catalogo";
+import { obtenerProductoPublico } from "@/lib/catalogo";
 import { getCategoria } from "@/data/categorias";
 import ProductoGaleria from "@/components/ProductoGaleria";
 import TextoFormateado from "@/components/TextoFormateado";
@@ -10,12 +10,12 @@ export const dynamic = "force-dynamic";
 type Params = { params: { slug: string } };
 
 export async function generateMetadata({ params }: Params) {
-  const producto = await obtenerProducto(params.slug);
+  const producto = await obtenerProductoPublico(params.slug);
   return { title: producto ? `${producto.nombre} — Llita.3D` : "Producto — Llita.3D" };
 }
 
 export default async function ProductoPage({ params }: Params) {
-  const producto = await obtenerProducto(params.slug);
+  const producto = await obtenerProductoPublico(params.slug);
   if (!producto) notFound();
 
   const categoria = getCategoria(producto.categoriaSlug);

@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   if (!producto) {
     return NextResponse.json({ error: "Producto no encontrado." }, { status: 404 });
   }
-  if (producto.estado !== "DISPONIBLE" || producto.stock < resultado.data.cantidad) {
+  if (producto.estado !== "DISPONIBLE" || !producto.visible || producto.stock < resultado.data.cantidad) {
     return NextResponse.json({ error: "Este producto ya no tiene stock disponible." }, { status: 409 });
   }
 

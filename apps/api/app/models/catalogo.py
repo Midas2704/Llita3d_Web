@@ -36,6 +36,9 @@ class ProductoCatalogo(Base):
     imagenes: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, default=list)
     # Elegido a mano desde /admin/catalogo para la sección "Productos destacados" del home.
     destacado: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Ocultar sin borrar: un producto oculto no aparece en la web pública
+    # (catálogo, home, cotizador) pero sigue existiendo para /admin/catalogo.
+    visible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
@@ -59,4 +62,6 @@ class ProductoTienda(Base):
     estado: Mapped[str] = mapped_column(String(20), nullable=False, default="DISPONIBLE")
     stock: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     imagen: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Ocultar sin borrar: igual que en ProductoCatalogo, independiente del estado.
+    visible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

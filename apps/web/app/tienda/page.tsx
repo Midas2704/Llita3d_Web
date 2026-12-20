@@ -1,5 +1,5 @@
 import { categorias } from "@/data/categorias";
-import { listarProductosTienda } from "@/lib/tienda";
+import { listarProductosTiendaPublico } from "@/lib/tienda";
 import { obtenerSesionCliente } from "@/lib/session";
 import TiendaGrid from "@/components/tienda/TiendaGrid";
 
@@ -10,7 +10,7 @@ export const metadata = {
 };
 
 export default async function TiendaPage() {
-  const [productos, sesion] = await Promise.all([listarProductosTienda(), obtenerSesionCliente()]);
+  const [productos, sesion] = await Promise.all([listarProductosTiendaPublico(), obtenerSesionCliente()]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">

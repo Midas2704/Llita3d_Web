@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import ProductoFoto from "@/components/ProductoFoto";
 import RevealGrid from "@/components/RevealGrid";
 import type { Producto } from "@/data/productos";
@@ -11,6 +12,7 @@ export default function CatalogoAdminLista({ productos }: { productos: Producto[
   const router = useRouter();
   const [eliminando, setEliminando] = useState<string | null>(null);
   const [cambiandoDestacado, setCambiandoDestacado] = useState<string | null>(null);
+  const [cambiandoVisible, setCambiandoVisible] = useState<string | null>(null);
 
   async function eliminar(slug: string) {
     if (!confirm("¿Eliminar este producto del catálogo?")) return;
@@ -34,6 +36,20 @@ export default function CatalogoAdminLista({ productos }: { productos: Producto[
       router.refresh();
     } finally {
       setCambiandoDestacado(null);
+    }
+  }
+
+  async function alternarVisible(slug: string, visible: boolean) {
+    setCambiandoVisible(slug);
+    try {
+      await fetch(`/api/admin/catalogo/${slug}/visible`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visible }),
+      });
+      router.refresh();
+    } finally {
+      setCambiandoVisible(null);
     }
   }
 
@@ -75,7 +91,20 @@ export default function CatalogoAdminLista({ productos }: { productos: Producto[
               />
               Mostrar en home
             </label>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={cambiandoVisible === p.slug}
+                onClick={() => alternarVisible(p.slug, !(p.visible ?? true))}
+                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                  (p.visible ?? true)
+                    ? "border-primary/30 text-primary"
+                    : "border-border text-muted-foreground"
+                }`}
+              >
+                {(p.visible ?? true) ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
+                {(p.visible ?? true) ? "Visible" : "Oculto"}
+              </button>
               <Link
                 href={`/admin/catalogo/${p.slug}/editar`}
                 className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition-colors hover:border-primary hover:text-primary"

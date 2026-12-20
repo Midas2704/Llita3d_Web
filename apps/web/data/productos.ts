@@ -13,6 +13,7 @@ export type Producto = {
   plazoEstimado: string;
   imagenes: string[]; // ids de placeholder
   destacado?: boolean;
+  visible?: boolean;
 };
 
 // Datos de ejemplo (contenido de prueba) para probar el catálogo y la ficha de producto.

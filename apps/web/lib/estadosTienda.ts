@@ -27,5 +27,6 @@ export type ProductoTienda = {
   estado: EstadoProductoTienda;
   stock: number;
   imagen: string | null;
+  visible: boolean;
   creadoEn: string;
 };
