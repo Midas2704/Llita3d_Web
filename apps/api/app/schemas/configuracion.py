@@ -3,12 +3,30 @@ from pydantic import BaseModel, Field
 
 class ConfiguracionPagosResponse(BaseModel):
     descuentoTransferenciaPct: float
+    # Condiciones de pago de pedidos personalizados (no aplica a /tienda).
+    adelantoPedidoPersonalizadoPct: float
+    textoCondicionesPago: str
+    pagoAlRecibirHabilitado: bool
 
     @classmethod
     def from_model(cls, config) -> "ConfiguracionPagosResponse":
-        return cls(descuentoTransferenciaPct=float(config.descuento_transferencia_pct))
+        return cls(
+            descuentoTransferenciaPct=float(config.descuento_transferencia_pct),
+            adelantoPedidoPersonalizadoPct=float(config.adelanto_pedido_personalizado_pct),
+            textoCondicionesPago=config.texto_condiciones_pago,
+            pagoAlRecibirHabilitado=config.pago_al_recibir_habilitado,
+        )
+
+
+class CondicionesPagoPublicasResponse(BaseModel):
+    adelantoPedidoPersonalizadoPct: float
+    textoCondicionesPago: str
+    pagoAlRecibirHabilitado: bool
 
 
 class ActualizarConfiguracionPagosRequest(BaseModel):
     # Se recibe como fracción (0.035 = 3.5%), igual que DESCUENTO_TRANSFERENCIA.
     descuentoTransferenciaPct: float = Field(ge=0, le=1)
+    adelantoPedidoPersonalizadoPct: float = Field(ge=0, le=1)
+    textoCondicionesPago: str = Field(min_length=1, max_length=2000)
+    pagoAlRecibirHabilitado: bool

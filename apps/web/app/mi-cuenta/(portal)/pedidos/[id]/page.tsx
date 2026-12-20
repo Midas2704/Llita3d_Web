@@ -56,7 +56,8 @@ export default async function DetallePedidoPage({ params }: Params) {
       {pedido.estado === "COTIZADO" && (
         <div className="mt-6 flex items-center justify-between rounded-xl border border-primary/30 bg-primary/10 p-4">
           <p className="text-sm font-medium text-primary">
-            Tu cotización fue aprobada. Ya puedes proceder al pago.
+            Tu cotización fue aprobada. Ya puedes proceder al pago
+            {pedido.origen === "PERSONALIZADO" ? " del adelanto." : "."}
           </p>
           <Link
             href={`/mi-cuenta/pedidos/${pedido.id}/pago`}
@@ -67,12 +68,24 @@ export default async function DetallePedidoPage({ params }: Params) {
         </div>
       )}
 
-      {pedido.pago && (
-        <div className="mt-6">
-          <h2 className="text-lg font-semibold">Pago</h2>
-          <div className="mt-4">
-            <PagoInfo pago={pedido.pago} />
-          </div>
+      {pedido.estado === "ENTREGADO" && pedido.origen === "PERSONALIZADO" && (
+        <div className="mt-6 flex items-center justify-between rounded-xl border border-primary/30 bg-primary/10 p-4">
+          <p className="text-sm font-medium text-primary">Falta pagar el saldo restante de tu pedido.</p>
+          <Link
+            href={`/mi-cuenta/pedidos/${pedido.id}/pago`}
+            className="shrink-0 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover"
+          >
+            Pagar saldo
+          </Link>
+        </div>
+      )}
+
+      {pedido.pagos.length > 0 && (
+        <div className="mt-6 space-y-3">
+          <h2 className="text-lg font-semibold">Pago{pedido.pagos.length > 1 ? "s" : ""}</h2>
+          {pedido.pagos.map((pago) => (
+            <PagoInfo key={pago.referencia} pago={pago} />
+          ))}
         </div>
       )}
 

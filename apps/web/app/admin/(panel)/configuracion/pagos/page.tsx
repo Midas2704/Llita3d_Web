@@ -11,7 +11,8 @@ export default async function ConfiguracionPagosAdminPage() {
     <div>
       <h1 className="text-2xl font-bold">Configuración de pagos</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Define el % de descuento que se ofrece al pagar por transferencia bancaria en el checkout.
+        Define el % de descuento por transferencia y las condiciones de pago de pedidos personalizados
+        (adelanto y saldo al recibir).
       </p>
 
       {configuracion ? (

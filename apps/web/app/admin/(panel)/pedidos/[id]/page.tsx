@@ -8,6 +8,7 @@ import Timeline from "@/components/Timeline";
 import PagoInfo from "@/components/PagoInfo";
 import CambiarEstadoForm from "@/components/admin/CambiarEstadoForm";
 import ConfirmarPagoForm from "@/components/admin/ConfirmarPagoForm";
+import RegistrarPagoManualForm from "@/components/admin/RegistrarPagoManualForm";
 
 export const dynamic = "force-dynamic";
 
@@ -55,15 +56,26 @@ export default async function PedidoAdminPage({ params }: Params) {
           </dd>
         </div>
         <div>
+          <dt className="text-muted-foreground">Pagado / saldo</dt>
+          <dd className="font-semibold">
+            {pedido.total != null
+              ? `$${pedido.totalPagado.toLocaleString("es-CL")} / $${(pedido.saldoPendiente ?? 0).toLocaleString("es-CL")}`
+              : "—"}
+          </dd>
+        </div>
+        <div>
           <dt className="text-muted-foreground">Fecha de solicitud</dt>
           <dd className="font-semibold">{new Date(pedido.creadoEn).toLocaleDateString("es-CL")}</dd>
         </div>
       </dl>
 
-      {pedido.pago && (
-        <div className="mt-6">
-          <PagoInfo pago={pedido.pago} />
+      {(pedido.pagos.length > 0 || (pedido.saldoPendiente != null && pedido.saldoPendiente > 0)) && (
+        <div className="mt-6 space-y-3">
+          {pedido.pagos.map((pago) => (
+            <PagoInfo key={pago.referencia} pago={pago} />
+          ))}
           {pedido.estado === "PENDIENTE_PAGO" && <ConfirmarPagoForm pedido={pedido} />}
+          <RegistrarPagoManualForm pedido={pedido} />
         </div>
       )}
 

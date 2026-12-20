@@ -55,18 +55,22 @@ def crear_gasto(payload: CrearGastoRequest, db: Session = Depends(get_db)) -> Ga
 
 def _movimientos_caja(db: Session) -> list[dict]:
     # Ingresos (E07): se derivan de los pagos ya confirmados en Pedidos (E05),
-    # no de una contabilidad real. Cualquier pedido con pago.confirmado_en
-    # aporta un ingreso, sin importar su estado actual.
+    # no de una contabilidad real. Cada pago confirmado aporta un ingreso
+    # propio (en pedidos personalizados eso es el adelanto y, más tarde, el
+    # saldo por separado), sin importar el estado actual del pedido.
     pedidos = db.scalars(select(Pedido)).unique().all()
     movimientos = []
     for pedido in pedidos:
-        if pedido.pago and pedido.pago.confirmado_en:
+        for pago in pedido.pagos:
+            if not pago.confirmado_en:
+                continue
+            etiqueta_etapa = {"ADELANTO": " (adelanto)", "SALDO": " (saldo)"}.get(pago.tipo.value, "")
             movimientos.append(
                 {
-                    "fecha": pedido.pago.confirmado_en.isoformat(),
+                    "fecha": pago.confirmado_en.isoformat(),
                     "tipo": "INGRESO",
-                    "descripcion": f"{pedido.referencia} · {pedido.producto_nombre}",
-                    "monto": float(pedido.pago.monto),
+                    "descripcion": f"{pedido.referencia} · {pedido.producto_nombre}{etiqueta_etapa}",
+                    "monto": float(pago.monto),
                 }
             )
     for gasto in db.scalars(select(Gasto)).all():

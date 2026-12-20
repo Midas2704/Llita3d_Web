@@ -1,8 +1,9 @@
 import random
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
@@ -19,8 +20,10 @@ from app.models.comercial import (
     EstadoPedido,
     EventoHistorialPedido,
     MetodoPago,
+    OrigenPedido,
     PagoPedido,
     Pedido,
+    TipoPago,
 )
 from app.models.logistica import TarifaEnvio
 from app.models.rbac import RoleName, User
@@ -29,7 +32,6 @@ from app.schemas.comercial import (
     ActualizarEstadoPedidoRequest,
     CalificarPedidoRequest,
     CompraDirectaRequest,
-    ConfirmarPagoRequest,
     CrearPedidoRequest,
     IniciarPagoRequest,
     MercadoPagoPreferenceResponse,
@@ -51,7 +53,7 @@ ROLES_GESTION_PEDIDOS = (
 
 def _query_base(db: Session):
     return select(Pedido).options(
-        joinedload(Pedido.cliente), joinedload(Pedido.historial), joinedload(Pedido.pago)
+        joinedload(Pedido.cliente), joinedload(Pedido.historial), joinedload(Pedido.pagos)
     )
 
 
@@ -120,6 +122,7 @@ def comprar_directo(
         producto_nombre=payload.productoNombre,
         cantidad=payload.cantidad,
         estado=EstadoPedido.COTIZADO,
+        origen=OrigenPedido.TIENDA,
         total=total,
     )
     db.add(pedido)
@@ -258,13 +261,80 @@ def _habilitado(metodo: MetodoPago) -> bool:
     return metodo in METODOS_PAGO_HABILITADOS
 
 
+def _total_pagado(pedido: Pedido) -> float:
+    """Suma de lo que cada pago ya confirmado SALDA del total del pedido
+    (monto_saldado: el monto nominal, sin el descuento por transferencia —
+    ver PagoPedido.monto_saldado), no de lo que el cliente pagó en dólares
+    reales. Incluye pagos online (adelanto/saldo/completo) y manuales (ver
+    TipoPago.MANUAL, registrados por Jefa con comprobante cuando el
+    cliente pagó fuera de la plataforma, p.ej. por WhatsApp). Puede haber
+    más de 2 pagos por pedido."""
+    return round(sum(float(p.monto_saldado) for p in pedido.pagos if p.confirmado_en is not None), 2)
+
+
+def _saldo_pendiente(pedido: Pedido) -> float:
+    return round(_total_con_envio(pedido) - _total_pagado(pedido), 2)
+
+
+def _etapa_pago_pendiente(db: Session, pedido: Pedido) -> tuple[TipoPago, float] | None:
+    """Qué puede pagar el cliente AHORA desde el checkout online (y cuánto),
+    o None si no corresponde ofrecerle un pago en este momento. Tienda
+    (origen=TIENDA) siempre es 1 sola etapa (COMPLETO, 100%, antes de
+    producción). Personalizado son 2 puntos: el adelanto al aprobar la
+    cotización (COTIZADO) y el saldo al recibir el producto (ENTREGADO); el
+    monto de cada uno se ajusta a lo que ya se haya pagado (incluyendo
+    pagos manuales registrados por Jefa fuera de la plataforma), así que
+    puede quedar en $0 si Jefa ya cobró esa parte por otro medio."""
+    saldo = _saldo_pendiente(pedido)
+    if saldo <= 0:
+        return None
+
+    if pedido.origen == OrigenPedido.TIENDA:
+        if pedido.estado != EstadoPedido.COTIZADO:
+            return None
+        return TipoPago.COMPLETO, saldo
+
+    # PERSONALIZADO.
+    if pedido.estado == EstadoPedido.COTIZADO:
+        pct = float(obtener_configuracion_pagos(db).adelanto_pedido_personalizado_pct)
+        objetivo_adelanto = round(_total_con_envio(pedido) * pct, 2)
+        pendiente_adelanto = round(objetivo_adelanto - _total_pagado(pedido), 2)
+        if pendiente_adelanto <= 0:
+            # El adelanto ya está cubierto (normalmente con un pago manual);
+            # lo que queda se paga al llegar a ENTREGADO.
+            return None
+        return TipoPago.ADELANTO, min(pendiente_adelanto, saldo)
+    if pedido.estado == EstadoPedido.ENTREGADO:
+        return TipoPago.SALDO, saldo
+    return None
+
+
+def _recalcular_estado_pago(pedido: Pedido) -> EstadoPedido:
+    """Estado del pedido según cuánto se ha pagado en total (online +
+    manual), sin importar en cuántos pagos se dividió."""
+    if _saldo_pendiente(pedido) > 0:
+        return EstadoPedido.PAGADO_PARCIALMENTE
+    return EstadoPedido.PAGADO if pedido.origen == OrigenPedido.TIENDA else EstadoPedido.PAGADO_COMPLETO
+
+
+def _referencia_pago(pedido: Pedido, tipo: TipoPago) -> str:
+    sufijo = {
+        TipoPago.COMPLETO: "",
+        TipoPago.ADELANTO: "-ADE",
+        TipoPago.SALDO: "-SALDO",
+        TipoPago.MANUAL: f"-MAN{sum(1 for p in pedido.pagos if p.tipo == TipoPago.MANUAL) + 1}",
+    }[tipo]
+    return f"PAG-{pedido.referencia}{sufijo}"
+
+
 @router.get("/{pedido_id}/pago/opciones", response_model=OpcionesPagoResponse)
 def opciones_pago(
     pedido_id: str,
     cliente: Cliente = Depends(get_current_cliente),
     db: Session = Depends(get_db),
 ) -> OpcionesPagoResponse:
-    """Precio final por cada medio de pago: transferencia tiene descuento
+    """Precio final por cada medio de pago para la etapa de pago pendiente
+    (adelanto, saldo, o 100% en tienda): transferencia tiene descuento
     porque evita la comisión de pasarela (ver DESCUENTO_TRANSFERENCIA)."""
     pedido = _obtener_o_404(db, pedido_id)
     if pedido.cliente_id != cliente.id:
@@ -272,35 +342,50 @@ def opciones_pago(
     if pedido.total is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "El pedido no tiene un total definido.")
 
-    total = _total_con_envio(pedido)
+    etapa = _etapa_pago_pendiente(db, pedido)
+    if etapa is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Este pedido ya está completamente pagado.")
+    tipo, monto_etapa = etapa
+
     descuento_transferencia = float(obtener_configuracion_pagos(db).descuento_transferencia_pct)
-    monto_transferencia = round(total * (1 - descuento_transferencia), 2)
+    monto_transferencia = round(monto_etapa * (1 - descuento_transferencia), 2)
     return OpcionesPagoResponse(
-        totalBase=total,
+        etapa=tipo,
+        totalBase=monto_etapa,
+        totalPedido=_total_con_envio(pedido),
         descuentoTransferenciaPct=descuento_transferencia,
         opciones=[
             OpcionPagoResponse(
                 metodo=MetodoPago.TRANSFERENCIA, habilitado=True, monto=monto_transferencia
             ),
             OpcionPagoResponse(
-                metodo=MetodoPago.MERCADOPAGO, habilitado=_habilitado(MetodoPago.MERCADOPAGO), monto=total
+                metodo=MetodoPago.MERCADOPAGO,
+                habilitado=_habilitado(MetodoPago.MERCADOPAGO),
+                monto=monto_etapa,
             ),
-            OpcionPagoResponse(metodo=MetodoPago.FLOW, habilitado=_habilitado(MetodoPago.FLOW), monto=total),
+            OpcionPagoResponse(
+                metodo=MetodoPago.FLOW, habilitado=_habilitado(MetodoPago.FLOW), monto=monto_etapa
+            ),
         ],
     )
 
 
-def _validar_pedido_para_pago(db: Session, pedido_id: str, cliente: Cliente) -> Pedido:
+def _validar_pedido_para_pago(
+    db: Session, pedido_id: str, cliente: Cliente
+) -> tuple[Pedido, TipoPago, float]:
     pedido = _obtener_o_404(db, pedido_id)
     if pedido.cliente_id != cliente.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
-    if pedido.estado != EstadoPedido.COTIZADO:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "Este pedido no tiene una cotización aprobada lista para pago."
-        )
     if pedido.total is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "El pedido no tiene un total definido.")
-    return pedido
+
+    etapa = _etapa_pago_pendiente(db, pedido)
+    if etapa is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Este pedido no tiene un pago pendiente en este momento."
+        )
+    tipo, monto_etapa = etapa
+    return pedido, tipo, monto_etapa
 
 
 @router.post("/{pedido_id}/pago", response_model=PedidoResponse)
@@ -313,21 +398,23 @@ def iniciar_pago(
     """Transferencia bancaria (manual, se confirma luego desde /admin). Para
     Mercado Pago usa POST /{id}/pago/mercadopago, que crea la preferencia y
     redirige al cliente en vez de generar instrucciones de transferencia."""
-    pedido = _validar_pedido_para_pago(db, pedido_id, cliente)
+    pedido, tipo, monto_etapa = _validar_pedido_para_pago(db, pedido_id, cliente)
     if payload.metodo != MetodoPago.TRANSFERENCIA or not _habilitado(payload.metodo):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, "Este método de pago todavía no está disponible."
         )
 
-    referencia = f"PAG-{pedido.referencia}"
+    referencia = _referencia_pago(pedido, tipo)
     descuento_transferencia = float(obtener_configuracion_pagos(db).descuento_transferencia_pct)
-    monto = round(_total_con_envio(pedido) * (1 - descuento_transferencia), 2)
+    monto = round(monto_etapa * (1 - descuento_transferencia), 2)
     instrucciones = _instrucciones_transferencia(monto, referencia)
 
     pago = PagoPedido(
         pedido_id=pedido.id,
+        tipo=tipo,
         metodo=payload.metodo,
         monto=monto,
+        monto_saldado=monto_etapa,
         referencia=referencia,
         instrucciones=instrucciones,
     )
@@ -335,7 +422,7 @@ def iniciar_pago(
     evento = EventoHistorialPedido(
         pedido_id=pedido.id,
         estado=EstadoPedido.PENDIENTE_PAGO,
-        nota=f"Cliente seleccionó {payload.metodo.value.lower()} como método de pago.",
+        nota=f"Cliente seleccionó {payload.metodo.value.lower()} como método de pago ({tipo.value.lower()}).",
     )
     db.add(pago)
     db.add(evento)
@@ -354,10 +441,10 @@ def iniciar_pago_mercadopago(
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, "Mercado Pago todavía no está disponible."
         )
-    pedido = _validar_pedido_para_pago(db, pedido_id, cliente)
+    pedido, tipo, monto_etapa = _validar_pedido_para_pago(db, pedido_id, cliente)
 
-    referencia = f"PAG-{pedido.referencia}"
-    monto = _total_con_envio(pedido)
+    referencia = _referencia_pago(pedido, tipo)
+    monto = monto_etapa
     base_web = settings.public_web_url.rstrip("/")
     volver = f"{base_web}/mi-cuenta/pedidos/{pedido.id}/pago"
     try:
@@ -387,8 +474,10 @@ def iniciar_pago_mercadopago(
 
     pago = PagoPedido(
         pedido_id=pedido.id,
+        tipo=tipo,
         metodo=MetodoPago.MERCADOPAGO,
         monto=monto,
+        monto_saldado=monto_etapa,
         referencia=referencia,
         instrucciones="Pago gestionado por Mercado Pago. Se confirmará automáticamente al aprobarse.",
     )
@@ -396,7 +485,7 @@ def iniciar_pago_mercadopago(
     evento = EventoHistorialPedido(
         pedido_id=pedido.id,
         estado=EstadoPedido.PENDIENTE_PAGO,
-        nota="Cliente seleccionó mercadopago como método de pago.",
+        nota=f"Cliente seleccionó mercadopago como método de pago ({tipo.value.lower()}).",
     )
     db.add(pago)
     db.add(evento)
@@ -405,29 +494,65 @@ def iniciar_pago_mercadopago(
     return MercadoPagoPreferenceResponse(initPoint=init_point)
 
 
+def _pago_pendiente(pedido: Pedido) -> PagoPedido | None:
+    return next((p for p in pedido.pagos if p.confirmado_en is None), None)
+
+
+EXTENSIONES_COMPROBANTE_PERMITIDAS = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+TAMANO_MAXIMO_COMPROBANTE_BYTES = 8 * 1024 * 1024
+
+
+def _directorio_comprobantes() -> Path:
+    directorio = Path(settings.upload_dir) / "comprobantes"
+    directorio.mkdir(parents=True, exist_ok=True)
+    return directorio
+
+
+async def _guardar_comprobante(archivo: UploadFile) -> str:
+    """Jefa debe adjuntar un comprobante (captura de la transferencia, etc.)
+    para constatar cualquier pago que confirma o registra manualmente (ver
+    POST .../confirmar-pago y POST .../pagos/manual)."""
+    extension = EXTENSIONES_COMPROBANTE_PERMITIDAS.get(archivo.content_type or "")
+    if extension is None:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, "Formato de comprobante no soportado (solo JPG, PNG o WEBP)."
+        )
+    contenido = await archivo.read()
+    if len(contenido) > TAMANO_MAXIMO_COMPROBANTE_BYTES:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "El comprobante supera el tamaño máximo de 8 MB.")
+
+    nombre = f"{uuid.uuid4()}{extension}"
+    (_directorio_comprobantes() / nombre).write_bytes(contenido)
+    return f"/uploads/comprobantes/{nombre}"
+
+
 @router.post(
     "/{pedido_id}/confirmar-pago",
     response_model=PedidoResponse,
 )
-def confirmar_pago(
+async def confirmar_pago(
     pedido_id: str,
-    payload: ConfirmarPagoRequest,
     request: Request,
+    comprobante: UploadFile = File(...),
+    nota: str | None = Form(default=None, max_length=500),
     actor: User = Depends(require_roles(*ROLES_GESTION_PEDIDOS)),
     db: Session = Depends(get_db),
 ) -> PedidoResponse:
+    """Confirma el pago que el cliente ya inició desde el checkout online
+    (estado PENDIENTE_PAGO). Jefa debe adjuntar el comprobante (pantallazo
+    de la transferencia, etc.) para constatarlo antes de confirmarlo."""
     pedido = _obtener_o_404(db, pedido_id)
-    if pedido.estado != EstadoPedido.PENDIENTE_PAGO or pedido.pago is None:
+    pago = _pago_pendiente(pedido)
+    if pedido.estado != EstadoPedido.PENDIENTE_PAGO or pago is None:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Este pedido no tiene un pago pendiente de confirmación."
         )
 
-    pedido.pago.confirmado_en = datetime.now(timezone.utc)
-    pedido.pago.nota_confirmacion = payload.nota
-    pedido.estado = EstadoPedido.PAGADO
-    evento = EventoHistorialPedido(
-        pedido_id=pedido.id, estado=EstadoPedido.PAGADO, nota=payload.nota or "Pago confirmado."
-    )
+    pago.confirmado_en = datetime.now(timezone.utc)
+    pago.nota_confirmacion = nota
+    pago.comprobante_url = await _guardar_comprobante(comprobante)
+    pedido.estado = _recalcular_estado_pago(pedido)
+    evento = EventoHistorialPedido(pedido_id=pedido.id, estado=pedido.estado, nota=nota or "Pago confirmado.")
     db.add(evento)
     db.add(pedido)
     registrar_auditoria(
@@ -437,6 +562,76 @@ def confirmar_pago(
         entidad="Pedido",
         entidad_id=str(pedido.id),
         detalle=f"{pedido.referencia}: pago confirmado.",
+        ip=client_ip(request),
+    )
+    db.commit()
+    return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
+
+
+@router.post(
+    "/{pedido_id}/pagos/manual",
+    response_model=PedidoResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def registrar_pago_manual(
+    pedido_id: str,
+    request: Request,
+    monto: float = Form(..., gt=0),
+    comprobante: UploadFile = File(...),
+    metodo: MetodoPago = Form(default=MetodoPago.TRANSFERENCIA),
+    nota: str | None = Form(default=None, max_length=500),
+    actor: User = Depends(require_roles(*ROLES_GESTION_PEDIDOS)),
+    db: Session = Depends(get_db),
+) -> PedidoResponse:
+    """Jefa registra un pago que recibió fuera de la plataforma (WhatsApp,
+    transferencia directa acordada por fuera): puede ser cualquier monto
+    (no necesariamente el adelanto o el saldo completo) y queda confirmado
+    de inmediato, pero exige comprobante. Se puede registrar en cualquier
+    estado del pedido (no bloquea el avance manual de etapas aunque el
+    cliente no haya pagado todavía dentro de la plataforma)."""
+    pedido = _obtener_o_404(db, pedido_id)
+    if pedido.total is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "El pedido no tiene un total definido.")
+    saldo = _saldo_pendiente(pedido)
+    if saldo <= 0:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Este pedido ya está completamente pagado.")
+    if round(monto, 2) > saldo + 0.01:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            f"El monto excede el saldo pendiente (${saldo:,.0f}).".replace(",", "."),
+        )
+
+    comprobante_url = await _guardar_comprobante(comprobante)
+    ahora = datetime.now(timezone.utc)
+    pago = PagoPedido(
+        tipo=TipoPago.MANUAL,
+        metodo=metodo,
+        monto=round(monto, 2),
+        monto_saldado=round(monto, 2),
+        referencia=_referencia_pago(pedido, TipoPago.MANUAL),
+        instrucciones="Pago registrado manualmente por el equipo (fuera de la plataforma).",
+        creado_en=ahora,
+        confirmado_en=ahora,
+        nota_confirmacion=nota,
+        comprobante_url=comprobante_url,
+    )
+    pedido.pagos.append(pago)
+    db.flush()
+    pedido.estado = _recalcular_estado_pago(pedido)
+    evento = EventoHistorialPedido(
+        pedido_id=pedido.id,
+        estado=pedido.estado,
+        nota=nota or f"Pago manual registrado: ${monto:,.0f}".replace(",", "."),
+    )
+    db.add(evento)
+    db.add(pedido)
+    registrar_auditoria(
+        db,
+        actor=actor,
+        accion="PEDIDO_PAGO_CONFIRMADO",
+        entidad="Pedido",
+        entidad_id=str(pedido.id),
+        detalle=f"{pedido.referencia}: pago manual de ${monto:,.0f} registrado.".replace(",", "."),
         ip=client_ip(request),
     )
     db.commit()

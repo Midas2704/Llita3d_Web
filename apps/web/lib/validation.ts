@@ -183,6 +183,8 @@ export const actualizarEstadoPedidoSchema = z.object({
     "RECHAZADO",
     "PENDIENTE_PAGO",
     "PAGADO",
+    "PAGADO_PARCIALMENTE",
+    "PAGADO_COMPLETO",
     "EN_PRODUCCION",
     "LISTO",
     "ENTREGADO",
@@ -206,12 +208,6 @@ export const actualizarEnvioPedidoSchema = z.object({
   regionEnvio: z.string().trim().max(80).nullable().optional(),
 });
 export type ActualizarEnvioPedidoInput = z.infer<typeof actualizarEnvioPedidoSchema>;
-
-// Confirmación de pago recibido (E05), hecha por el equipo desde /admin.
-export const confirmarPagoSchema = z.object({
-  nota: z.string().trim().max(500).optional().or(z.literal("")),
-});
-export type ConfirmarPagoInput = z.infer<typeof confirmarPagoSchema>;
 
 // Calificación del cliente al recibir un pedido (1-5 estrellas + comentario opcional).
 export const calificarPedidoSchema = z.object({
@@ -277,6 +273,9 @@ export type ActualizarTarifaEnvioInput = z.infer<typeof actualizarTarifaEnvioSch
 // Configuración de pagos (/admin/configuracion/pagos).
 export const configuracionPagosSchema = z.object({
   descuentoTransferenciaPct: z.coerce.number().min(0).max(1),
+  adelantoPedidoPersonalizadoPct: z.coerce.number().min(0).max(1),
+  textoCondicionesPago: z.string().trim().min(1, "Escribe el texto de condiciones de pago.").max(2000),
+  pagoAlRecibirHabilitado: z.boolean(),
 });
 export type ConfiguracionPagosInput = z.infer<typeof configuracionPagosSchema>;
 
