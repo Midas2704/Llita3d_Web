@@ -204,6 +204,19 @@ def enviar_reset_password(email: str, token_url: str) -> None:
     _enviar(email, "Restablece tu contraseña — Llita.3D", html)
 
 
+def enviar_verificacion_email(email: str, nombre: str, token_url: str) -> None:
+    html = _plantilla(
+        f"Confirma tu correo, {nombre}",
+        [
+            "Falta un paso para activar tu cuenta en Llita.3D: confirma que este correo es tuyo.",
+            "El link vence en 1 hora. Si no creaste esta cuenta, ignora este correo.",
+        ],
+        cta_texto="Verificar mi correo",
+        cta_url=token_url,
+    )
+    _enviar(email, "Verifica tu correo — Llita.3D", html)
+
+
 # --- Notificaciones al equipo (dueña/admin) ---
 
 

@@ -1,11 +1,15 @@
+import hashlib
+import secrets
 import uuid
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_cliente, require_roles
-from app.core.rate_limit import client_ip, login_limiter
+from app.core.config import settings
+from app.core.rate_limit import client_ip, login_limiter, reenvio_verificacion_limiter
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.base import get_db
 from app.models.comercial import Cliente
@@ -15,11 +19,15 @@ from app.schemas.comercial import (
     ClienteConTokenResponse,
     ClienteResponse,
     LoginClienteRequest,
+    ReenviarVerificacionResponse,
     RegistroClienteRequest,
+    VerificarEmailResponse,
 )
-from app.services.email import enviar_bienvenida
+from app.services.email import enviar_bienvenida, enviar_verificacion_email
 
 router = APIRouter(prefix="/clientes", tags=["clientes"])
+
+TTL_TOKEN_VERIFICACION = timedelta(hours=1)
 
 
 def _token_para(cliente: Cliente) -> str:
@@ -28,6 +36,25 @@ def _token_para(cliente: Cliente) -> str:
         token_type="cliente",
         extra_claims={"email": cliente.email, "nombre": cliente.nombre},
     )
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _emitir_token_verificacion(cliente: Cliente) -> str:
+    """Genera un token de verificación nuevo para `cliente`, lo guarda
+    (hasheado) con vigencia de 1 hora, y devuelve el token en texto plano
+    para incluirlo en el link del email."""
+    token = secrets.token_urlsafe(32)
+    cliente.token_verificacion_hash = _hash_token(token)
+    cliente.token_verificacion_expira = datetime.now(timezone.utc) + TTL_TOKEN_VERIFICACION
+    return token
+
+
+def _enviar_email_verificacion(cliente: Cliente, token: str) -> None:
+    link = f"{settings.public_web_url.rstrip('/')}/mi-cuenta/verificar-email?token={token}"
+    enviar_verificacion_email(cliente.email, cliente.nombre, link)
 
 
 @router.post("/registro", response_model=ClienteConTokenResponse, status_code=status.HTTP_201_CREATED)
@@ -42,12 +69,16 @@ def registro(payload: RegistroClienteRequest, db: Session = Depends(get_db)) -> 
         hashed_password=hash_password(payload.password),
         telefono=payload.telefono,
     )
+    token_verificacion = _emitir_token_verificacion(cliente)
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
     enviar_bienvenida(cliente.email, cliente.nombre)
+    _enviar_email_verificacion(cliente, token_verificacion)
     return ClienteConTokenResponse(
-        cliente=ClienteResponse.from_model(cliente), access_token=_token_para(cliente)
+        cliente=ClienteResponse.from_model(cliente),
+        access_token=_token_para(cliente),
+        tokenVerificacion=token_verificacion if not settings.resend_api_key else None,
     )
 
 
@@ -89,6 +120,51 @@ def actualizar_perfil(
     db.commit()
     db.refresh(cliente)
     return ClienteResponse.from_model(cliente)
+
+
+@router.get("/verificar-email", response_model=VerificarEmailResponse)
+def verificar_email(token: str, db: Session = Depends(get_db)) -> VerificarEmailResponse:
+    cliente = db.scalar(select(Cliente).where(Cliente.token_verificacion_hash == _hash_token(token)))
+    if cliente is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "El link de verificación no es válido.")
+    if cliente.email_verificado:
+        return VerificarEmailResponse(mensaje="Tu correo ya estaba verificado.")
+    expira = cliente.token_verificacion_expira
+    if expira is None or expira < datetime.now(timezone.utc):
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, "El link de verificación venció. Pide uno nuevo desde tu cuenta."
+        )
+
+    cliente.email_verificado = True
+    cliente.token_verificacion_hash = None
+    cliente.token_verificacion_expira = None
+    db.add(cliente)
+    db.commit()
+    return VerificarEmailResponse(mensaje="¡Tu correo quedó verificado!")
+
+
+@router.post("/reenviar-verificacion", response_model=ReenviarVerificacionResponse)
+def reenviar_verificacion(
+    request: Request,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> ReenviarVerificacionResponse:
+    if cliente.email_verificado:
+        return ReenviarVerificacionResponse(mensaje="Tu correo ya está verificado.")
+
+    reenvio_verificacion_limiter.consumir(client_ip(request))
+    token = _emitir_token_verificacion(cliente)
+    db.add(cliente)
+    db.commit()
+    _enviar_email_verificacion(cliente, token)
+
+    # Sin RESEND_API_KEY configurada el email solo se loguea: se devuelve el
+    # token para poder probar el flujo completo sin depender de correo real
+    # (mismo patrón que recuperar contraseña).
+    token_prueba = token if not settings.resend_api_key else None
+    return ReenviarVerificacionResponse(
+        mensaje="Te reenviamos el correo de verificación.", token=token_prueba
+    )
 
 
 @router.get(

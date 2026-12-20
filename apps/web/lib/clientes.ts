@@ -7,6 +7,7 @@ export type Cliente = {
   email: string;
   telefono: string;
   direccion: string;
+  emailVerificado: boolean;
   creadoEn: string;
 };
 
@@ -73,5 +74,23 @@ export async function actualizarPerfilCliente(
     method: "PATCH",
     token,
     body: { nombre: datos.nombre, telefono: datos.telefono, direccion: datos.direccion ?? "" },
+  });
+}
+
+export async function verificarEmailCliente(token: string): Promise<string> {
+  const { mensaje } = await apiFetch<{ mensaje: string }>("/clientes/verificar-email", {
+    params: { token },
+  });
+  return mensaje;
+}
+
+// Sin RESEND_API_KEY configurada (desarrollo/prueba) el `token` vuelve en la
+// respuesta para poder probar el flujo sin depender de email real.
+export async function reenviarVerificacionEmail(): Promise<{ mensaje: string; token?: string | null }> {
+  const token = await obtenerTokenCliente();
+  if (!token) throw new Error("No hay sesión de cliente activa.");
+  return apiFetch<{ mensaje: string; token?: string | null }>("/clientes/reenviar-verificacion", {
+    method: "POST",
+    token,
   });
 }

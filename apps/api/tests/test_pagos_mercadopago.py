@@ -29,6 +29,10 @@ def _crear_pedido_cotizado(email: str) -> tuple[str, dict]:
     )
     assert registro.status_code == 201, registro.text
     cliente_headers = {"Authorization": f"Bearer {registro.json()['access_token']}"}
+    verificacion = client.get(
+        "/api/v1/clientes/verificar-email", params={"token": registro.json()["tokenVerificacion"]}
+    )
+    assert verificacion.status_code == 200, verificacion.text
 
     creado = client.post(
         "/api/v1/pedidos",

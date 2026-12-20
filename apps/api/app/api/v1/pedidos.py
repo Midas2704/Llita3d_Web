@@ -107,6 +107,14 @@ def crear(payload: CrearPedidoRequest, db: Session = Depends(get_db)) -> PedidoR
     return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
 
 
+def _requerir_email_verificado(cliente: Cliente) -> None:
+    if not cliente.email_verificado:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Verifica tu correo antes de comprar o pagar. Revisa tu bandeja de entrada.",
+        )
+
+
 @router.post("/compra-directa", response_model=PedidoResponse, status_code=status.HTTP_201_CREATED)
 def comprar_directo(
     payload: CompraDirectaRequest,
@@ -117,6 +125,7 @@ def comprar_directo(
     /pedidos (cotización manual del staff), el precio ya es conocido de
     antemano, así que el pedido nace directo en estado COTIZADO, listo para
     pagar (ver POST /pedidos/{id}/pago)."""
+    _requerir_email_verificado(cliente)
     referencia = _generar_referencia_pedido()
     total = round(payload.precioUnitario * payload.cantidad, 2)
     pedido = Pedido(
@@ -305,6 +314,7 @@ def opciones_pago(
 
 
 def _validar_pedido_para_pago(db: Session, pedido_id: str, cliente: Cliente) -> Pedido:
+    _requerir_email_verificado(cliente)
     pedido = _obtener_o_404(db, pedido_id)
     if pedido.cliente_id != cliente.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
