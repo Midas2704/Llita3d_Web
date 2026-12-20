@@ -30,15 +30,32 @@ def test_obtener_y_actualizar_descuento_transferencia() -> None:
     inicial = client.get("/api/v1/configuracion/pagos", headers=headers)
     assert inicial.status_code == 200
     assert inicial.json()["descuentoTransferenciaPct"] == 0.035
+    assert inicial.json()["adelantoPedidoPersonalizadoPct"] == 0.5
+    assert inicial.json()["pagoAlRecibirHabilitado"] is True
 
-    actualizado = client.put(
-        "/api/v1/configuracion/pagos", json={"descuentoTransferenciaPct": 0.05}, headers=headers
-    )
+    payload = {
+        "descuentoTransferenciaPct": 0.05,
+        "adelantoPedidoPersonalizadoPct": 0.3,
+        "textoCondicionesPago": "Texto de prueba.",
+        "pagoAlRecibirHabilitado": True,
+    }
+    actualizado = client.put("/api/v1/configuracion/pagos", json=payload, headers=headers)
     assert actualizado.status_code == 200, actualizado.text
     assert actualizado.json()["descuentoTransferenciaPct"] == 0.05
+    assert actualizado.json()["adelantoPedidoPersonalizadoPct"] == 0.3
+    assert actualizado.json()["textoCondicionesPago"] == "Texto de prueba."
 
     de_nuevo = client.get("/api/v1/configuracion/pagos", headers=headers)
     assert de_nuevo.json()["descuentoTransferenciaPct"] == 0.05
 
     # Vuelve al valor por defecto para no afectar otros tests del módulo de pagos.
-    client.put("/api/v1/configuracion/pagos", json={"descuentoTransferenciaPct": 0.035}, headers=headers)
+    client.put(
+        "/api/v1/configuracion/pagos",
+        json={
+            "descuentoTransferenciaPct": 0.035,
+            "adelantoPedidoPersonalizadoPct": 0.5,
+            "textoCondicionesPago": inicial.json()["textoCondicionesPago"],
+            "pagoAlRecibirHabilitado": True,
+        },
+        headers=headers,
+    )

@@ -24,9 +24,21 @@ export default async function PagoPedidoPage({ params, searchParams }: Params) {
     notFound();
   }
 
-  const puedeIniciarPago = pedido.estado === "COTIZADO";
+  // Pedidos personalizados pagan en 2 etapas (ver /admin/configuracion/pagos):
+  // el adelanto se paga con la cotización recién aprobada (COTIZADO) y el
+  // saldo recién al recibir el producto (ENTREGADO). La tienda (origen
+  // TIENDA) paga 100% de una vez, siempre en COTIZADO. Si Jefa ya registró
+  // un pago manual que cubre lo que tocaba en esta etapa, no hay nada que
+  // pagar en línea todavía (saldoPendiente llega en 0 o ya se movió a la
+  // siguiente etapa).
+  const tienePagoPendienteEnEstaEtapa = pedido.saldoPendiente != null && pedido.saldoPendiente > 0;
+  const puedeIniciarPago =
+    tienePagoPendienteEnEstaEtapa &&
+    (pedido.estado === "COTIZADO" || (pedido.estado === "ENTREGADO" && pedido.origen === "PERSONALIZADO"));
   const pagoPendiente = pedido.estado === "PENDIENTE_PAGO" && pedido.pago;
-  const pagoConfirmado = pedido.estado === "PAGADO" && pedido.pago;
+  const pagoConfirmado =
+    (pedido.estado === "PAGADO" || pedido.estado === "PAGADO_PARCIALMENTE" || pedido.estado === "PAGADO_COMPLETO") &&
+    pedido.pago;
 
   if (!puedeIniciarPago && !pagoPendiente && !pagoConfirmado) {
     notFound();
@@ -64,14 +76,36 @@ export default async function PagoPedidoPage({ params, searchParams }: Params) {
         </div>
       </dl>
 
+      {puedeIniciarPago && pedido.estado === "ENTREGADO" && (
+        <p className="mt-4 rounded-lg bg-surface-elevated p-3 text-sm">
+          Ya recibiste tu pedido. Ahora toca pagar el saldo restante.
+        </p>
+      )}
+
       {puedeIniciarPago && <CheckoutForm pedido={pedido} />}
+
+      {puedeIniciarPago && pedido.origen === "PERSONALIZADO" && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          <Link href="/condiciones-de-pago" className="hover:underline">
+            Ver condiciones de pago
+          </Link>
+        </p>
+      )}
 
       {pedido.pago && (pagoPendiente || pagoConfirmado) && (
         <div className="mt-4">
           <PagoInfo pago={pedido.pago} />
           {pagoPendiente && (
             <p className="mt-3 text-sm text-muted-foreground">
-              Una vez que recibamos tu comprobante, confirmaremos el pago y tu pedido pasará a producción.
+              Una vez que recibamos tu comprobante, confirmaremos el pago
+              {pedido.pago.tipo === "SALDO"
+                ? " y tu pedido quedará pagado por completo."
+                : " y tu pedido pasará a producción."}
+            </p>
+          )}
+          {pedido.estado === "PAGADO_PARCIALMENTE" && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Pagaste el adelanto. El saldo restante se paga cuando recibas tu pedido.
             </p>
           )}
         </div>

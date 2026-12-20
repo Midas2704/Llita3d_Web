@@ -125,11 +125,28 @@ export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
     );
   }
 
+  if (!opciones) {
+    return (
+      <div className="mt-4 rounded-xl border border-border p-4 text-sm text-muted-foreground">
+        No hay ningún pago pendiente por ahora.
+      </div>
+    );
+  }
+
   const porMetodo = new Map(opciones?.opciones.map((o) => [o.metodo, o]));
   const descuentoPct = opciones ? Math.round(opciones.descuentoTransferenciaPct * 100) : 0;
 
   return (
     <form onSubmit={confirmar} className="mt-4 space-y-4 rounded-xl border border-border p-4">
+      {opciones && opciones.etapa !== "COMPLETO" && (
+        <p className="rounded-lg bg-surface-elevated p-3 text-sm">
+          {opciones.etapa === "ADELANTO"
+            ? `Adelanto: ${formatearCLP(opciones.totalBase)} (${Math.round(
+                (opciones.totalBase / opciones.totalPedido) * 100,
+              )}% del total de ${formatearCLP(opciones.totalPedido)}). El saldo se paga al recibir tu pedido.`
+            : `Saldo restante: ${formatearCLP(opciones.totalBase)} de un total de ${formatearCLP(opciones.totalPedido)}.`}
+        </p>
+      )}
       {tarifas.length > 0 && (
         <div>
           <label className="block text-sm font-medium">

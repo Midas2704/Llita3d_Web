@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.v1.pedidos import _recalcular_estado_pago
 from app.core.rate_limit import client_ip
 from app.db.base import get_db
 from app.models.audit import AuditLog
@@ -53,11 +54,11 @@ async def webhook_mercadopago(request: Request, db: Session = Depends(get_db)) -
 
     pago.confirmado_en = datetime.now(timezone.utc)
     pago.nota_confirmacion = "Confirmado automáticamente por Mercado Pago."
-    pago.pedido.estado = EstadoPedido.PAGADO
+    pago.pedido.estado = _recalcular_estado_pago(pago.pedido)
     db.add(
         EventoHistorialPedido(
             pedido_id=pago.pedido_id,
-            estado=EstadoPedido.PAGADO,
+            estado=pago.pedido.estado,
             nota="Pago confirmado por Mercado Pago (webhook).",
         )
     )
