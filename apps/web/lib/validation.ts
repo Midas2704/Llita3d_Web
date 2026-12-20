@@ -241,6 +241,13 @@ export const productoTiendaSchema = z.object({
 });
 export type ProductoTiendaInput = z.infer<typeof productoTiendaSchema>;
 
+// Edición rápida de stock desde /admin/tienda (igual que el toggle de
+// "visible": no exige el resto de productoTiendaSchema).
+export const stockTiendaSchema = z.object({
+  stock: z.coerce.number({ message: "Ingresa un stock válido." }).int().min(0),
+});
+export type StockTiendaInput = z.infer<typeof stockTiendaSchema>;
+
 // Panel Finanzas (/admin/finanzas): E07.
 export const crearGastoSchema = z.object({
   categoria: z.enum(CATEGORIAS_GASTO),

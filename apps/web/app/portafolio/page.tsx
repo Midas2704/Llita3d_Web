@@ -3,7 +3,10 @@ import FiltroPortafolio from "./FiltroPortafolio";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Portafolio — Llita.3D",
+  title: "Portafolio",
+  description:
+    "Conoce trabajos reales de impresión 3D hechos por Llita.3D: medallas, trofeos, llaveros, pins y proyectos a medida.",
+  alternates: { canonical: "/portafolio" },
 };
 
 export default async function PortafolioPage() {
