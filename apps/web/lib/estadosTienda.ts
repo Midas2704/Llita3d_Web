@@ -30,3 +30,22 @@ export type ProductoTienda = {
   visible: boolean;
   creadoEn: string;
 };
+
+// Disponibilidad vista por el cliente en /tienda: distingue lo que hay
+// armado y listo (entrega inmediata) de lo que habría que fabricar (por
+// encargo), sin exponer los estados internos de gestión (EN_PRODUCCION,
+// PROXIMAMENTE, etc.) que solo le sirven al panel admin.
+export const DISPONIBILIDADES = ["INMEDIATA", "ENCARGO", "SIN_STOCK"] as const;
+export type Disponibilidad = (typeof DISPONIBILIDADES)[number];
+
+export function disponibilidadTienda(producto: Pick<ProductoTienda, "estado" | "stock">): Disponibilidad {
+  if (producto.estado === "AGOTADO") return "SIN_STOCK";
+  if (producto.estado === "DISPONIBLE" && producto.stock > 0) return "INMEDIATA";
+  return "ENCARGO";
+}
+
+export const ETIQUETAS_DISPONIBILIDAD: Record<Disponibilidad, string> = {
+  INMEDIATA: "Entrega inmediata",
+  ENCARGO: "Por encargo",
+  SIN_STOCK: "Sin stock",
+};
