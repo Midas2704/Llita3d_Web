@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ProductoTienda } from "@/lib/estadosTienda";
+import { disponibilidadTienda, type ProductoTienda } from "@/lib/estadosTienda";
 
 export default function ComprarButton({
   producto,
@@ -16,7 +16,8 @@ export default function ComprarButton({
   const [comprando, setComprando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const disponible = producto.estado === "DISPONIBLE" && producto.stock > 0;
+  const disp = disponibilidadTienda(producto);
+  const disponible = disp === "INMEDIATA";
 
   async function comprar() {
     setComprando(true);
@@ -40,14 +41,26 @@ export default function ComprarButton({
     }
   }
 
-  if (!disponible) {
+  if (disp === "SIN_STOCK") {
     return (
       <button
         disabled
         className="mt-4 w-full rounded-full border border-border py-2 text-sm font-semibold text-muted-foreground"
       >
-        No disponible
+        Sin stock
       </button>
+    );
+  }
+
+  if (disp === "ENCARGO") {
+    const nota = `Me interesa pedir por encargo: ${producto.nombre}.`;
+    return (
+      <Link
+        href={`/cotizar?producto=otro&nota=${encodeURIComponent(nota)}`}
+        className="mt-4 block w-full rounded-full border border-primary py-2 text-center text-sm font-semibold text-primary transition-transform hover:scale-105 hover:bg-primary/10"
+      >
+        Solicitar por encargo
+      </Link>
     );
   }
 
