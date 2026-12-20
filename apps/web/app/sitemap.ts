@@ -11,8 +11,8 @@ const PAGINAS_ESTATICAS: Array<{ ruta: string; prioridad: number; frecuencia: Me
   { ruta: "/cotizar", prioridad: 0.8, frecuencia: "monthly" },
   { ruta: "/portafolio", prioridad: 0.7, frecuencia: "weekly" },
   { ruta: "/impresion-3d", prioridad: 0.7, frecuencia: "monthly" },
-  { ruta: "/materiales", prioridad: 0.6, frecuencia: "monthly" },
   { ruta: "/tarifas", prioridad: 0.6, frecuencia: "monthly" },
+  { ruta: "/privacidad", prioridad: 0.3, frecuencia: "yearly" },
   { ruta: "/nosotros", prioridad: 0.5, frecuencia: "monthly" },
   { ruta: "/contacto", prioridad: 0.5, frecuencia: "monthly" },
 ];
