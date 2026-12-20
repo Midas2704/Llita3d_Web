@@ -29,6 +29,7 @@ class ClienteResponse(BaseModel):
     email: str
     telefono: str
     direccion: str
+    emailVerificado: bool
     creadoEn: datetime
 
     @classmethod
@@ -39,13 +40,27 @@ class ClienteResponse(BaseModel):
             email=cliente.email,
             telefono=cliente.telefono,
             direccion=cliente.direccion,
+            emailVerificado=cliente.email_verificado,
             creadoEn=cliente.created_at,
         )
+
+
+class ReenviarVerificacionResponse(BaseModel):
+    mensaje: str
+    token: str | None = None
+
+
+class VerificarEmailResponse(BaseModel):
+    mensaje: str
 
 
 class ClienteConTokenResponse(BaseModel):
     cliente: ClienteResponse
     access_token: str
+    # Solo viene si no hay RESEND_API_KEY configurada (modo desarrollo/prueba,
+    # mismo patrón que recuperar contraseña): permite verificar el correo sin
+    # depender de un email real.
+    tokenVerificacion: str | None = None
 
 
 class EventoHistorialResponse(BaseModel):

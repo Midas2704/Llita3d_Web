@@ -12,8 +12,8 @@ personalizados, saldo al recibir. La tienda (compra directa) sigue pagando
   PAGADO_COMPLETO (saldo confirmado). PAGADO sigue significando "100% pagado
   de una vez" (tienda).
 
-Revision ID: 0026
-Revises: 0025
+Revision ID: 0030
+Revises: 0029
 Create Date: 2026-12-20
 
 """
@@ -24,8 +24,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0029"
-down_revision: Union[str, None] = "0028"
+revision: str = "0030"
+down_revision: Union[str, None] = "0029"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

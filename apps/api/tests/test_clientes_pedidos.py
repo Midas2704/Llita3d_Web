@@ -30,7 +30,15 @@ def _registrar_cliente(email: str) -> dict:
         },
     )
     assert response.status_code == 201, response.text
-    return response.json()
+    datos = response.json()
+    # Sin RESEND_API_KEY (entorno de pruebas) el token de verificación viene
+    # en la respuesta: se usa acá para dejar la cuenta verificada, ya que
+    # comprar/pagar lo exige.
+    verificacion = client.get(
+        "/api/v1/clientes/verificar-email", params={"token": datos["tokenVerificacion"]}
+    )
+    assert verificacion.status_code == 200, verificacion.text
+    return datos
 
 
 def test_registro_y_login_cliente() -> None:

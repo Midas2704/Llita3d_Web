@@ -30,7 +30,12 @@ def _registrar_cliente(email: str) -> dict:
         },
     )
     assert response.status_code == 201, response.text
-    return response.json()
+    datos = response.json()
+    verificacion = client.get(
+        "/api/v1/clientes/verificar-email", params={"token": datos["tokenVerificacion"]}
+    )
+    assert verificacion.status_code == 200, verificacion.text
+    return datos
 
 
 def test_compra_directa_y_calificacion() -> None:

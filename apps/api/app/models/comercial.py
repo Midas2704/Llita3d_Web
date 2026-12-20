@@ -134,6 +134,9 @@ class Cliente(Base):
     telefono: Mapped[str] = mapped_column(String(30), default="")
     direccion: Mapped[str] = mapped_column(String(200), default="")
     is_active: Mapped[bool] = mapped_column(default=True)
+    email_verificado: Mapped[bool] = mapped_column(default=False)
+    token_verificacion_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    token_verificacion_expira: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     pedidos: Mapped[list["Pedido"]] = relationship(back_populates="cliente")
