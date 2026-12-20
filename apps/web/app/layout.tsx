@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import LogoWatermark from "@/components/LogoWatermark";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import BannerPromocional from "@/components/BannerPromocional";
+import CookieBanner from "@/components/CookieBanner";
 import { obtenerConfiguracionMarca, hexAHslTriple, urlImagenMarca } from "@/lib/marca";
 import type { ConfiguracionMarca } from "@/lib/marca";
 import { listarMensajesBannerPublico } from "@/lib/marketing";
@@ -101,6 +102,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           redesSociales={marca.redesSociales}
         />
         <WhatsAppButton numero={marca.whatsapp} />
+        <CookieBanner />
       </body>
     </html>
   );

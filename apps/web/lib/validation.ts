@@ -280,6 +280,16 @@ export const configuracionPagosSchema = z.object({
 });
 export type ConfiguracionPagosInput = z.infer<typeof configuracionPagosSchema>;
 
+// Términos y condiciones (/admin/configuracion/terminos).
+export const terminosCondicionesSchema = z.object({
+  condicionesGenerales: z.string().trim().min(1, "Este texto no puede quedar vacío.").max(20000).optional(),
+  plazosEntrega: z.string().trim().min(1, "Este texto no puede quedar vacío.").max(20000).optional(),
+  condicionesPago: z.string().trim().min(1, "Este texto no puede quedar vacío.").max(20000).optional(),
+  cancelaciones: z.string().trim().min(1, "Este texto no puede quedar vacío.").max(20000).optional(),
+  politicaDevoluciones: z.string().trim().min(1, "Este texto no puede quedar vacío.").max(20000).optional(),
+});
+export type TerminosCondicionesInput = z.infer<typeof terminosCondicionesSchema>;
+
 // Configuración de marca (/admin/configuracion/marca).
 export const configuracionMarcaSchema = z.object({
   nombreNegocio: z.string().trim().min(1, "Ingresa el nombre del negocio.").max(120).optional(),
