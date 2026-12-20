@@ -11,7 +11,12 @@ type Params = { params: { categoria: string } };
 
 export function generateMetadata({ params }: Params) {
   const categoria = getCategoria(params.categoria);
-  return { title: categoria ? `${categoria.nombre} — Llita.3D` : "Catálogo — Llita.3D" };
+  if (!categoria) return { title: "Catálogo" };
+  return {
+    title: categoria.nombre,
+    description: `${categoria.descripcion} Impresión 3D personalizada con Llita.3D.`,
+    alternates: { canonical: `/catalogo/${categoria.slug}` },
+  };
 }
 
 export default async function CategoriaPage({ params }: Params) {

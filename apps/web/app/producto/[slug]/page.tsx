@@ -4,14 +4,39 @@ import { obtenerProductoPublico } from "@/lib/catalogo";
 import { getCategoria } from "@/data/categorias";
 import ProductoGaleria from "@/components/ProductoGaleria";
 import TextoFormateado from "@/components/TextoFormateado";
+import { esFotoReal } from "@/components/ProductoFoto";
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo";
+import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
 type Params = { params: { slug: string } };
 
-export async function generateMetadata({ params }: Params) {
+function imagenOgProducto(imagenes: string[]): string {
+  const foto = imagenes.find((img) => img.startsWith("http://") || img.startsWith("https://"));
+  return foto ?? DEFAULT_OG_IMAGE;
+}
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const producto = await obtenerProductoPublico(params.slug);
-  return { title: producto ? `${producto.nombre} — Llita.3D` : "Producto — Llita.3D" };
+  if (!producto) return { title: "Producto" };
+
+  const descripcion = producto.descripcion
+    ? producto.descripcion.slice(0, 160)
+    : `${producto.nombre}, impresión 3D personalizada con Llita.3D.`;
+  const imagen = imagenOgProducto(producto.imagenes);
+
+  return {
+    title: producto.nombre,
+    description: descripcion,
+    alternates: { canonical: `/producto/${producto.slug}` },
+    openGraph: {
+      title: producto.nombre,
+      description: descripcion,
+      url: `${SITE_URL}/producto/${producto.slug}`,
+      images: [{ url: imagen }],
+    },
+  };
 }
 
 export default async function ProductoPage({ params }: Params) {
@@ -20,8 +45,28 @@ export default async function ProductoPage({ params }: Params) {
 
   const categoria = getCategoria(producto.categoriaSlug);
 
+  const jsonLdProducto = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: producto.nombre,
+    description: producto.descripcion || producto.nombre,
+    image: imagenOgProducto(producto.imagenes),
+    category: categoria?.nombre,
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "CLP",
+      price: producto.precioDesde,
+      availability: "https://schema.org/InStock",
+      url: `${SITE_URL}/producto/${producto.slug}`,
+    },
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdProducto) }}
+      />
       {categoria && (
         <Link href={`/catalogo/${categoria.slug}`} className="text-sm text-primary hover:underline">
           ← {categoria.nombre}

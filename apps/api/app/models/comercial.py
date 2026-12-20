@@ -119,6 +119,29 @@ class Pedido(Base):
     calificacion: Mapped["CalificacionPedido | None"] = relationship(
         back_populates="pedido", uselist=False, cascade="all, delete-orphan"
     )
+    items: Mapped[list["ItemPedido"]] = relationship(
+        back_populates="pedido", order_by="ItemPedido.id", cascade="all, delete-orphan"
+    )
+
+
+class ItemPedido(Base):
+    """Desglose de un pedido con más de un producto, creado desde el carrito
+    de /tienda (ver POST /pedidos/compra-carrito). producto_slug/producto_nombre
+    /cantidad/total en Pedido siguen siendo un resumen agregado (para no romper
+    las vistas que ya existían con un solo producto por pedido); el detalle por
+    producto vive acá."""
+
+    __tablename__ = "items_pedido"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    pedido_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("pedidos.id"), nullable=False)
+    producto_slug: Mapped[str] = mapped_column(String(120), nullable=False)
+    producto_nombre: Mapped[str] = mapped_column(String(200), nullable=False)
+    cantidad: Mapped[int] = mapped_column(Integer, nullable=False)
+    precio_unitario: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    subtotal: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+
+    pedido: Mapped[Pedido] = relationship(back_populates="items")
 
 
 class EventoHistorialPedido(Base):

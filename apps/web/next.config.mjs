@@ -14,6 +14,13 @@ const nextConfig = {
         destination: "/producto/llavero-nfc",
         permanent: true,
       },
+      // /materiales e /impresion-3d tenían contenido duplicado (máquinas y
+      // materiales); se fusionaron en /impresion-3d.
+      {
+        source: "/materiales",
+        destination: "/impresion-3d",
+        permanent: true,
+      },
     ];
   },
 };

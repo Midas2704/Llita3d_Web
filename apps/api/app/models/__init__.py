@@ -15,6 +15,7 @@ from app.models.finanzas import Gasto  # noqa: F401
 from app.models.logistica import Envio  # noqa: F401
 from app.models.marca import ConfiguracionMarca, MedioHero  # noqa: F401
 from app.models.marketing import Campana, TrabajoPortafolio  # noqa: F401
+from app.models.nosotros import MiembroEquipo, PaginaNosotros  # noqa: F401
 from app.models.produccion import (  # noqa: F401
     ConfiguracionPrecioMaterial,
     ItemInventario,
@@ -24,3 +25,4 @@ from app.models.produccion import (  # noqa: F401
 )
 from app.models.rbac import Permission, Role, RolePermission, User, UserRole  # noqa: F401
 from app.models.tarifas import TarifaBase  # noqa: F401
+from app.models.terminos import TerminosCondiciones  # noqa: F401

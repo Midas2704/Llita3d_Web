@@ -18,6 +18,7 @@ from app.models.comercial import (
     Cliente,
     EstadoPedido,
     EventoHistorialPedido,
+    ItemPedido,
     MetodoPago,
     PagoPedido,
     Pedido,
@@ -28,6 +29,7 @@ from app.schemas.comercial import (
     ActualizarEnvioPedidoRequest,
     ActualizarEstadoPedidoRequest,
     CalificarPedidoRequest,
+    CompraCarritoRequest,
     CompraDirectaRequest,
     ConfirmarPagoRequest,
     CrearPedidoRequest,
@@ -57,7 +59,10 @@ ROLES_GESTION_PEDIDOS = (
 
 def _query_base(db: Session):
     return select(Pedido).options(
-        joinedload(Pedido.cliente), joinedload(Pedido.historial), joinedload(Pedido.pago)
+        joinedload(Pedido.cliente),
+        joinedload(Pedido.historial),
+        joinedload(Pedido.pago),
+        joinedload(Pedido.items),
     )
 
 
@@ -142,6 +147,69 @@ def comprar_directo(
     db.add(
         EventoHistorialPedido(
             pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO, nota="Compra inmediata desde /tienda."
+        )
+    )
+    db.add(
+        EventoHistorialPedido(
+            pedido_id=pedido.id,
+            estado=EstadoPedido.COTIZADO,
+            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", "."),
+        )
+    )
+    db.commit()
+    return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
+
+
+@router.post("/compra-carrito", response_model=PedidoResponse, status_code=status.HTTP_201_CREATED)
+def comprar_carrito(
+    payload: CompraCarritoRequest,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> PedidoResponse:
+    """Cliente autenticado: checkout del carrito de /tienda con uno o más
+    productos distintos. Crea UN pedido (igual que /compra-directa) con un
+    ItemPedido por cada producto del carrito; producto_nombre/cantidad/total
+    del pedido quedan como resumen agregado para no romper las vistas que
+    asumen un solo producto por pedido."""
+    _requerir_email_verificado(cliente)
+    items = payload.items
+    total = round(sum(item.precioUnitario * item.cantidad for item in items), 2)
+    cantidad_total = sum(item.cantidad for item in items)
+    if len(items) == 1:
+        producto_slug = items[0].productoSlug
+        producto_nombre = items[0].productoNombre
+    else:
+        producto_slug = "carrito"
+        producto_nombre = f"{items[0].productoNombre} y {len(items) - 1} producto(s) más"
+
+    referencia = _generar_referencia_pedido()
+    pedido = Pedido(
+        referencia=referencia,
+        cliente_id=cliente.id,
+        producto_slug=producto_slug,
+        producto_nombre=producto_nombre,
+        cantidad=cantidad_total,
+        estado=EstadoPedido.COTIZADO,
+        total=total,
+    )
+    db.add(pedido)
+    db.flush()
+    for item in items:
+        db.add(
+            ItemPedido(
+                pedido_id=pedido.id,
+                producto_slug=item.productoSlug,
+                producto_nombre=item.productoNombre,
+                cantidad=item.cantidad,
+                precio_unitario=item.precioUnitario,
+                subtotal=round(item.precioUnitario * item.cantidad, 2),
+            )
+        )
+    db.add(
+        EventoHistorialPedido(
+            pedido_id=pedido.id,
+            estado=EstadoPedido.SOLICITADO,
+            nota="Compra inmediata desde el carrito de /tienda.",
         )
     )
     db.add(

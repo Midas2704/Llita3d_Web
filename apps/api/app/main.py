@@ -18,6 +18,7 @@ from app.api.v1 import (
     logistica,
     marca,
     marketing,
+    nosotros,
     pedidos,
     portafolio,
     submissions,
@@ -62,6 +63,7 @@ app.include_router(configuracion.router, prefix="/api/v1")
 app.include_router(tarifas.router, prefix="/api/v1")
 app.include_router(ia_diseno.router, prefix="/api/v1")
 app.include_router(marca.router, prefix="/api/v1")
+app.include_router(nosotros.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")
