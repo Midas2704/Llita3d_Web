@@ -13,9 +13,8 @@ type HeroProps = {
 
 // Hero animado de la home: texto que entra en cascada + formas flotantes de
 // fondo. El espacio derecho muestra una única imagen o GIF administrado
-// desde /admin/configuracion/marca (sin carrusel ni animación del isotipo
-// por defecto). Sin imagen configurada, el texto y los botones se centran
-// y el Hero mantiene el mismo fondo, sin placeholder.
+// desde /admin/configuracion/marca; sin nada configurado ahí, la home (ver
+// app/page.tsx) pasa por defecto el GIF animado del isotipo (public/hero.gif).
 export default function Hero({
   nombreNegocio = "Llita.3D",
   slogan = "Medallas, trofeos, llaveros, pins y merchandising corporativo, impresos en 3D y personalizados a tu medida.",
