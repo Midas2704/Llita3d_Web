@@ -13,9 +13,11 @@ export default async function TarifasEnvioAdminPage() {
       <Link href="/admin/logistica" className="text-sm text-primary hover:underline">
         ← Volver a Logística
       </Link>
-      <h1 className="mt-4 text-2xl font-bold">Tarifas de envío por región</h1>
+      <h1 className="mt-4 text-2xl font-bold">Tarifas de envío por zona</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        El checkout del cliente ofrece estas regiones (y siempre la opción de retiro en taller sin costo).
+        El checkout del cliente ofrece estas zonas (y siempre la opción de retiro en taller sin costo).
+        Puedes crear una tarifa por región (Ej: Metropolitana) o por comuna específica (Ej: Providencia)
+        según lo que necesites cobrar.
       </p>
 
       <TarifasEnvioPanel tarifasIniciales={tarifas} />
