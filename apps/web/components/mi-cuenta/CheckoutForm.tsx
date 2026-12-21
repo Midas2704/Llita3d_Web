@@ -150,7 +150,7 @@ export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
       {tarifas.length > 0 && (
         <div>
           <label className="block text-sm font-medium">
-            Envío
+            Envío (región o comuna)
             <select
               className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
               value={region}

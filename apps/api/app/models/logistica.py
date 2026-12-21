@@ -37,10 +37,13 @@ class Envio(Base):
 
 
 class TarifaEnvio(Base):
-    """Tarifa de envío por región, editable desde /admin/logistica/tarifas.
-    El checkout del cliente (/mi-cuenta/pedidos/[id]/pago) lee las activas
-    para armar el selector de región; "Retiro en taller" no vive acá, se
-    ofrece siempre en el frontend con costo 0."""
+    """Tarifa de envío por región o comuna, editable desde
+    /admin/logistica/tarifas. `region` es texto libre: puede ser una región
+    completa (Ej: "Metropolitana") o una comuna específica (Ej:
+    "Providencia") cuando Jefa necesita un precio más fino. El checkout del
+    cliente (/mi-cuenta/pedidos/[id]/pago) lee las activas para armar el
+    selector de envío; "Retiro en taller" no vive acá, se ofrece siempre en
+    el frontend con costo 0."""
 
     __tablename__ = "tarifas_envio"
 
