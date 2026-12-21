@@ -65,7 +65,18 @@ export default async function Home() {
                 posicionY: marca.heroPosicionY,
                 zoom: marca.heroZoom,
               }
-            : null
+            : {
+                // Sin imagen configurada desde /admin/configuracion/marca,
+                // se muestra el GIF animado del isotipo por defecto.
+                url: "/hero.gif",
+                alt: marca?.nombreNegocio || "Llita.3D",
+                urlMobile: null,
+                altMobile: null,
+                ajuste: "cover",
+                posicionX: 50,
+                posicionY: 50,
+                zoom: 100,
+              }
         }
       />
 
