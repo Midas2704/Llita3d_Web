@@ -57,6 +57,8 @@ export default function NosotrosAdminPanel({
     const formData = new FormData(formulario);
     const visibleInput = formulario.elements.namedItem("visible") as HTMLInputElement | null;
     formData.set("visible", String(visibleInput?.checked ?? true));
+    const fotoInput = formulario.elements.namedItem("foto") as HTMLInputElement | null;
+    if (!fotoInput?.files?.length) formData.delete("foto");
     setCreando(true);
     setEstadoCrear({ tipo: "idle" });
     try {
