@@ -10,11 +10,14 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 RUN useradd --create-home appuser && chown -R appuser:appuser /app
-USER appuser
+RUN chmod +x docker-entrypoint.sh
 
 EXPOSE 8000
 
-# Sin --reload (dev-only) y con varios workers. Las migraciones corren al
-# arrancar el contenedor para que un despliegue nunca quede con el esquema
-# desactualizado.
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"]
+# El contenedor arranca como root: docker-entrypoint.sh corrige el dueño del
+# volumen de /app/uploads (Docker lo crea de dueño root si no existía antes
+# en la imagen) y recién ahí baja privilegios a "appuser" para correr
+# migraciones (alembic upgrade head, para que un despliegue nunca quede con
+# el esquema desactualizado) y la app, sin --reload (dev-only) y con varios
+# workers.
+ENTRYPOINT ["./docker-entrypoint.sh"]
