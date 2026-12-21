@@ -42,7 +42,7 @@ export default async function TrabajoPage({ params }: Params) {
       <img
         src={urlImagenPortafolio(trabajo.imagenUrl)}
         alt={trabajo.titulo}
-        className="mt-6 h-80 w-full rounded-xl object-cover sm:h-96"
+        className="mt-6 max-h-[32rem] w-full rounded-xl bg-background object-contain"
       />
 
       <p className="mt-6 text-muted-foreground">{trabajo.descripcion}</p>

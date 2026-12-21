@@ -282,7 +282,7 @@ export default function PortafolioAdminLista({
             <img
               src={urlImagenPortafolio(trabajo.imagenUrl)}
               alt={trabajo.titulo}
-              className="h-32 w-full rounded-lg object-cover sm:w-32"
+              className="h-32 w-full rounded-lg bg-background object-contain sm:w-32"
             />
             <div className="flex-1">
               {trabajo.titulo === TITULO_PENDIENTE && (
