@@ -271,7 +271,7 @@ export default function NosotrosAdminPanel({
               <img
                 src={urlFotoMiembro(miembro.fotoUrl)}
                 alt={miembro.nombre}
-                className="h-32 w-full rounded-lg object-cover sm:w-32"
+                className="h-32 w-full rounded-lg bg-background object-contain sm:w-32"
               />
             ) : (
               <div className="flex h-32 w-full items-center justify-center rounded-lg bg-surface text-xs text-muted-foreground sm:w-32">
