@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { obtenerPedido } from "@/lib/pedidos";
+import { listarPedidos, obtenerPedido } from "@/lib/pedidos";
 import { obtenerOrdenTallerDePedido } from "@/lib/taller";
 import { Star } from "lucide-react";
 import EstadoBadge from "@/components/EstadoBadge";
@@ -9,6 +9,7 @@ import PagoInfo from "@/components/PagoInfo";
 import CambiarEstadoForm from "@/components/admin/CambiarEstadoForm";
 import ConfirmarPagoForm from "@/components/admin/ConfirmarPagoForm";
 import RegistrarPagoManualForm from "@/components/admin/RegistrarPagoManualForm";
+import EditorEtiquetas from "@/components/admin/EditorEtiquetas";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,10 @@ export default async function PedidoAdminPage({ params }: Params) {
   const pedido = await obtenerPedido(params.id);
   if (!pedido) notFound();
   const ordenTaller = await obtenerOrdenTallerDePedido(pedido.id);
+  const todos = await listarPedidos();
+  const sugerenciasEtiquetas = Array.from(new Set(todos.flatMap((p) => p.etiquetas ?? []))).sort((a, b) =>
+    a.localeCompare(b),
+  );
 
   return (
     <div>
@@ -113,6 +118,8 @@ export default async function PedidoAdminPage({ params }: Params) {
           )}
         </div>
       )}
+
+      <EditorEtiquetas pedido={pedido} sugerencias={sugerenciasEtiquetas} />
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
         <div>

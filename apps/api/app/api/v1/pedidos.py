@@ -31,6 +31,7 @@ from app.models.rbac import RoleName, User
 from app.schemas.comercial import (
     ActualizarEnvioPedidoRequest,
     ActualizarEstadoPedidoRequest,
+    ActualizarEtiquetasPedidoRequest,
     CalificarPedidoRequest,
     CompraCarritoRequest,
     CompraDirectaRequest,
@@ -58,6 +59,8 @@ ROLES_GESTION_PEDIDOS = (
     RoleName.FINANZAS,
 )
 
+ROLES_ETIQUETAS_PEDIDOS = (RoleName.SUPERADMIN, RoleName.COMERCIAL, RoleName.CRM)
+
 
 def _query_base(db: Session):
     return select(Pedido).options(
@@ -74,11 +77,15 @@ def _query_base(db: Session):
     dependencies=[Depends(require_roles(*ROLES_GESTION_PEDIDOS))],
 )
 def listar(
-    cliente_email: str | None = Query(default=None), db: Session = Depends(get_db)
+    cliente_email: str | None = Query(default=None),
+    etiqueta: str | None = Query(default=None),
+    db: Session = Depends(get_db),
 ) -> list[PedidoResponse]:
     stmt = _query_base(db)
     if cliente_email:
         stmt = stmt.join(Cliente).where(Cliente.email.ilike(cliente_email))
+    if etiqueta:
+        stmt = stmt.where(Pedido.etiquetas.any(etiqueta))
     pedidos = db.scalars(stmt.order_by(Pedido.created_at.desc())).unique().all()
     return [PedidoResponse.from_model(p) for p in pedidos]
 
@@ -302,6 +309,30 @@ def actualizar_estado(
     elif payload.estado == EstadoPedido.LISTO:
         enviar_pedido_listo(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
 
+    return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
+
+
+@router.put("/{pedido_id}/etiquetas", response_model=PedidoResponse)
+def actualizar_etiquetas(
+    pedido_id: str,
+    payload: ActualizarEtiquetasPedidoRequest,
+    request: Request,
+    actor: User = Depends(require_roles(*ROLES_ETIQUETAS_PEDIDOS)),
+    db: Session = Depends(get_db),
+) -> PedidoResponse:
+    pedido = _obtener_o_404(db, pedido_id)
+    pedido.etiquetas = payload.etiquetas
+    db.add(pedido)
+    registrar_auditoria(
+        db,
+        actor=actor,
+        accion="PEDIDO_ETIQUETAS_ACTUALIZADAS",
+        entidad="Pedido",
+        entidad_id=str(pedido.id),
+        detalle=f"{pedido.referencia}: etiquetas -> {', '.join(payload.etiquetas) or '(ninguna)'}",
+        ip=client_ip(request),
+    )
+    db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 
