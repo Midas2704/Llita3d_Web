@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosPorCategoria } from "@/lib/catalogo";
-import ProductoFoto from "@/components/ProductoFoto";
+import ProductoFotoZoom from "@/components/ProductoFotoZoom";
 import RevealGrid from "@/components/RevealGrid";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +67,7 @@ export default async function CategoriaPage({ params }: Params) {
               href={`/producto/${p.slug}`}
               className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
             >
-              <ProductoFoto
+              <ProductoFotoZoom
                 imagenes={p.imagenes}
                 seed={p.slug}
                 label={p.nombre}

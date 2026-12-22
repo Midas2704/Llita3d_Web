@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import type { Producto } from "@/lib/catalogo";
 import type { CategoriaCatalogo } from "@/lib/catalogoCategoriasTypes";
-import ProductoFoto from "@/components/ProductoFoto";
+import ProductoFotoZoom from "@/components/ProductoFotoZoom";
 import RevealGrid from "@/components/RevealGrid";
 
 // Resalta la primera coincidencia de `consulta` dentro de `texto` (sin
@@ -84,7 +84,7 @@ export default function CatalogoLista({
               href={`/producto/${p.slug}`}
               className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
             >
-              <ProductoFoto
+              <ProductoFotoZoom
                 imagenes={p.imagenes}
                 seed={p.slug}
                 label={p.nombre}
