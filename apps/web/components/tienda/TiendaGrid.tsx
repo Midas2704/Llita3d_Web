@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import RevealGrid from "@/components/RevealGrid";
 import ComprarButton from "@/components/tienda/ComprarButton";
@@ -80,15 +81,19 @@ export default function TiendaGrid({
                 key={p.id}
                 className="overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
               >
-                {p.imagen ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.imagen} alt={p.nombre} className="h-44 w-full bg-background object-contain" />
-                ) : (
-                  <PlaceholderImage seed={p.id} label={p.nombre} className="h-44 w-full" />
-                )}
+                <Link href={`/tienda/${p.id}`}>
+                  {p.imagen ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.imagen} alt={p.nombre} className="h-44 w-full bg-background object-contain" />
+                  ) : (
+                    <PlaceholderImage seed={p.id} label={p.nombre} className="h-44 w-full" />
+                  )}
+                </Link>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-semibold">{p.nombre}</p>
+                    <Link href={`/tienda/${p.id}`} className="font-semibold hover:text-primary">
+                      {p.nombre}
+                    </Link>
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${COLORES_DISPONIBILIDAD[disp]}`}
                     >
