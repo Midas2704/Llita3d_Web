@@ -5,10 +5,14 @@ import { obtenerTokenStaff } from "./session";
 // recibidos desde la web pública. Antes se guardaban en un archivo JSON
 // local (efímero en serverless); ahora viven en Postgres vía apps/api
 // (tabla `submissions`, ver app/api/v1/submissions.py).
+// Cotizaciones grupales (clubes, colegios, eventos) reutilizan tipo
+// SOLICITUD_COTIZACION y la numeración SOL-xxxx; se distinguen por
+// datos.tipoSolicitud === "COTIZACION_GRUPAL" (ver cotizacionGrupalSchema).
 export type Submission = {
   referencia: string;
   tipo: "SOLICITUD_COTIZACION" | "CONTACTO";
   recibidoEn: string;
+  tipoSolicitud?: "COTIZACION_GRUPAL";
   [campo: string]: unknown;
 };
 
