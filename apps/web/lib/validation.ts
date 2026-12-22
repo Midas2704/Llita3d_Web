@@ -359,3 +359,10 @@ export const actualizarMensajeBannerSchema = z.object({
   activo: z.boolean().optional(),
 });
 export type ActualizarMensajeBannerInput = z.infer<typeof actualizarMensajeBannerSchema>;
+
+// Favoritos del cliente (/mi-cuenta/favoritos): catálogo, tienda o portafolio.
+export const agregarFavoritoSchema = z.object({
+  itemTipo: z.enum(["producto", "tienda", "portafolio"]),
+  itemId: z.string().trim().min(1).max(160),
+});
+export type AgregarFavoritoInput = z.infer<typeof agregarFavoritoSchema>;

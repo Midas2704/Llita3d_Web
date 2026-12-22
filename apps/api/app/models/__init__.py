@@ -4,6 +4,8 @@ from app.models.comercial import (  # noqa: F401
     Cliente,
     EstadoPedido,
     EventoHistorialPedido,
+    Favorito,
+    ItemFavoritoTipo,
     MetodoPago,
     PagoPedido,
     Pedido,

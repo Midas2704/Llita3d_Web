@@ -1,5 +1,6 @@
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosTiendaPublico } from "@/lib/tienda";
+import { listarFavoritos } from "@/lib/favoritos";
 import { obtenerSesionCliente } from "@/lib/session";
 import TiendaGrid from "@/components/tienda/TiendaGrid";
 
@@ -13,11 +14,13 @@ export const metadata = {
 };
 
 export default async function TiendaPage() {
-  const [productos, sesion, categorias] = await Promise.all([
+  const [productos, sesion, categorias, favoritos] = await Promise.all([
     listarProductosTiendaPublico(),
     obtenerSesionCliente(),
     listarCategoriasPublicas(),
+    listarFavoritos(),
   ]);
+  const favoritosTienda = new Set(favoritos.filter((f) => f.itemTipo === "tienda").map((f) => f.itemId));
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -29,7 +32,12 @@ export default async function TiendaPage() {
         Trabajos ya hechos, listos para comprar al instante: sin cotización, con precio y stock fijos.
       </p>
 
-      <TiendaGrid productos={productos} categorias={categorias} sesionActiva={Boolean(sesion)} />
+      <TiendaGrid
+        productos={productos}
+        categorias={categorias}
+        sesionActiva={Boolean(sesion)}
+        favoritos={favoritosTienda}
+      />
     </div>
   );
 }

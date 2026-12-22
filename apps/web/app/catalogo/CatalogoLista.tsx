@@ -7,6 +7,7 @@ import type { Producto } from "@/lib/catalogo";
 import type { CategoriaCatalogo } from "@/lib/catalogoCategoriasTypes";
 import ProductoFoto from "@/components/ProductoFoto";
 import RevealGrid from "@/components/RevealGrid";
+import FavoritoButton from "@/components/FavoritoButton";
 
 // Resalta la primera coincidencia de `consulta` dentro de `texto` (sin
 // distinguir mayúsculas/minúsculas), envolviéndola en <mark>.
@@ -27,9 +28,13 @@ function resaltar(texto: string, consulta: string) {
 export default function CatalogoLista({
   productos,
   categorias,
+  favoritos,
+  autenticado,
 }: {
   productos: Producto[];
   categorias: CategoriaCatalogo[];
+  favoritos: Set<string>;
+  autenticado: boolean;
 }) {
   const [busqueda, setBusqueda] = useState("");
 
@@ -84,12 +89,21 @@ export default function CatalogoLista({
               href={`/producto/${p.slug}`}
               className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
             >
-              <ProductoFoto
-                imagenes={p.imagenes}
-                seed={p.slug}
-                label={p.nombre}
-                className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105"
-              />
+              <div className="relative">
+                <ProductoFoto
+                  imagenes={p.imagenes}
+                  seed={p.slug}
+                  label={p.nombre}
+                  className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105"
+                />
+                <FavoritoButton
+                  itemTipo="producto"
+                  itemId={p.slug}
+                  inicial={favoritos.has(p.slug)}
+                  autenticado={autenticado}
+                  className="absolute right-2 top-2 rounded-full bg-background/80 p-2 text-primary shadow-sm backdrop-blur transition-transform hover:scale-110"
+                />
+              </div>
               <div className="flex flex-1 flex-col p-4">
                 <p className="font-semibold leading-snug group-hover:text-primary">
                   {resaltar(p.nombre, busqueda)}

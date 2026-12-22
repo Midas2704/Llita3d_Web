@@ -1,4 +1,6 @@
 import { listarPortafolioPublico } from "@/lib/portafolio";
+import { listarFavoritos } from "@/lib/favoritos";
+import { obtenerSesionCliente } from "@/lib/session";
 import FiltroPortafolio from "./FiltroPortafolio";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +12,14 @@ export const metadata = {
 };
 
 export default async function PortafolioPage() {
-  const trabajos = await listarPortafolioPublico();
+  const [trabajos, sesion, favoritos] = await Promise.all([
+    listarPortafolioPublico(),
+    obtenerSesionCliente(),
+    listarFavoritos(),
+  ]);
+  const favoritosPortafolio = new Set(
+    favoritos.filter((f) => f.itemTipo === "portafolio").map((f) => f.itemId),
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -23,7 +32,7 @@ export default async function PortafolioPage() {
       </p>
 
       {/* RF-WEB-POR-002: filtros por categoría */}
-      <FiltroPortafolio trabajos={trabajos} />
+      <FiltroPortafolio trabajos={trabajos} favoritos={favoritosPortafolio} autenticado={Boolean(sesion)} />
     </div>
   );
 }

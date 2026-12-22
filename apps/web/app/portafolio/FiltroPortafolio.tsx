@@ -4,8 +4,17 @@ import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { urlImagenPortafolio, type TrabajoPortafolio } from "@/lib/portafolioCliente";
+import FavoritoButton from "@/components/FavoritoButton";
 
-export default function FiltroPortafolio({ trabajos }: { trabajos: TrabajoPortafolio[] }) {
+export default function FiltroPortafolio({
+  trabajos,
+  favoritos,
+  autenticado,
+}: {
+  trabajos: TrabajoPortafolio[];
+  favoritos: Set<string>;
+  autenticado: boolean;
+}) {
   const categorias = Array.from(new Set(trabajos.map((t) => t.categoria))).sort();
   const filtros: { valor: string; etiqueta: string }[] = [
     { valor: "todos", etiqueta: "Todos" },
@@ -55,11 +64,20 @@ export default function FiltroPortafolio({ trabajos }: { trabajos: TrabajoPortaf
               className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-shadow hover:border-primary/40 hover:shadow-lg"
             >
               <Link href={`/portafolio/${t.id}`} className="group block">
-                <img
-                  src={urlImagenPortafolio(t.imagenUrl)}
-                  alt={t.titulo}
-                  className="h-44 w-full bg-background object-contain"
-                />
+                <div className="relative">
+                  <img
+                    src={urlImagenPortafolio(t.imagenUrl)}
+                    alt={t.titulo}
+                    className="h-44 w-full bg-background object-contain"
+                  />
+                  <FavoritoButton
+                    itemTipo="portafolio"
+                    itemId={t.id}
+                    inicial={favoritos.has(t.id)}
+                    autenticado={autenticado}
+                    className="absolute right-2 top-2 rounded-full bg-background/80 p-2 text-primary shadow-sm backdrop-blur transition-transform hover:scale-110"
+                  />
+                </div>
                 <div className="p-4">
                   <p className="font-semibold group-hover:text-primary">{t.titulo}</p>
                   <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">{t.categoria}</p>

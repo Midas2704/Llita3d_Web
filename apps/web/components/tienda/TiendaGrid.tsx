@@ -4,6 +4,7 @@ import { useState } from "react";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import RevealGrid from "@/components/RevealGrid";
 import ComprarButton from "@/components/tienda/ComprarButton";
+import FavoritoButton from "@/components/FavoritoButton";
 import {
   DISPONIBILIDADES,
   ETIQUETAS_DISPONIBILIDAD,
@@ -22,10 +23,12 @@ export default function TiendaGrid({
   productos,
   categorias,
   sesionActiva,
+  favoritos,
 }: {
   productos: ProductoTienda[];
   categorias: Categoria[];
   sesionActiva: boolean;
+  favoritos: Set<string>;
 }) {
   const [categoria, setCategoria] = useState<string>("todas");
   const [disponibilidad, setDisponibilidad] = useState<string>("todas");
@@ -80,12 +83,21 @@ export default function TiendaGrid({
                 key={p.id}
                 className="overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
               >
-                {p.imagen ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.imagen} alt={p.nombre} className="h-44 w-full bg-background object-contain" />
-                ) : (
-                  <PlaceholderImage seed={p.id} label={p.nombre} className="h-44 w-full" />
-                )}
+                <div className="relative">
+                  {p.imagen ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.imagen} alt={p.nombre} className="h-44 w-full bg-background object-contain" />
+                  ) : (
+                    <PlaceholderImage seed={p.id} label={p.nombre} className="h-44 w-full" />
+                  )}
+                  <FavoritoButton
+                    itemTipo="tienda"
+                    itemId={p.id}
+                    inicial={favoritos.has(p.id)}
+                    autenticado={sesionActiva}
+                    className="absolute right-2 top-2 rounded-full bg-background/80 p-2 text-primary shadow-sm backdrop-blur transition-transform hover:scale-110"
+                  />
+                </div>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold">{p.nombre}</p>

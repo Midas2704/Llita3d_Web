@@ -2,7 +2,14 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field
 
-from app.models.comercial import EstadoPedido, MetodoPago, OrigenPedido, TipoPago, TipoSubmission
+from app.models.comercial import (
+    EstadoPedido,
+    ItemFavoritoTipo,
+    MetodoPago,
+    OrigenPedido,
+    TipoPago,
+    TipoSubmission,
+)
 
 
 class RegistroClienteRequest(BaseModel):
@@ -277,6 +284,24 @@ class CalificacionRecienteResponse(BaseModel):
     comentario: str
     nombreCliente: str
     productoNombre: str
+
+
+class FavoritoRequest(BaseModel):
+    itemTipo: ItemFavoritoTipo
+    itemId: str = Field(min_length=1, max_length=160)
+
+
+class FavoritoResponse(BaseModel):
+    itemTipo: ItemFavoritoTipo
+    itemId: str
+    # Detalle del item, resuelto por el backend según itemTipo (puede venir
+    # vacío si el item fue eliminado de su origen pero el favorito quedó).
+    nombre: str
+    imagenUrl: str | None
+    precio: float | None
+    slugOrId: str
+    disponible: bool
+    creadoEn: datetime
 
 
 class CrearSubmissionRequest(BaseModel):

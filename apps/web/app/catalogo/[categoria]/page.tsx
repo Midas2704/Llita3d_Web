@@ -2,8 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosPorCategoria } from "@/lib/catalogo";
+import { listarFavoritos } from "@/lib/favoritos";
+import { obtenerSesionCliente } from "@/lib/session";
 import ProductoFoto from "@/components/ProductoFoto";
 import RevealGrid from "@/components/RevealGrid";
+import FavoritoButton from "@/components/FavoritoButton";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +28,15 @@ export default async function CategoriaPage({ params }: Params) {
   const categoria = categorias.find((c) => c.slug === params.categoria);
   if (!categoria) notFound();
 
-  const productosCategoria = await listarProductosPorCategoria(categoria.slug);
+  const [productosCategoria, sesion, favoritos] = await Promise.all([
+    listarProductosPorCategoria(categoria.slug),
+    obtenerSesionCliente(),
+    listarFavoritos(),
+  ]);
+  const favoritosProducto = new Set(
+    favoritos.filter((f) => f.itemTipo === "producto").map((f) => f.itemId),
+  );
+  const autenticado = Boolean(sesion);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -67,12 +78,21 @@ export default async function CategoriaPage({ params }: Params) {
               href={`/producto/${p.slug}`}
               className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
             >
-              <ProductoFoto
-                imagenes={p.imagenes}
-                seed={p.slug}
-                label={p.nombre}
-                className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105"
-              />
+              <div className="relative">
+                <ProductoFoto
+                  imagenes={p.imagenes}
+                  seed={p.slug}
+                  label={p.nombre}
+                  className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105"
+                />
+                <FavoritoButton
+                  itemTipo="producto"
+                  itemId={p.slug}
+                  inicial={favoritosProducto.has(p.slug)}
+                  autenticado={autenticado}
+                  className="absolute right-2 top-2 rounded-full bg-background/80 p-2 text-primary shadow-sm backdrop-blur transition-transform hover:scale-110"
+                />
+              </div>
               <div className="flex flex-1 flex-col p-4">
                 <p className="font-semibold leading-snug group-hover:text-primary">{p.nombre}</p>
                 <div className="mt-auto pt-2">

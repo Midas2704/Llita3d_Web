@@ -2,7 +2,17 @@ import enum
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -140,6 +150,35 @@ class Cliente(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     pedidos: Mapped[list["Pedido"]] = relationship(back_populates="cliente")
+
+
+class ItemFavoritoTipo(str, enum.Enum):
+    PRODUCTO = "producto"
+    TIENDA = "tienda"
+    PORTAFOLIO = "portafolio"
+
+
+class Favorito(Base):
+    """Favorito de un cliente registrado sobre un producto del catálogo, un
+    producto de la tienda o un trabajo del portafolio. item_id es texto
+    porque cada origen usa una clave primaria distinta (slug, id string o
+    uuid). Un cliente no puede marcar el mismo item dos veces (índice único)."""
+
+    __tablename__ = "favoritos"
+    __table_args__ = (
+        UniqueConstraint("cliente_id", "item_tipo", "item_id", name="uq_favoritos_cliente_item"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    cliente_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=False, index=True
+    )
+    item_tipo: Mapped[ItemFavoritoTipo] = mapped_column(
+        Enum(ItemFavoritoTipo, name="item_tipo_favorito", values_callable=lambda obj: [e.value for e in obj]),
+        nullable=False,
+    )
+    item_id: Mapped[str] = mapped_column(String(160), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class Pedido(Base):
