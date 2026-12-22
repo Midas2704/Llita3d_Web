@@ -52,6 +52,21 @@ class MensajeBanner(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
+class FaqItem(Base):
+    """Pregunta frecuente mostrada en la sección FAQ del home, editable desde
+    /admin/faq. Antes vivía como array estático en Faq.tsx. Dominio MKT."""
+
+    __tablename__ = "faq_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    pregunta: Mapped[str] = mapped_column(String(300), nullable=False)
+    respuesta: Mapped[str] = mapped_column(Text, default="")
+    orden: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
 class Campana(Base):
     """Campaña de marketing (E08): sin integración real con plataformas de
     anuncios, las métricas se registran a mano. Dominio MKT."""

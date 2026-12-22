@@ -82,6 +82,43 @@ class ReordenarMensajesBannerRequest(BaseModel):
     items: list[OrdenItem]
 
 
+class FaqItemResponse(BaseModel):
+    id: str
+    pregunta: str
+    respuesta: str
+    orden: int
+    activo: bool
+    creadoEn: datetime
+    actualizadoEn: datetime
+
+    @classmethod
+    def from_model(cls, item) -> "FaqItemResponse":
+        return cls(
+            id=str(item.id),
+            pregunta=item.pregunta,
+            respuesta=item.respuesta,
+            orden=item.orden,
+            activo=item.activo,
+            creadoEn=item.created_at,
+            actualizadoEn=item.updated_at,
+        )
+
+
+class CrearFaqItemRequest(BaseModel):
+    pregunta: str = Field(min_length=2, max_length=300)
+    respuesta: str = Field(min_length=2, max_length=4000)
+
+
+class ActualizarFaqItemRequest(BaseModel):
+    pregunta: str | None = Field(default=None, min_length=2, max_length=300)
+    respuesta: str | None = Field(default=None, min_length=2, max_length=4000)
+    activo: bool | None = None
+
+
+class ReordenarFaqRequest(BaseModel):
+    items: list[OrdenItem]
+
+
 class CampanaResponse(BaseModel):
     id: str
     nombre: str

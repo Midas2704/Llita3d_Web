@@ -359,3 +359,17 @@ export const actualizarMensajeBannerSchema = z.object({
   activo: z.boolean().optional(),
 });
 export type ActualizarMensajeBannerInput = z.infer<typeof actualizarMensajeBannerSchema>;
+
+// Panel FAQ (/admin/faq): preguntas frecuentes del home.
+export const crearFaqItemSchema = z.object({
+  pregunta: z.string().trim().min(2, "Ingresa la pregunta.").max(300),
+  respuesta: z.string().trim().min(2, "Ingresa la respuesta.").max(4000),
+});
+export type CrearFaqItemInput = z.infer<typeof crearFaqItemSchema>;
+
+export const actualizarFaqItemSchema = z.object({
+  pregunta: z.string().trim().min(2).max(300).optional(),
+  respuesta: z.string().trim().min(2).max(4000).optional(),
+  activo: z.boolean().optional(),
+});
+export type ActualizarFaqItemInput = z.infer<typeof actualizarFaqItemSchema>;

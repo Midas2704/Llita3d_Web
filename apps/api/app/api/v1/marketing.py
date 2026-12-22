@@ -7,21 +7,27 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_roles
 from app.db.base import get_db
-from app.models.marketing import Campana, MensajeBanner
+from app.models.marketing import Campana, FaqItem, MensajeBanner
 from app.models.rbac import RoleName
 from app.schemas.marketing import (
     ActualizarCampanaRequest,
+    ActualizarFaqItemRequest,
     ActualizarMensajeBannerRequest,
     CampanaResponse,
     CrearCampanaRequest,
+    CrearFaqItemRequest,
     CrearMensajeBannerRequest,
+    FaqItemResponse,
     MensajeBannerResponse,
+    ReordenarFaqRequest,
     ReordenarMensajesBannerRequest,
 )
 
 router = APIRouter(prefix="/marketing", tags=["marketing"])
+faq_router = APIRouter(prefix="/faq", tags=["faq"])
 
 ROLES_MARKETING = (RoleName.SUPERADMIN, RoleName.MARKETING)
+ROLES_FAQ = (RoleName.SUPERADMIN, RoleName.COMERCIAL, RoleName.MARKETING)
 
 
 def _obtener_o_404(db: Session, campana_id: str) -> Campana:
@@ -44,6 +50,99 @@ def _obtener_mensaje_o_404(db: Session, mensaje_id: str) -> MensajeBanner:
     if mensaje is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Mensaje no encontrado.")
     return mensaje
+
+
+def _obtener_faq_o_404(db: Session, item_id: str) -> FaqItem:
+    try:
+        id_valido = uuid.UUID(item_id)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pregunta no encontrada.") from exc
+    item = db.get(FaqItem, id_valido)
+    if item is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pregunta no encontrada.")
+    return item
+
+
+@faq_router.get("/publico", response_model=list[FaqItemResponse])
+def listar_faq_publico(db: Session = Depends(get_db)) -> list[FaqItemResponse]:
+    stmt = select(FaqItem).where(FaqItem.activo.is_(True)).order_by(FaqItem.orden, FaqItem.created_at)
+    items = db.scalars(stmt).all()
+    return [FaqItemResponse.from_model(i) for i in items]
+
+
+@faq_router.get(
+    "",
+    response_model=list[FaqItemResponse],
+    dependencies=[Depends(require_roles(*ROLES_FAQ))],
+)
+def listar_faq(db: Session = Depends(get_db)) -> list[FaqItemResponse]:
+    stmt = select(FaqItem).order_by(FaqItem.orden, FaqItem.created_at)
+    items = db.scalars(stmt).all()
+    return [FaqItemResponse.from_model(i) for i in items]
+
+
+@faq_router.post(
+    "",
+    response_model=FaqItemResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_roles(*ROLES_FAQ))],
+)
+def crear_faq_item(payload: CrearFaqItemRequest, db: Session = Depends(get_db)) -> FaqItemResponse:
+    stmt_max_orden = select(FaqItem.orden).order_by(FaqItem.orden.desc()).limit(1)
+    maximo_orden = db.scalar(stmt_max_orden)
+    item = FaqItem(
+        pregunta=payload.pregunta,
+        respuesta=payload.respuesta,
+        activo=True,
+        orden=(maximo_orden or 0) + 1,
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return FaqItemResponse.from_model(item)
+
+
+@faq_router.patch(
+    "/orden",
+    response_model=list[FaqItemResponse],
+    dependencies=[Depends(require_roles(*ROLES_FAQ))],
+)
+def reordenar_faq(payload: ReordenarFaqRequest, db: Session = Depends(get_db)) -> list[FaqItemResponse]:
+    for entrada in payload.items:
+        item = _obtener_faq_o_404(db, entrada.id)
+        item.orden = entrada.orden
+    db.commit()
+    stmt = select(FaqItem).order_by(FaqItem.orden, FaqItem.created_at)
+    items = db.scalars(stmt).all()
+    return [FaqItemResponse.from_model(i) for i in items]
+
+
+@faq_router.patch(
+    "/{item_id}",
+    response_model=FaqItemResponse,
+    dependencies=[Depends(require_roles(*ROLES_FAQ))],
+)
+def actualizar_faq_item(
+    item_id: str, payload: ActualizarFaqItemRequest, db: Session = Depends(get_db)
+) -> FaqItemResponse:
+    item = _obtener_faq_o_404(db, item_id)
+    datos = payload.model_dump(exclude_unset=True)
+    for campo, valor in datos.items():
+        setattr(item, campo, valor)
+    db.commit()
+    db.refresh(item)
+    return FaqItemResponse.from_model(item)
+
+
+@faq_router.delete(
+    "/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_roles(*ROLES_FAQ))],
+)
+def eliminar_faq_item(item_id: str, db: Session = Depends(get_db)) -> None:
+    item = _obtener_faq_o_404(db, item_id)
+    db.delete(item)
+    db.commit()
 
 
 @router.get("/banner/publico", response_model=list[MensajeBannerResponse])

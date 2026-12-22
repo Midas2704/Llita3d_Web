@@ -33,6 +33,16 @@ export type MensajeBanner = {
   actualizadoEn: string;
 };
 
+export type FaqItem = {
+  id: string;
+  pregunta: string;
+  respuesta: string;
+  orden: number;
+  activo: boolean;
+  creadoEn: string;
+  actualizadoEn: string;
+};
+
 export type Campana = {
   id: string;
   nombre: string;

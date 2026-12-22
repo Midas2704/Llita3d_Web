@@ -4,6 +4,7 @@ import { listarProductosPublico } from "@/lib/catalogo";
 import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
+import { listarFaqPublico } from "@/lib/marketing";
 import ProductoFoto from "@/components/ProductoFoto";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
@@ -27,6 +28,7 @@ export default async function Home() {
   const resenas = await obtenerCalificacionesRecientes();
   const marca = await obtenerConfiguracionMarca().catch(() => undefined);
   const categorias = await listarCategoriasPublicas();
+  const faq = await listarFaqPublico();
 
   const nombreNegocio = marca?.nombreNegocio ?? "Llita.3D";
   const jsonLdLocalBusiness = {
@@ -176,7 +178,7 @@ export default async function Home() {
 
       <Resenas resenas={resenas} resumen={calificaciones} />
 
-      <Faq />
+      <Faq preguntas={faq} />
 
       {/* RF-WEB-INI-003: llamado final a cotización */}
       <section className="mx-auto max-w-6xl px-4 py-16">
