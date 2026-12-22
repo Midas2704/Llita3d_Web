@@ -97,6 +97,13 @@ export default function Hero({
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6, delay: 0.3 }}
+            // Por debajo de lg el grid pasa a una sola columna (ver arriba) y
+            // esta imagen es "aspect-square w-full": sin tope, en tablet
+            // (ej. 768-1023px) queda un cuadro gigante casi vacío entre el
+            // texto y el resto de la home. mx-auto + max-w-* la acota a un
+            // tamaño proporcionado en mobile/tablet; en lg+ (2 columnas) el
+            // ancho de la columna ya es razonable, así que no hace falta tope.
+            className="mx-auto w-full max-w-xs sm:max-w-sm lg:max-w-none"
           >
             <HeroMedia imagen={heroImagen} />
           </motion.div>
