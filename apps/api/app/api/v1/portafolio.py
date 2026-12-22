@@ -162,6 +162,35 @@ async def reemplazar_imagen(
     return TrabajoPortafolioResponse.from_model(trabajo)
 
 
+@router.put(
+    "/{trabajo_id}/foto-referencia",
+    response_model=TrabajoPortafolioResponse,
+    dependencies=[Depends(require_roles(*ROLES_PORTAFOLIO))],
+)
+async def subir_foto_referencia(
+    trabajo_id: str, imagen: UploadFile = File(...), db: Session = Depends(get_db)
+) -> TrabajoPortafolioResponse:
+    trabajo = _obtener_o_404(db, trabajo_id)
+    contenido = await imagen.read()
+    trabajo.foto_referencia_url = _guardar_imagen(imagen, contenido)
+    db.commit()
+    db.refresh(trabajo)
+    return TrabajoPortafolioResponse.from_model(trabajo)
+
+
+@router.delete(
+    "/{trabajo_id}/foto-referencia",
+    response_model=TrabajoPortafolioResponse,
+    dependencies=[Depends(require_roles(*ROLES_PORTAFOLIO))],
+)
+def eliminar_foto_referencia(trabajo_id: str, db: Session = Depends(get_db)) -> TrabajoPortafolioResponse:
+    trabajo = _obtener_o_404(db, trabajo_id)
+    trabajo.foto_referencia_url = None
+    db.commit()
+    db.refresh(trabajo)
+    return TrabajoPortafolioResponse.from_model(trabajo)
+
+
 @router.delete("/{trabajo_id}", status_code=204, dependencies=[Depends(require_roles(*ROLES_PORTAFOLIO))])
 def eliminar(trabajo_id: str, db: Session = Depends(get_db)) -> None:
     trabajo = _obtener_o_404(db, trabajo_id)

@@ -9,6 +9,7 @@ class TrabajoPortafolioResponse(BaseModel):
     descripcion: str
     categoria: str
     imagenUrl: str
+    fotoReferenciaUrl: str | None
     orden: int
     visible: bool
     creadoEn: datetime
@@ -22,6 +23,7 @@ class TrabajoPortafolioResponse(BaseModel):
             descripcion=trabajo.descripcion,
             categoria=trabajo.categoria,
             imagenUrl=trabajo.imagen_url,
+            fotoReferenciaUrl=trabajo.foto_referencia_url,
             orden=trabajo.orden,
             visible=trabajo.visible,
             creadoEn=trabajo.created_at,

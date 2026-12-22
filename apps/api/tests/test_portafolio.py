@@ -115,6 +115,30 @@ def test_eliminar() -> None:
     assert all(t["id"] != creado["id"] for t in publico.json())
 
 
+def test_foto_referencia_subir_y_quitar() -> None:
+    token = _admin_token()
+    headers = {"Authorization": f"Bearer {token}"}
+    creado = _crear_trabajo(headers, titulo="Trabajo con referencia", categoria="comparativa")
+    assert creado["fotoReferenciaUrl"] is None
+
+    archivo = io.BytesIO(IMAGEN_JPEG_1X1)
+    subida = client.put(
+        f"/api/v1/portafolio/{creado['id']}/foto-referencia",
+        headers=headers,
+        files={"imagen": ("referencia.jpg", archivo, "image/jpeg")},
+    )
+    assert subida.status_code == 200, subida.text
+    assert subida.json()["fotoReferenciaUrl"].startswith("/uploads/portafolio/")
+
+    publico = client.get("/api/v1/portafolio/publico")
+    trabajo_publico = next(t for t in publico.json() if t["id"] == creado["id"])
+    assert trabajo_publico["fotoReferenciaUrl"] is not None
+
+    eliminada = client.delete(f"/api/v1/portafolio/{creado['id']}/foto-referencia", headers=headers)
+    assert eliminada.status_code == 200
+    assert eliminada.json()["fotoReferenciaUrl"] is None
+
+
 def test_rechaza_formato_de_imagen_no_soportado() -> None:
     token = _admin_token()
     headers = {"Authorization": f"Bearer {token}"}
