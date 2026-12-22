@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Download } from "lucide-react";
 import { obtenerSesionCliente } from "@/lib/session";
 import { obtenerPedido } from "@/lib/pedidos";
 import { obtenerEnvioDePedido, ETIQUETAS_ESTADO_ENVIO } from "@/lib/logistica";
@@ -33,7 +34,19 @@ export default async function DetallePedidoPage({ params }: Params) {
           <h1 className="text-2xl font-bold">{pedido.productoNombre}</h1>
           <p className="text-sm text-muted-foreground">{pedido.referencia}</p>
         </div>
-        <EstadoBadge estado={pedido.estado} />
+        <div className="flex items-center gap-3">
+          <EstadoBadge estado={pedido.estado} />
+          {pedido.estado === "ENTREGADO" && (
+            <a
+              href={`/api/mi-cuenta/pedidos/${pedido.id}/certificado`}
+              download={`certificado-${pedido.referencia}.pdf`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 px-3 py-1.5 text-sm font-semibold text-primary transition-colors hover:bg-primary/10"
+            >
+              <Download className="h-4 w-4" />
+              Descargar certificado
+            </a>
+          )}
+        </div>
       </div>
 
       <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-border p-4 text-sm sm:grid-cols-4">

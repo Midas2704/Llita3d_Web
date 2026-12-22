@@ -1,4 +1,4 @@
-import { apiFetch, apiFetchForm } from "./apiClient";
+import { apiFetch, apiFetchForm, API_BASE_URL } from "./apiClient";
 import { obtenerTokenCliente, obtenerTokenStaff } from "./session";
 import {
   ESTADOS_PEDIDO,
@@ -179,6 +179,18 @@ export async function marcarPedidoRecibido(id: string): Promise<Pedido> {
   const token = await obtenerTokenCliente();
   if (!token) throw new Error("No autenticado.");
   return apiFetch<Pedido>(`/pedidos/${id}/recibir`, { method: "POST", token });
+}
+
+// Certificado de impresión en PDF (solo disponible con el pedido ENTREGADO).
+// No usa apiFetch porque la respuesta es binaria, no JSON: se devuelve la
+// Response cruda para que el route handler la transmita tal cual.
+export async function descargarCertificadoPedido(id: string): Promise<Response> {
+  const staffToken = await obtenerTokenStaff();
+  const clienteToken = staffToken ? undefined : await obtenerTokenCliente();
+  const token = staffToken ?? clienteToken;
+  if (!token) throw new Error("No autenticado.");
+  const url = new URL(`/api/v1/pedidos/${id}/certificado`, API_BASE_URL);
+  return fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
 }
 
 export async function calificarPedido(

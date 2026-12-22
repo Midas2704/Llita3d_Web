@@ -8,6 +8,7 @@ pydantic-settings==2.6.1
 python-jose[cryptography]==3.3.0
 argon2-cffi==23.1.0
 python-multipart==0.0.17
+reportlab==4.2.5
 ruff==0.8.4
 pytest==8.3.4
 httpx==0.28.1

@@ -2,7 +2,7 @@
 // de servidor (route handlers y server components): nunca se expone al
 // navegador, por eso puede usar una URL interna de red (docker-compose) en
 // vez de NEXT_PUBLIC_API_URL.
-const API_BASE_URL = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
+export const API_BASE_URL = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
 
 export class ApiError extends Error {
   status: number;

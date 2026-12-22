@@ -151,6 +151,53 @@ def test_flujo_pedido_cotizacion_pago() -> None:
     assert confirmado.json()["pago"]["comprobanteUrl"] is not None
 
 
+def test_certificado_solo_disponible_entregado() -> None:
+    admin_token = _admin_token()
+    staff_headers = {"Authorization": f"Bearer {admin_token}"}
+    registro = _registrar_cliente("certificado@example.com")
+    cliente_headers = {"Authorization": f"Bearer {registro['access_token']}"}
+
+    creado = client.post(
+        "/api/v1/pedidos",
+        json={
+            "clienteEmail": "certificado@example.com",
+            "productoSlug": "llavero-nfc-digital",
+            "productoNombre": "Llavero NFC digital",
+            "cantidad": 2,
+        },
+        headers=staff_headers,
+    )
+    assert creado.status_code == 201, creado.text
+    pedido_id = creado.json()["id"]
+
+    # Todavía no está entregado: el certificado no está disponible.
+    temprano = client.get(f"/api/v1/pedidos/{pedido_id}/certificado", headers=cliente_headers)
+    assert temprano.status_code == 409
+
+    entregado = client.patch(
+        f"/api/v1/pedidos/{pedido_id}/estado",
+        json={"estado": "ENTREGADO", "total": 10000, "nota": "Entregado al cliente."},
+        headers=staff_headers,
+    )
+    assert entregado.status_code == 200
+
+    # El cliente dueño puede descargarlo.
+    certificado_cliente = client.get(f"/api/v1/pedidos/{pedido_id}/certificado", headers=cliente_headers)
+    assert certificado_cliente.status_code == 200
+    assert certificado_cliente.headers["content-type"] == "application/pdf"
+    assert certificado_cliente.content.startswith(b"%PDF")
+
+    # Staff también puede descargarlo.
+    certificado_staff = client.get(f"/api/v1/pedidos/{pedido_id}/certificado", headers=staff_headers)
+    assert certificado_staff.status_code == 200
+
+    # Otro cliente no puede descargar el certificado de este pedido.
+    otro = _registrar_cliente("otro.certificado@example.com")
+    otro_headers = {"Authorization": f"Bearer {otro['access_token']}"}
+    sin_permiso = client.get(f"/api/v1/pedidos/{pedido_id}/certificado", headers=otro_headers)
+    assert sin_permiso.status_code == 404
+
+
 def test_submissions_publicas_y_lectura_staff() -> None:
     admin_token = _admin_token()
     cotizacion = client.post(
