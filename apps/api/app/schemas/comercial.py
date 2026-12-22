@@ -10,6 +10,10 @@ class RegistroClienteRequest(BaseModel):
     email: EmailStr
     telefono: str = Field(min_length=6, max_length=30)
     password: str = Field(min_length=6, max_length=100)
+    # Código de otro cliente (ver programa de referidos). Si es válido, queda
+    # guardado como referido_por_id; el 5% de descuento se aplica recién en
+    # la primera compra (ver CompraDirectaRequest/CompraCarritoRequest).
+    codigoReferido: str | None = Field(default=None, max_length=20)
 
 
 class LoginClienteRequest(BaseModel):
@@ -31,6 +35,7 @@ class ClienteResponse(BaseModel):
     direccion: str
     emailVerificado: bool
     creadoEn: datetime
+    codigoReferido: str | None = None
 
     @classmethod
     def from_model(cls, cliente) -> "ClienteResponse":
@@ -42,7 +47,22 @@ class ClienteResponse(BaseModel):
             direccion=cliente.direccion,
             emailVerificado=cliente.email_verificado,
             creadoEn=cliente.created_at,
+            codigoReferido=cliente.codigo_referido,
         )
+
+
+class ReferidoResponse(BaseModel):
+    nombre: str
+    email: str
+    creadoEn: datetime
+    descuentoAplicado: bool
+    pedidoReferencia: str | None = None
+
+
+class MisReferidosResponse(BaseModel):
+    codigoReferido: str | None
+    referidos: list[ReferidoResponse]
+    descuentosAplicados: int
 
 
 class ReenviarVerificacionResponse(BaseModel):
@@ -230,6 +250,10 @@ class CompraDirectaRequest(BaseModel):
     productoNombre: str = Field(min_length=1, max_length=200)
     cantidad: int = Field(ge=1)
     precioUnitario: float = Field(gt=0)
+    # Código de referido (opcional, ver programa de referidos). Si no se
+    # envía pero el cliente ya tiene un referidor asignado desde el registro
+    # y todavía no ha usado su descuento, se aplica igual.
+    codigoReferido: str | None = Field(default=None, max_length=20)
 
 
 class ItemCarritoRequest(BaseModel):
@@ -241,6 +265,7 @@ class ItemCarritoRequest(BaseModel):
 
 class CompraCarritoRequest(BaseModel):
     items: list[ItemCarritoRequest] = Field(min_length=1)
+    codigoReferido: str | None = Field(default=None, max_length=20)
 
 
 class OpcionPagoResponse(BaseModel):

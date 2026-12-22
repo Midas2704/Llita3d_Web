@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.core.rate_limit import client_ip
 from app.db.base import get_db
 from app.models.comercial import (
+    DESCUENTO_REFERIDO_PCT,
     METODOS_PAGO_HABILITADOS,
     CalificacionPedido,
     Cliente,
@@ -24,6 +25,7 @@ from app.models.comercial import (
     OrigenPedido,
     PagoPedido,
     Pedido,
+    ReferidoDescuento,
     TipoPago,
 )
 from app.models.logistica import TarifaEnvio
@@ -114,6 +116,46 @@ def crear(payload: CrearPedidoRequest, db: Session = Depends(get_db)) -> PedidoR
     return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
 
 
+def _aplicar_descuento_referido(
+    db: Session, cliente: Cliente, codigo_referido_input: str | None, total: float, pedido: Pedido
+) -> tuple[float, bool]:
+    """Aplica el 5% de descuento por referido a `total` si corresponde, y lo
+    registra en ReferidoDescuento. Solo se aplica una vez por cliente (su
+    primera compra con un código válido, enviado ahora o ya guardado desde
+    el registro). Devuelve (total_final, si_se_aplicó)."""
+    ya_aplicado = db.scalar(
+        select(ReferidoDescuento.id).where(ReferidoDescuento.referido_id == cliente.id)
+    )
+    if ya_aplicado is not None:
+        return total, False
+
+    codigo = (codigo_referido_input or "").strip().upper()
+    referidor = None
+    if codigo:
+        referidor = db.scalar(select(Cliente).where(Cliente.codigo_referido == codigo))
+        if referidor is None or referidor.id == cliente.id:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "El código de referido no es válido.")
+    elif cliente.referido_por_id is not None:
+        referidor = db.get(Cliente, cliente.referido_por_id)
+
+    if referidor is None:
+        return total, False
+
+    if cliente.referido_por_id is None:
+        cliente.referido_por_id = referidor.id
+        db.add(cliente)
+
+    db.add(
+        ReferidoDescuento(
+            referidor_id=referidor.id,
+            referido_id=cliente.id,
+            pedido_id=pedido.id,
+            descuento_pct=DESCUENTO_REFERIDO_PCT,
+        )
+    )
+    return round(total * (1 - DESCUENTO_REFERIDO_PCT), 2), True
+
+
 def _requerir_email_verificado(cliente: Cliente) -> None:
     if not cliente.email_verificado:
         raise HTTPException(
@@ -147,18 +189,20 @@ def comprar_directo(
     )
     db.add(pedido)
     db.flush()
+    total, descuento_aplicado = _aplicar_descuento_referido(
+        db, cliente, payload.codigoReferido, total, pedido
+    )
+    pedido.total = total
+    db.add(pedido)
     db.add(
         EventoHistorialPedido(
             pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO, nota="Compra inmediata desde /tienda."
         )
     )
-    db.add(
-        EventoHistorialPedido(
-            pedido_id=pedido.id,
-            estado=EstadoPedido.COTIZADO,
-            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", "."),
-        )
-    )
+    nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".")
+    if descuento_aplicado:
+        nota_cotizado += " (incluye 5% de descuento por referido)"
+    db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
 
@@ -209,6 +253,11 @@ def comprar_carrito(
                 subtotal=round(item.precioUnitario * item.cantidad, 2),
             )
         )
+    total, descuento_aplicado = _aplicar_descuento_referido(
+        db, cliente, payload.codigoReferido, total, pedido
+    )
+    pedido.total = total
+    db.add(pedido)
     db.add(
         EventoHistorialPedido(
             pedido_id=pedido.id,
@@ -216,13 +265,10 @@ def comprar_carrito(
             nota="Compra inmediata desde el carrito de /tienda.",
         )
     )
-    db.add(
-        EventoHistorialPedido(
-            pedido_id=pedido.id,
-            estado=EstadoPedido.COTIZADO,
-            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", "."),
-        )
-    )
+    nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".")
+    if descuento_aplicado:
+        nota_cotizado += " (incluye 5% de descuento por referido)"
+    db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
 

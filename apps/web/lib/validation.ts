@@ -27,6 +27,10 @@ export const cotizacionSchema = z.object({
   // (caminos "crear desde cero" / "ya tengo imagen"), solo si Jefa configuró
   // OPENAI_API_KEY y el cliente generó un diseño antes de enviar.
   imagenIA: z.string().trim().max(3_000_000).optional().or(z.literal("")),
+  // Código de referido de otro cliente (opcional, informativo: el staff lo
+  // ve en /admin/solicitudes y aplica el descuento manualmente al cotizar,
+  // ya que este formulario no calcula precio instantáneo).
+  codigoReferido: z.string().trim().max(20).optional().or(z.literal("")),
 });
 
 export type CotizacionInput = z.infer<typeof cotizacionSchema>;
@@ -53,6 +57,8 @@ export const registroClienteSchema = z.object({
   email: z.string().trim().email("Ingresa un correo válido."),
   telefono: z.string().trim().min(6, "Ingresa un teléfono de contacto válido.").max(30),
   password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres.").max(100),
+  // Código de referido de otro cliente (opcional, ver programa de referidos).
+  codigoReferido: z.string().trim().max(20).optional().or(z.literal("")),
 });
 export type RegistroClienteInput = z.infer<typeof registroClienteSchema>;
 
