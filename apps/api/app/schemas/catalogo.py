@@ -124,6 +124,7 @@ class ProductoTiendaResponse(BaseModel):
     estado: str
     stock: int
     imagen: str | None
+    tiempoEntrega: str | None = None
     visible: bool
     creadoEn: str
 
@@ -140,6 +141,7 @@ class ProductoTiendaResponse(BaseModel):
             estado=producto.estado,
             stock=producto.stock,
             imagen=producto.imagen,
+            tiempoEntrega=producto.tiempo_entrega,
             visible=producto.visible,
             creadoEn=producto.creado_en.isoformat(),
         )
@@ -155,6 +157,7 @@ class CrearProductoTiendaRequest(BaseModel):
     estado: str = "DISPONIBLE"
     stock: int = Field(ge=0)
     imagen: str | None = None
+    tiempoEntrega: str | None = Field(default=None, max_length=100)
     visible: bool = True
 
 
@@ -168,4 +171,5 @@ class ActualizarProductoTiendaRequest(BaseModel):
     estado: str | None = None
     stock: int | None = Field(default=None, ge=0)
     imagen: str | None = None
+    tiempoEntrega: str | None = Field(default=None, max_length=100)
     visible: bool | None = None

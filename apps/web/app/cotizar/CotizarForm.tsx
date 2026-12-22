@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import { Clock } from "lucide-react";
 import type { Producto } from "@/data/productos";
 
 type Errores = Record<string, string[] | undefined>;
@@ -72,6 +73,8 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
     analisisIA: "",
     imagenIA: "",
   });
+
+  const productoSeleccionado = productos.find((p) => p.slug === form.producto);
 
   function leerArchivoComoDataUrl(archivo: File): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -583,6 +586,13 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
               </span>
               {campoError("telefono") && <p className="mt-1 text-sm text-destructive">{campoError("telefono")}</p>}
             </label>
+
+            {productoSeleccionado?.plazoEstimado && (
+              <p className="mt-4 flex items-center gap-1.5 rounded-lg bg-surface-elevated p-3 text-sm text-foreground/90">
+                <Clock size={14} aria-hidden />
+                Plazo estimado de fabricación de {productoSeleccionado.nombre}: {productoSeleccionado.plazoEstimado}
+              </p>
+            )}
 
             <div className="mt-6 flex gap-3">
               <motion.button

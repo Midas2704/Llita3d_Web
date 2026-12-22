@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Clock } from "lucide-react";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import RevealGrid from "@/components/RevealGrid";
 import ComprarButton from "@/components/tienda/ComprarButton";
@@ -112,6 +113,12 @@ export default function TiendaGrid({
                   {disp === "INMEDIATA" && (
                     <p className="mt-1 text-xs text-muted-foreground">
                       {p.stock <= 3 ? `Últimas ${p.stock} unidades` : `${p.stock} disponibles`}
+                    </p>
+                  )}
+                  {p.tiempoEntrega && (
+                    <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                      <Clock size={12} aria-hidden />
+                      {p.tiempoEntrega}
                     </p>
                   )}
                   <ComprarButton producto={p} sesionActiva={sesionActiva} />

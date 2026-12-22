@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Clock } from "lucide-react";
 import { notFound } from "next/navigation";
 import { obtenerProductoPublico } from "@/lib/catalogo";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
@@ -107,7 +108,8 @@ export default async function ProductoPage({ params }: Params) {
             )}
             {/* RF-WEB-FIC-006: plazos estimados de fabricación */}
             {producto.plazoEstimado && (
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Clock size={14} aria-hidden />
                 Plazo estimado de fabricación: {producto.plazoEstimado}
               </p>
             )}

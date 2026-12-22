@@ -293,6 +293,7 @@ def crear_tienda(
         estado=payload.estado,
         stock=payload.stock,
         imagen=payload.imagen,
+        tiempo_entrega=payload.tiempoEntrega,
         visible=payload.visible,
     )
     db.add(producto)
@@ -322,6 +323,7 @@ def actualizar_tienda(
         "estado": "estado",
         "stock": "stock",
         "imagen": "imagen",
+        "tiempoEntrega": "tiempo_entrega",
         "visible": "visible",
     }
     for campo, valor in datos.items():

@@ -80,6 +80,9 @@ class ProductoTienda(Base):
     estado: Mapped[str] = mapped_column(String(20), nullable=False, default="DISPONIBLE")
     stock: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     imagen: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Tiempo estimado de entrega mostrado en /tienda (ej. "3-5 días hábiles").
+    # Opcional: para INMEDIATA suele dejarse vacío (ya hay stock listo).
+    tiempo_entrega: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # Ocultar sin borrar: igual que en ProductoCatalogo, independiente del estado.
     visible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

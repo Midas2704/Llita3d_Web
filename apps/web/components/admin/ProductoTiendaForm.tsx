@@ -27,6 +27,7 @@ export default function ProductoTiendaForm({
     descuentoPct: producto?.descuentoPct != null ? String(producto.descuentoPct) : "",
     estado: producto?.estado ?? "DISPONIBLE",
     stock: String(producto?.stock ?? 1),
+    tiempoEntrega: producto?.tiempoEntrega ?? "",
   });
   const [imagen, setImagen] = useState<string | null>(producto?.imagen ?? null);
   const [errores, setErrores] = useState<Errores>({});
@@ -53,6 +54,7 @@ export default function ProductoTiendaForm({
       precioOriginal: form.precioOriginal.trim() ? Number(form.precioOriginal) : null,
       descuentoPct: form.descuentoPct.trim() ? Number(form.descuentoPct) : null,
       imagen,
+      tiempoEntrega: form.tiempoEntrega.trim() || null,
     };
 
     try {
@@ -211,6 +213,20 @@ export default function ProductoTiendaForm({
           <span className="text-xs text-muted-foreground">({form.descuentoPct}% dcto)</span>
         </p>
       )}
+
+      <label className="block text-sm font-medium">
+        Tiempo estimado de entrega (opcional)
+        <input
+          type="text"
+          placeholder="Ej: 3-5 días hábiles"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+          value={form.tiempoEntrega}
+          onChange={(e) => setForm({ ...form, tiempoEntrega: e.target.value })}
+        />
+        {campoError("tiempoEntrega") && (
+          <p className="mt-1 text-sm text-destructive">{campoError("tiempoEntrega")}</p>
+        )}
+      </label>
 
       <label className="block text-sm font-medium">
         Disponibilidad
