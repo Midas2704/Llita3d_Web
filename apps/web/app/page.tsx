@@ -22,7 +22,7 @@ export default async function Home() {
   // (la API los devuelve ordenados del más antiguo al más nuevo).
   const destacados = (marcadosDestacados.length > 0 ? marcadosDestacados : [...productos].reverse()).slice(0, 8);
   const portafolio = await listarPortafolioPublico();
-  const recientes = portafolio.slice(0, 3);
+  const recientes = portafolio.slice(0, 6);
   const calificaciones = await obtenerResumenCalificaciones();
   const resenas = await obtenerCalificacionesRecientes();
   const marca = await obtenerConfiguracionMarca().catch(() => undefined);
