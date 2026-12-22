@@ -177,6 +177,36 @@ def test_tienda_flujo_completo_con_descuento_de_stock() -> None:
     assert sin_stock.status_code == 409
 
 
+def test_tiempo_entrega_producto_tienda() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+
+    creado = client.post(
+        "/api/v1/tienda",
+        headers=headers,
+        json={
+            "nombre": "Llavero por encargo",
+            "categoriaSlug": "llaveros",
+            "precio": 2000,
+            "stock": 0,
+            "tiempoEntrega": "3-5 días hábiles",
+        },
+    )
+    assert creado.status_code == 201, creado.text
+    producto_id = creado.json()["id"]
+    assert creado.json()["tiempoEntrega"] == "3-5 días hábiles"
+
+    publico = client.get(f"/api/v1/tienda/{producto_id}")
+    assert publico.json()["tiempoEntrega"] == "3-5 días hábiles"
+
+    actualizado = client.patch(
+        f"/api/v1/tienda/{producto_id}",
+        headers=headers,
+        json={"tiempoEntrega": "7-10 días hábiles"},
+    )
+    assert actualizado.status_code == 200, actualizado.text
+    assert actualizado.json()["tiempoEntrega"] == "7-10 días hábiles"
+
+
 def test_descuento_por_producto_en_catalogo() -> None:
     headers = {"Authorization": f"Bearer {_admin_token()}"}
 

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Clock, Search } from "lucide-react";
 import type { Producto } from "@/lib/catalogo";
 import type { CategoriaCatalogo } from "@/lib/catalogoCategoriasTypes";
 import ProductoFoto from "@/components/ProductoFoto";
@@ -110,6 +110,12 @@ export default function CatalogoLista({
                   ) : (
                     <p className="text-sm text-muted-foreground">
                       {p.precioDesde > 0 ? `Desde $${p.precioDesde.toLocaleString("es-CL")}` : "Cotiza tu proyecto"}
+                    </p>
+                  )}
+                  {p.plazoEstimado && (
+                    <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                      <Clock size={12} aria-hidden />
+                      {p.plazoEstimado}
                     </p>
                   )}
                 </div>

@@ -247,6 +247,7 @@ export const productoTiendaSchema = z.object({
   estado: z.enum(ESTADOS_PRODUCTO_TIENDA),
   stock: z.coerce.number({ message: "Ingresa un stock válido." }).int().min(0),
   imagen: z.string().nullable().default(null),
+  tiempoEntrega: z.string().trim().max(100).nullable().optional().default(null),
 });
 export type ProductoTiendaInput = z.infer<typeof productoTiendaSchema>;
 
