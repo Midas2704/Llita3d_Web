@@ -122,6 +122,17 @@ def _requerir_email_verificado(cliente: Cliente) -> None:
         )
 
 
+def _aplicar_descuento_cliente(cliente: Cliente, monto: float) -> tuple[float, str]:
+    """Aplica el descuento efectivo del cliente (personalizado, o si no el
+    de su tier de club/fidelización; ver Cliente.descuento_efectivo_pct) a
+    `monto`. Devuelve el monto final y una nota para el historial del pedido."""
+    pct = cliente.descuento_efectivo_pct
+    if not pct:
+        return monto, ""
+    final = round(monto * (1 - pct / 100), 2)
+    return final, f" (con {pct}% de descuento de club aplicado)"
+
+
 @router.post("/compra-directa", response_model=PedidoResponse, status_code=status.HTTP_201_CREATED)
 def comprar_directo(
     payload: CompraDirectaRequest,
@@ -134,7 +145,8 @@ def comprar_directo(
     pagar (ver POST /pedidos/{id}/pago)."""
     _requerir_email_verificado(cliente)
     referencia = _generar_referencia_pedido()
-    total = round(payload.precioUnitario * payload.cantidad, 2)
+    total_bruto = round(payload.precioUnitario * payload.cantidad, 2)
+    total, nota_descuento = _aplicar_descuento_cliente(cliente, total_bruto)
     pedido = Pedido(
         referencia=referencia,
         cliente_id=cliente.id,
@@ -156,7 +168,7 @@ def comprar_directo(
         EventoHistorialPedido(
             pedido_id=pedido.id,
             estado=EstadoPedido.COTIZADO,
-            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", "."),
+            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".") + nota_descuento,
         )
     )
     db.commit()
@@ -176,7 +188,6 @@ def comprar_carrito(
     asumen un solo producto por pedido."""
     _requerir_email_verificado(cliente)
     items = payload.items
-    total = round(sum(item.precioUnitario * item.cantidad for item in items), 2)
     cantidad_total = sum(item.cantidad for item in items)
     if len(items) == 1:
         producto_slug = items[0].productoSlug
@@ -184,6 +195,12 @@ def comprar_carrito(
     else:
         producto_slug = "carrito"
         producto_nombre = f"{items[0].productoNombre} y {len(items) - 1} producto(s) más"
+
+    pct_descuento = cliente.descuento_efectivo_pct
+    factor = 1 - pct_descuento / 100
+    subtotales = [round(item.precioUnitario * item.cantidad * factor, 2) for item in items]
+    total = round(sum(subtotales), 2)
+    nota_descuento = f" (con {pct_descuento}% de descuento de club aplicado)" if pct_descuento else ""
 
     referencia = _generar_referencia_pedido()
     pedido = Pedido(
@@ -198,15 +215,16 @@ def comprar_carrito(
     )
     db.add(pedido)
     db.flush()
-    for item in items:
+    for item, subtotal in zip(items, subtotales):
+        precio_unitario_final = round(item.precioUnitario * factor, 2)
         db.add(
             ItemPedido(
                 pedido_id=pedido.id,
                 producto_slug=item.productoSlug,
                 producto_nombre=item.productoNombre,
                 cantidad=item.cantidad,
-                precio_unitario=item.precioUnitario,
-                subtotal=round(item.precioUnitario * item.cantidad, 2),
+                precio_unitario=precio_unitario_final,
+                subtotal=subtotal,
             )
         )
     db.add(
@@ -220,7 +238,7 @@ def comprar_carrito(
         EventoHistorialPedido(
             pedido_id=pedido.id,
             estado=EstadoPedido.COTIZADO,
-            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", "."),
+            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".") + nota_descuento,
         )
     )
     db.commit()

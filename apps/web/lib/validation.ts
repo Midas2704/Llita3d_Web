@@ -359,3 +359,27 @@ export const actualizarMensajeBannerSchema = z.object({
   activo: z.boolean().optional(),
 });
 export type ActualizarMensajeBannerInput = z.infer<typeof actualizarMensajeBannerSchema>;
+
+// Club de clientes / tiers de fidelización (/admin/configuracion/tiers).
+export const crearTierSchema = z.object({
+  nombre: z.string().trim().min(1, "Ingresa el nombre del tier.").max(40),
+  descuentoPorcentaje: z.coerce.number().int().min(0).max(100),
+  descripcion: z.string().trim().max(500).optional().or(z.literal("")),
+  colorBadge: z
+    .string()
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/, "Usa un color hexadecimal (#RRGGBB)."),
+  activo: z.boolean().default(true),
+  orden: z.coerce.number().int().min(0).default(0),
+});
+export type CrearTierInput = z.infer<typeof crearTierSchema>;
+
+export const actualizarTierSchema = crearTierSchema;
+export type ActualizarTierInput = z.infer<typeof actualizarTierSchema>;
+
+export const asignarTierClienteSchema = z.object({
+  tierId: z.string().uuid().nullable(),
+  descuentoPersonalizadoPct: z.coerce.number().int().min(0).max(100).nullable(),
+  nombreOrganizacion: z.string().trim().max(200).optional().or(z.literal("")),
+});
+export type AsignarTierClienteInput = z.infer<typeof asignarTierClienteSchema>;

@@ -23,6 +23,60 @@ class ActualizarPerfilClienteRequest(BaseModel):
     direccion: str = Field(default="", max_length=200)
 
 
+class TierClienteResponse(BaseModel):
+    id: str
+    nombre: str
+    descuentoPorcentaje: int
+    descripcion: str
+    colorBadge: str
+    activo: bool
+    orden: int
+
+    @classmethod
+    def from_model(cls, tier) -> "TierClienteResponse":
+        return cls(
+            id=str(tier.id),
+            nombre=tier.nombre,
+            descuentoPorcentaje=tier.descuento_porcentaje,
+            descripcion=tier.descripcion,
+            colorBadge=tier.color_badge,
+            activo=tier.activo,
+            orden=tier.orden,
+        )
+
+
+class CrearTierRequest(BaseModel):
+    nombre: str = Field(min_length=1, max_length=40)
+    descuentoPorcentaje: int = Field(ge=0, le=100, default=0)
+    descripcion: str = Field(default="", max_length=500)
+    colorBadge: str = Field(default="#2563EB", min_length=4, max_length=7)
+    activo: bool = True
+    orden: int = 0
+
+
+class ActualizarTierRequest(BaseModel):
+    nombre: str = Field(min_length=1, max_length=40)
+    descuentoPorcentaje: int = Field(ge=0, le=100)
+    descripcion: str = Field(default="", max_length=500)
+    colorBadge: str = Field(min_length=4, max_length=7)
+    activo: bool
+    orden: int = 0
+
+
+class AsignarTierClienteRequest(BaseModel):
+    # None = Normal (quita el tier y el descuento personalizado).
+    tierId: str | None = None
+    descuentoPersonalizadoPct: int | None = Field(default=None, ge=0, le=100)
+    nombreOrganizacion: str | None = Field(default=None, max_length=200)
+
+
+class EventoHistorialTierResponse(BaseModel):
+    fecha: datetime
+    tierNombre: str | None = None
+    descuentoPersonalizadoPct: int | None = None
+    actor: str
+
+
 class ClienteResponse(BaseModel):
     id: str
     nombre: str
@@ -31,6 +85,11 @@ class ClienteResponse(BaseModel):
     direccion: str
     emailVerificado: bool
     creadoEn: datetime
+    tier: TierClienteResponse | None = None
+    descuentoPersonalizadoPct: int | None = None
+    descuentoEfectivoPct: int
+    nombreOrganizacion: str
+    tierHistorial: list[EventoHistorialTierResponse] = []
 
     @classmethod
     def from_model(cls, cliente) -> "ClienteResponse":
@@ -42,6 +101,19 @@ class ClienteResponse(BaseModel):
             direccion=cliente.direccion,
             emailVerificado=cliente.email_verificado,
             creadoEn=cliente.created_at,
+            tier=TierClienteResponse.from_model(cliente.tier) if cliente.tier else None,
+            descuentoPersonalizadoPct=cliente.descuento_personalizado_pct,
+            descuentoEfectivoPct=cliente.descuento_efectivo_pct,
+            nombreOrganizacion=cliente.nombre_organizacion,
+            tierHistorial=[
+                EventoHistorialTierResponse(
+                    fecha=e["fecha"],
+                    tierNombre=e.get("tierNombre"),
+                    descuentoPersonalizadoPct=e.get("descuentoPersonalizadoPct"),
+                    actor=e.get("actor", ""),
+                )
+                for e in (cliente.tier_historial or [])
+            ],
         )
 
 

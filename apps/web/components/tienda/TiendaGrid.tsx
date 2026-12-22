@@ -22,10 +22,12 @@ export default function TiendaGrid({
   productos,
   categorias,
   sesionActiva,
+  descuentoClubPct = 0,
 }: {
   productos: ProductoTienda[];
   categorias: Categoria[];
   sesionActiva: boolean;
+  descuentoClubPct?: number;
 }) {
   const [categoria, setCategoria] = useState<string>("todas");
   const [disponibilidad, setDisponibilidad] = useState<string>("todas");
@@ -108,6 +110,13 @@ export default function TiendaGrid({
                     </p>
                   ) : (
                     <p className="mt-2 font-semibold text-primary">${p.precio.toLocaleString("es-CL")}</p>
+                  )}
+                  {descuentoClubPct > 0 && (
+                    <p className="mt-1 text-xs font-semibold text-success">
+                      Con tu descuento de club: $
+                      {Math.round(p.precio * (1 - descuentoClubPct / 100)).toLocaleString("es-CL")} (-
+                      {descuentoClubPct}%)
+                    </p>
                   )}
                   {disp === "INMEDIATA" && (
                     <p className="mt-1 text-xs text-muted-foreground">

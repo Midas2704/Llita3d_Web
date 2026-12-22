@@ -1,6 +1,7 @@
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosTiendaPublico } from "@/lib/tienda";
 import { obtenerSesionCliente } from "@/lib/session";
+import { buscarClientePorEmail } from "@/lib/clientes";
 import TiendaGrid from "@/components/tienda/TiendaGrid";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ export default async function TiendaPage() {
     obtenerSesionCliente(),
     listarCategoriasPublicas(),
   ]);
+  const cliente = sesion ? await buscarClientePorEmail(sesion.email) : undefined;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -29,7 +31,12 @@ export default async function TiendaPage() {
         Trabajos ya hechos, listos para comprar al instante: sin cotización, con precio y stock fijos.
       </p>
 
-      <TiendaGrid productos={productos} categorias={categorias} sesionActiva={Boolean(sesion)} />
+      <TiendaGrid
+        productos={productos}
+        categorias={categorias}
+        sesionActiva={Boolean(sesion)}
+        descuentoClubPct={cliente?.descuentoEfectivoPct ?? 0}
+      />
     </div>
   );
 }
