@@ -44,6 +44,22 @@ class Settings(BaseSettings):
     # (nueva solicitud, pago confirmado). Vacío = no se envía ninguna.
     email_notificaciones: str = ""
 
+    # --- Notificaciones push del navegador (PWA, Web Push) ---
+    # Vacío = el botón "Activar notificaciones" no aparece en /mi-cuenta y
+    # enviar_push_cliente() solo loguea en consola. Generar el par con:
+    # python -c "from py_vapid import Vapid01; v=Vapid01(); v.generate_keys();
+    # print(v.private_pem()); print(v.public_pem())" (viene con pywebpush) o
+    # `npx web-push generate-vapid-keys`.
+    vapid_private_key: str = ""
+    vapid_public_key: str = ""
+    # Contacto obligatorio del estándar VAPID (mailto: o https:), para que
+    # los navegadores puedan contactar al remitente si hay abuso.
+    vapid_claims_sub: str = "mailto:contacto@llita3d.cl"
+
+    @property
+    def push_habilitado(self) -> bool:
+        return bool(self.vapid_private_key and self.vapid_public_key)
+
     @property
     def cors_allow_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_allow_origins.split(",") if origin.strip()]

@@ -23,6 +23,22 @@ class ActualizarPerfilClienteRequest(BaseModel):
     direccion: str = Field(default="", max_length=200)
 
 
+class PushSubscriptionKeys(BaseModel):
+    p256dh: str = Field(min_length=1)
+    auth: str = Field(min_length=1)
+
+
+class PushSubscriptionRequest(BaseModel):
+    """Forma estándar de un PushSubscription.toJSON() del navegador."""
+
+    endpoint: str = Field(min_length=1, max_length=2000)
+    keys: PushSubscriptionKeys
+
+
+class PushSubscriptionDeleteRequest(BaseModel):
+    endpoint: str = Field(min_length=1, max_length=2000)
+
+
 class ClienteResponse(BaseModel):
     id: str
     nombre: str

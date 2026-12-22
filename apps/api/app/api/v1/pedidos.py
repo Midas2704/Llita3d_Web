@@ -11,6 +11,7 @@ from app.api.deps import Principal, get_current_cliente, get_current_principal, 
 from app.api.v1.configuracion import obtener_configuracion_pagos
 from app.core.audit import registrar_auditoria
 from app.core.config import settings
+from app.core.push import enviar_push_cliente
 from app.core.rate_limit import client_ip
 from app.db.base import get_db
 from app.models.comercial import (
@@ -57,6 +58,29 @@ ROLES_GESTION_PEDIDOS = (
     RoleName.ATENCION_CLIENTE,
     RoleName.FINANZAS,
 )
+
+
+# Texto de la notificación push por cada estado "informativo" para el
+# cliente (los que no tienen ya un mensaje más específico más abajo, como
+# el pago confirmado). Estados sin entrada acá no disparan push.
+TITULOS_PUSH_ESTADO: dict[EstadoPedido, str] = {
+    EstadoPedido.EN_COTIZACION: "Estamos cotizando tu pedido",
+    EstadoPedido.COTIZADO: "Tu cotización está lista",
+    EstadoPedido.RECHAZADO: "Tu solicitud fue rechazada",
+    EstadoPedido.EN_PRODUCCION: "Tu pedido entró en producción",
+    EstadoPedido.LISTO: "Tu pedido está listo",
+    EstadoPedido.ENTREGADO: "Tu pedido fue entregado",
+    EstadoPedido.CANCELADO: "Tu pedido fue cancelado",
+}
+
+
+def _notificar_cambio_estado_push(db: Session, pedido: Pedido) -> None:
+    titulo = TITULOS_PUSH_ESTADO.get(pedido.estado)
+    if titulo is None:
+        return
+    enviar_push_cliente(
+        db, pedido.cliente_id, titulo, f"Pedido {pedido.referencia}: {titulo.lower()}."
+    )
 
 
 def _query_base(db: Session):
@@ -301,6 +325,7 @@ def actualizar_estado(
         )
     elif payload.estado == EstadoPedido.LISTO:
         enviar_pedido_listo(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
+    _notificar_cambio_estado_push(db, pedido)
 
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
@@ -661,6 +686,9 @@ async def confirmar_pago(
 
     enviar_pago_confirmado(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
     notificar_equipo_pago_confirmado(pedido.referencia, pedido.cliente.nombre, pedido.total)
+    enviar_push_cliente(
+        db, pedido.cliente_id, "Pago confirmado", f"Pedido {pedido.referencia}: recibimos tu pago."
+    )
 
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
@@ -732,6 +760,9 @@ async def registrar_pago_manual(
         ip=client_ip(request),
     )
     db.commit()
+    enviar_push_cliente(
+        db, pedido.cliente_id, "Pago registrado", f"Pedido {pedido.referencia}: registramos tu pago."
+    )
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 
