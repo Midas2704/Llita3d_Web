@@ -38,6 +38,8 @@ export default async function SolicitudesAdminPage() {
           const telefono = typeof s.telefono === "string" ? s.telefono : "";
           const analisisIA = typeof s.analisisIA === "string" ? s.analisisIA : "";
           const imagenIA = typeof s.imagenIA === "string" ? s.imagenIA : "";
+          const colorHex = typeof s.colorHex === "string" ? s.colorHex : "";
+          const colorNombre = typeof s.colorNombre === "string" ? s.colorNombre : "";
           return (
             <div key={s.referencia} className="rounded-xl border border-border bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -87,7 +89,16 @@ export default async function SolicitudesAdminPage() {
                 {typeof s.colores === "string" && s.colores && (
                   <div>
                     <dt className="text-xs text-muted-foreground">Colores</dt>
-                    <dd>{s.colores}</dd>
+                    <dd className="flex items-center gap-2">
+                      {colorHex && (
+                        <span
+                          className="inline-block h-4 w-4 flex-shrink-0 rounded-full border border-border"
+                          style={{ backgroundColor: colorHex }}
+                          title={colorNombre || colorHex}
+                        />
+                      )}
+                      {s.colores}
+                    </dd>
                   </div>
                 )}
                 {typeof s.dimensiones === "string" && s.dimensiones && (

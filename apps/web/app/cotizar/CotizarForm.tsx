@@ -7,6 +7,8 @@ import type { Producto } from "@/data/productos";
 
 type Errores = Record<string, string[] | undefined>;
 
+type ColorDisponible = { nombre: string; colorHex: string; material: string };
+
 const TOTAL_PASOS = 3;
 
 export default function CotizarForm({ productos }: { productos: Producto[] }) {
@@ -64,6 +66,8 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
     cantidad: "",
     dimensiones: "",
     colores: "",
+    colorHex: "",
+    colorNombre: "",
     fechaRequerida: "",
     observaciones: notaInicial,
     nombre: "",
@@ -72,6 +76,27 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
     analisisIA: "",
     imagenIA: "",
   });
+
+  // Colores de filamento con stock disponible (inventario de Taller), para
+  // que el cliente elija uno visualmente en vez de solo describirlo. Si no
+  // hay bobinas en stock, se usa el campo de texto libre de arriba.
+  const [coloresDisponibles, setColoresDisponibles] = useState<ColorDisponible[]>([]);
+
+  useEffect(() => {
+    fetch("/api/cotizar/colores")
+      .then((res) => res.json())
+      .then((data) => setColoresDisponibles(Array.isArray(data.colores) ? data.colores : []))
+      .catch(() => setColoresDisponibles([]));
+  }, []);
+
+  function elegirColor(color: ColorDisponible) {
+    setForm((prev) => ({
+      ...prev,
+      colorHex: prev.colorHex === color.colorHex ? "" : color.colorHex,
+      colorNombre: prev.colorHex === color.colorHex ? "" : color.nombre,
+      colores: prev.colorHex === color.colorHex ? "" : color.nombre,
+    }));
+  }
 
   function leerArchivoComoDataUrl(archivo: File): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -310,6 +335,40 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
                 onChange={(e) => actualizar("dimensiones", e.target.value)}
               />
             </label>
+
+            {coloresDisponibles.length > 0 && (
+              <div className="mt-4">
+                <p className="text-sm font-medium">Color de filamento disponible (opcional)</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Estos son los colores que tenemos en stock ahora. Si no ves el que buscas,
+                  descríbelo abajo en &quot;Colores deseados&quot;.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {coloresDisponibles.map((color) => {
+                    const seleccionado = form.colorHex === color.colorHex;
+                    return (
+                      <button
+                        key={`${color.colorHex}-${color.material}`}
+                        type="button"
+                        title={`${color.nombre} (${color.material})`}
+                        onClick={() => elegirColor(color)}
+                        className={`h-8 w-8 rounded-full border-2 transition-transform hover:scale-110 ${
+                          seleccionado ? "border-primary ring-2 ring-primary/40" : "border-border"
+                        }`}
+                        style={{ backgroundColor: color.colorHex }}
+                      >
+                        <span className="sr-only">{color.nombre}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {form.colorNombre && (
+                  <p className="mt-2 text-xs text-foreground/80">
+                    Color elegido: <span className="font-semibold">{form.colorNombre}</span>
+                  </p>
+                )}
+              </div>
+            )}
 
             <label className="mt-4 block text-sm font-medium">
               Colores deseados

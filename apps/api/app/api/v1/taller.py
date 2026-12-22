@@ -7,11 +7,12 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_roles
 from app.db.base import get_db
-from app.models.produccion import ItemInventario, OrdenTaller
+from app.models.produccion import ItemInventario, MaterialImpresion, OrdenTaller
 from app.models.rbac import RoleName
 from app.schemas.produccion import (
     ActualizarOrdenTallerRequest,
     AjustarStockInventarioRequest,
+    ColorInventarioResponse,
     CrearItemInventarioRequest,
     CrearOrdenTallerRequest,
     ItemInventarioResponse,
@@ -198,6 +199,29 @@ def mover_en_cola(
 def listar_inventario(db: Session = Depends(get_db)) -> list[ItemInventarioResponse]:
     items = db.scalars(select(ItemInventario).order_by(ItemInventario.nombre)).all()
     return [ItemInventarioResponse.from_model(i) for i in items]
+
+
+@router_inventario.get(
+    "/colores-disponibles",
+    response_model=list[ColorInventarioResponse],
+)
+def listar_colores_disponibles(
+    material: MaterialImpresion | None = None, db: Session = Depends(get_db)
+) -> list[ColorInventarioResponse]:
+    """Colores con stock disponible para elegir al cotizar. Sin autenticación: solo expone color/material."""
+    consulta = select(ItemInventario).where(ItemInventario.cantidad_gramos > 0)
+    if material is not None:
+        consulta = consulta.where(ItemInventario.material == material)
+    items = db.scalars(consulta.order_by(ItemInventario.nombre)).all()
+    vistos: set[tuple[str, str]] = set()
+    colores: list[ColorInventarioResponse] = []
+    for item in items:
+        clave = (item.color_hex.lower(), item.material.value)
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        colores.append(ColorInventarioResponse.from_model(item))
+    return colores
 
 
 @router_inventario.get(
