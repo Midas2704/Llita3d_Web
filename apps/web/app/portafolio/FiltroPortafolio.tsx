@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import FotoConFondo from "@/components/FotoConFondo";
 import { urlImagenPortafolio, type TrabajoPortafolio } from "@/lib/portafolioCliente";
 
 export default function FiltroPortafolio({ trabajos }: { trabajos: TrabajoPortafolio[] }) {
@@ -55,11 +56,7 @@ export default function FiltroPortafolio({ trabajos }: { trabajos: TrabajoPortaf
               className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-shadow hover:border-primary/40 hover:shadow-lg"
             >
               <Link href={`/portafolio/${t.id}`} className="group block">
-                <img
-                  src={urlImagenPortafolio(t.imagenUrl)}
-                  alt={t.titulo}
-                  className="h-44 w-full bg-background object-contain"
-                />
+                <FotoConFondo src={urlImagenPortafolio(t.imagenUrl)} alt={t.titulo} className="h-44 w-full" />
                 <div className="p-4">
                   <p className="font-semibold group-hover:text-primary">{t.titulo}</p>
                   <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">{t.categoria}</p>
