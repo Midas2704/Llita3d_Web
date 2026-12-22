@@ -127,7 +127,12 @@ def actualizar_de_pedido(
         cliente = db.get(Cliente, pedido.cliente_id)
         if cliente is not None:
             enviar_envio_en_camino(
-                cliente.email, cliente.nombre, pedido.referencia, envio.transportista, envio.tracking
+                cliente.email,
+                cliente.nombre,
+                pedido.referencia,
+                envio.transportista,
+                envio.tracking,
+                str(pedido.token_tracking),
             )
 
     return EnvioResponse.from_model(envio)

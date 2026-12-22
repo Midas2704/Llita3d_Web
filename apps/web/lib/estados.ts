@@ -143,6 +143,7 @@ export type ItemPedido = {
 export type Pedido = {
   id: string;
   referencia: string;
+  tokenTracking: string;
   clienteEmail: string;
   productoSlug: string;
   productoNombre: string;
@@ -160,4 +161,22 @@ export type Pedido = {
   saldoPendiente?: number | null;
   calificacion?: Calificacion | null;
   items?: ItemPedido[];
+};
+
+// Vista pública (sin login) de un pedido por su tokenTracking: ver
+// GET /pedidos/track/{token} y /pedido/[token].
+export type EnvioTracking = {
+  transportista: string | null;
+  tracking: string | null;
+  estado: string;
+};
+
+export type PedidoTracking = {
+  referencia: string;
+  productoNombre: string;
+  cantidad: number;
+  estado: EstadoPedido;
+  creadoEn: string;
+  historial: EventoHistorial[];
+  envio?: EnvioTracking | null;
 };

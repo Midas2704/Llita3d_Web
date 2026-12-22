@@ -1,4 +1,4 @@
-import { apiFetch, apiFetchForm } from "./apiClient";
+import { apiFetch, apiFetchForm, ApiError } from "./apiClient";
 import { obtenerTokenCliente, obtenerTokenStaff } from "./session";
 import {
   ESTADOS_PEDIDO,
@@ -9,10 +9,21 @@ import {
   type MetodoPago,
   type OpcionesPago,
   type Pedido,
+  type PedidoTracking,
 } from "./estados";
 
 export { ESTADOS_PEDIDO, ETIQUETAS_ESTADO };
-export type { EstadoPedido, EventoHistorial, ItemPedido, Pedido };
+export type { EstadoPedido, EventoHistorial, ItemPedido, Pedido, PedidoTracking };
+
+// Público, sin login: para la página /pedido/[token].
+export async function obtenerPedidoPorToken(token: string): Promise<PedidoTracking | undefined> {
+  try {
+    return await apiFetch<PedidoTracking>(`/pedidos/track/${token}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return undefined;
+    throw error;
+  }
+}
 
 export async function listarPedidos(): Promise<Pedido[]> {
   const token = await obtenerTokenStaff();

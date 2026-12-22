@@ -196,3 +196,39 @@ def test_crear_staff_por_superadmin() -> None:
         "/api/v1/auth/login", json={"email": "comercial.real@llita3d.cl", "password": "ClaveSegura123"}
     )
     assert login.status_code == 200
+
+
+def test_tracking_publico_de_pedido() -> None:
+    admin_token = _admin_token()
+    staff_headers = {"Authorization": f"Bearer {admin_token}"}
+    _registrar_cliente("tracking@example.com")
+
+    creado = client.post(
+        "/api/v1/pedidos",
+        json={
+            "clienteEmail": "tracking@example.com",
+            "productoSlug": "llavero-nfc-digital",
+            "productoNombre": "Llavero NFC digital",
+            "cantidad": 2,
+        },
+        headers=staff_headers,
+    )
+    assert creado.status_code == 201, creado.text
+    pedido = creado.json()
+    assert pedido["tokenTracking"]
+    assert pedido["clienteEmail"] not in str(pedido["tokenTracking"])
+
+    publico = client.get(f"/api/v1/pedidos/track/{pedido['tokenTracking']}")
+    assert publico.status_code == 200, publico.text
+    datos = publico.json()
+    assert datos["referencia"] == pedido["referencia"]
+    assert datos["estado"] == "SOLICITADO"
+    assert "clienteEmail" not in datos
+    assert "total" not in datos
+    assert datos["envio"] is None
+
+    no_existe = client.get("/api/v1/pedidos/track/00000000-0000-0000-0000-000000000000")
+    assert no_existe.status_code == 404
+
+    invalido = client.get("/api/v1/pedidos/track/no-es-un-uuid")
+    assert invalido.status_code == 404
