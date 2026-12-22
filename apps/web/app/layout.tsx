@@ -7,6 +7,7 @@ import LogoWatermark from "@/components/LogoWatermark";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import BannerPromocional from "@/components/BannerPromocional";
 import CookieBanner from "@/components/CookieBanner";
+import ThemeProvider from "@/components/ThemeProvider";
 import { CartProvider } from "@/components/carrito/CartContext";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { obtenerConfiguracionMarca, hexAHslTriple, urlImagenMarca } from "@/lib/marca";
@@ -124,24 +125,27 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       lang="es-CL"
       className={`h-full antialiased ${inter.variable}`}
       style={variablesTema}
+      suppressHydrationWarning
     >
       <body className="site-background flex min-h-full flex-col font-sans text-foreground">
-        <CartProvider>
-          <BannerPromocional mensajes={mensajesBanner} />
-          <LogoWatermark />
-          <Header nombreNegocio={marca.nombreNegocio} urlLogoIcon={urlLogoIcon} />
-          <main className="flex-1">{children}</main>
-          <Footer
-            nombreNegocio={marca.nombreNegocio}
-            slogan={marca.slogan}
-            urlLogoIcon={urlLogoIcon}
-            whatsapp={marca.whatsapp}
-            redesSociales={marca.redesSociales}
-          />
-          <WhatsAppButton numero={marca.whatsapp} />
-          <GoogleAnalytics measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? ""} />
-          <CookieBanner />
-        </CartProvider>
+        <ThemeProvider>
+          <CartProvider>
+            <BannerPromocional mensajes={mensajesBanner} />
+            <LogoWatermark />
+            <Header nombreNegocio={marca.nombreNegocio} urlLogoIcon={urlLogoIcon} />
+            <main className="flex-1">{children}</main>
+            <Footer
+              nombreNegocio={marca.nombreNegocio}
+              slogan={marca.slogan}
+              urlLogoIcon={urlLogoIcon}
+              whatsapp={marca.whatsapp}
+              redesSociales={marca.redesSociales}
+            />
+            <WhatsAppButton numero={marca.whatsapp} />
+            <GoogleAnalytics measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? ""} />
+            <CookieBanner />
+          </CartProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

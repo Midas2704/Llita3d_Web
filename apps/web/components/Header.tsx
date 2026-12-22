@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Menu, X } from "lucide-react";
 import CartIcon from "@/components/carrito/CartIcon";
+import ThemeToggle from "@/components/ThemeToggle";
 
 type NavLink = { href: string; label: string };
 type NavItem = NavLink | { label: string; children: NavLink[] };
@@ -178,6 +179,7 @@ export default function Header({ nombreNegocio = "Llita.3D", urlLogoIcon = null 
         </nav>
 
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           <CartIcon />
           <Link
             href="/cotizar"
