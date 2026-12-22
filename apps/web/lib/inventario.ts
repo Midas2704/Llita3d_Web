@@ -15,6 +15,21 @@ export async function listarInventario(): Promise<ItemInventario[]> {
   return apiFetch<ItemInventario[]>("/inventario", { token });
 }
 
+export type ColorInventarioPublico = {
+  id: string;
+  color: string;
+  colorHex: string;
+  marca: string;
+  material: MaterialFilamento;
+  disponible: boolean;
+};
+
+// Paleta pública de colores disponibles (sin stock exacto ni auth), usada en
+// /materiales y el selector de color preferido de /cotizar.
+export async function listarColoresPublicos(): Promise<ColorInventarioPublico[]> {
+  return apiFetch<ColorInventarioPublico[]>("/inventario/colores-publicos");
+}
+
 export async function obtenerItemInventario(id: string): Promise<ItemInventario | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;

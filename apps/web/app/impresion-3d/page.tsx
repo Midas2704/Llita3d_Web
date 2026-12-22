@@ -3,6 +3,9 @@ import { Layers, Palette, Printer, Ruler, Thermometer } from "lucide-react";
 import RevealGrid from "@/components/RevealGrid";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import SelectorMaterial from "@/components/impresion-3d/SelectorMaterial";
+import { listarColoresPublicos } from "@/lib/inventario";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Impresión 3D",
@@ -50,7 +53,18 @@ const materiales = [
   },
 ];
 
-export default function Impresion3DPage() {
+export default async function Impresion3DPage() {
+  // Si la API no responde, mostramos la página igual sin la sección de colores
+  // en vez de romper esta página pública.
+  const colores = await listarColoresPublicos().catch(() => []);
+  const coloresDisponibles = colores.filter((c) => c.disponible);
+  const coloresPorMaterial = new Map<string, typeof coloresDisponibles>();
+  for (const color of coloresDisponibles) {
+    const lista = coloresPorMaterial.get(color.material) ?? [];
+    lista.push(color);
+    coloresPorMaterial.set(color.material, lista);
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
@@ -100,6 +114,40 @@ export default function Impresion3DPage() {
           ))}
         </RevealGrid>
       </section>
+
+      {coloresPorMaterial.size > 0 && (
+        <section className="mt-16">
+          <h2 className="text-2xl font-bold">Colores disponibles</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Estos son los colores que tenemos en stock ahora mismo. La disponibilidad puede cambiar
+            según el consumo de cada bobina.
+          </p>
+          <div className="mt-6 space-y-6">
+            {[...coloresPorMaterial.entries()].map(([material, items]) => (
+              <div key={material}>
+                <p className="text-sm font-semibold text-muted-foreground">{material}</p>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  {items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-2 rounded-full border border-border bg-surface py-1.5 pl-1.5 pr-3"
+                    >
+                      <span
+                        className="h-6 w-6 rounded-full border border-border/60"
+                        style={{ backgroundColor: item.colorHex }}
+                        aria-hidden
+                      />
+                      <span className="text-sm">
+                        {item.color} <span className="text-muted-foreground">· {item.marca}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="mt-16">
         <h2 className="text-2xl font-bold">¿No sabes qué material elegir?</h2>

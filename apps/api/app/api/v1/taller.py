@@ -12,6 +12,7 @@ from app.models.rbac import RoleName
 from app.schemas.produccion import (
     ActualizarOrdenTallerRequest,
     AjustarStockInventarioRequest,
+    ColorInventarioPublicoResponse,
     CrearItemInventarioRequest,
     CrearOrdenTallerRequest,
     ItemInventarioResponse,
@@ -198,6 +199,17 @@ def mover_en_cola(
 def listar_inventario(db: Session = Depends(get_db)) -> list[ItemInventarioResponse]:
     items = db.scalars(select(ItemInventario).order_by(ItemInventario.nombre)).all()
     return [ItemInventarioResponse.from_model(i) for i in items]
+
+
+@router_inventario.get(
+    "/colores-publicos",
+    response_model=list[ColorInventarioPublicoResponse],
+)
+def listar_colores_publicos(db: Session = Depends(get_db)) -> list[ColorInventarioPublicoResponse]:
+    # Sin autenticación: paleta de colores disponibles para la web pública
+    # (/materiales) y el selector de color preferido de /cotizar.
+    items = db.scalars(select(ItemInventario).order_by(ItemInventario.material, ItemInventario.nombre)).all()
+    return [ColorInventarioPublicoResponse.from_model(i) for i in items]
 
 
 @router_inventario.get(

@@ -27,6 +27,17 @@ export const cotizacionSchema = z.object({
   // (caminos "crear desde cero" / "ya tengo imagen"), solo si Jefa configuró
   // OPENAI_API_KEY y el cliente generó un diseño antes de enviar.
   imagenIA: z.string().trim().max(3_000_000).optional().or(z.literal("")),
+  // Color preferido elegido del selector visual (de la paleta de inventario),
+  // opcional. Se guarda nombre+marca y el hex por separado, para que
+  // /admin/solicitudes pueda mostrar el círculo de color sin tener que
+  // volver a consultar el inventario.
+  colorPreferido: z.string().trim().max(120).optional().or(z.literal("")),
+  colorPreferidoHex: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{3,6}$/, "Color inválido.")
+    .optional()
+    .or(z.literal("")),
 });
 
 export type CotizacionInput = z.infer<typeof cotizacionSchema>;
