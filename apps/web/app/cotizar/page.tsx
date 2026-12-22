@@ -29,6 +29,14 @@ export default async function CotizarPage() {
         la cotización formal a la brevedad.
       </p>
 
+      <p className="mt-4 text-sm text-muted-foreground">
+        ¿Pedido para un club, colegio o evento?{" "}
+        <Link href="/cotizar-grupo" className="font-semibold text-primary hover:underline">
+          Usa el cotizador grupal
+        </Link>
+        .
+      </p>
+
       {condiciones && (
         <p className="mt-4 rounded-lg bg-surface-elevated p-3 text-sm text-foreground/90">
           {condiciones.textoCondicionesPago}{" "}

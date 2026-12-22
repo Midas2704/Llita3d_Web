@@ -31,6 +31,30 @@ export const cotizacionSchema = z.object({
 
 export type CotizacionInput = z.infer<typeof cotizacionSchema>;
 
+// RF-WEB-COT-GRUPAL: formulario de cotización grupal (clubes, colegios, eventos).
+// Usa el mismo endpoint/numeración SOL-xxxx que cotizacionSchema; se distingue solo
+// por el campo tipoSolicitud dentro de `datos` (sin tipo ni tabla nuevos en el backend).
+export const cotizacionGrupalSchema = z.object({
+  nombreEvento: z.string().trim().min(2, "Ingresa el nombre del evento u ocasión.").max(150),
+  fechaEvento: z.string().trim().min(1, "Ingresa la fecha del evento."),
+  clubNombre: z.string().trim().min(2, "Ingresa el nombre del club u organización.").max(150),
+  producto: z.string().trim().min(1, "Selecciona un producto base."),
+  cantidadEstimada: z.coerce
+    .number({ message: "Ingresa una cantidad estimada válida." })
+    .int("La cantidad debe ser un número entero.")
+    .min(1, "La cantidad mínima es 1 unidad."),
+  personalizaciones: z.string().trim().max(5000).optional().or(z.literal("")),
+  // Archivo Excel/CSV con la lista de nombres a grabar, como data URL base64
+  // (mismo patrón que imagenIA en cotizacionSchema).
+  archivoPersonalizaciones: z.string().trim().max(3_000_000).optional().or(z.literal("")),
+  archivoPersonalizacionesNombre: z.string().trim().max(200).optional().or(z.literal("")),
+  notas: z.string().trim().max(1000).optional().or(z.literal("")),
+  nombre: z.string().trim().min(2, "Ingresa tu nombre completo.").max(120),
+  email: z.string().trim().email("Ingresa un correo válido."),
+  telefono: z.string().trim().min(6, "Ingresa un teléfono de contacto válido.").max(30),
+});
+export type CotizacionGrupalInput = z.infer<typeof cotizacionGrupalSchema>;
+
 // Formulario general de contacto (consultas que no son una solicitud de cotización).
 export const contactoSchema = z.object({
   nombre: z.string().trim().min(2, "Ingresa tu nombre completo.").max(120),

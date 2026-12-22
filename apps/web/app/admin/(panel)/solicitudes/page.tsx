@@ -1,4 +1,4 @@
-import { Inbox, Phone } from "lucide-react";
+import { Inbox, Phone, Users } from "lucide-react";
 import { listarSubmissions } from "@/lib/submissions";
 import EmptyState from "@/components/EmptyState";
 
@@ -7,6 +7,18 @@ export const metadata = { title: "Solicitudes — Llita.3D" };
 
 function formatearFecha(iso: string) {
   return new Intl.DateTimeFormat("es-CL", { dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
+}
+
+function formatearFechaEvento(fecha: string) {
+  return new Intl.DateTimeFormat("es-CL", { dateStyle: "long" }).format(new Date(`${fecha}T00:00:00`));
+}
+
+// Alerta visual si el evento es en menos de 7 días (incluye fechas ya pasadas).
+function diasHastaEvento(fecha: string): number {
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const evento = new Date(`${fecha}T00:00:00`);
+  return Math.ceil((evento.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
 }
 
 export default async function SolicitudesAdminPage() {
@@ -38,17 +50,88 @@ export default async function SolicitudesAdminPage() {
           const telefono = typeof s.telefono === "string" ? s.telefono : "";
           const analisisIA = typeof s.analisisIA === "string" ? s.analisisIA : "";
           const imagenIA = typeof s.imagenIA === "string" ? s.imagenIA : "";
+          const esGrupal = s.tipoSolicitud === "COTIZACION_GRUPAL";
+          const nombreEvento = typeof s.nombreEvento === "string" ? s.nombreEvento : "";
+          const clubNombre = typeof s.clubNombre === "string" ? s.clubNombre : "";
+          const fechaEvento = typeof s.fechaEvento === "string" ? s.fechaEvento : "";
+          const cantidadEstimada = typeof s.cantidadEstimada !== "undefined" ? String(s.cantidadEstimada) : "";
+          const personalizaciones = typeof s.personalizaciones === "string" ? s.personalizaciones : "";
+          const archivoNombre =
+            typeof s.archivoPersonalizacionesNombre === "string" ? s.archivoPersonalizacionesNombre : "";
+          const notas = typeof s.notas === "string" ? s.notas : "";
+          const eventoUrgente = esGrupal && fechaEvento ? diasHastaEvento(fechaEvento) < 7 : false;
           return (
             <div key={s.referencia} className="rounded-xl border border-border bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
-                    {s.tipo === "SOLICITUD_COTIZACION" ? "Cotización" : "Contacto"}
-                  </span>
+                  {esGrupal ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">
+                      <Users size={12} aria-hidden />
+                      Cotización grupal
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+                      {s.tipo === "SOLICITUD_COTIZACION" ? "Cotización" : "Contacto"}
+                    </span>
+                  )}
                   <span className="font-mono text-sm font-semibold">{s.referencia}</span>
+                  {eventoUrgente && (
+                    <span className="rounded-full bg-destructive/15 px-2 py-0.5 text-xs font-semibold text-destructive">
+                      Evento en menos de 7 días
+                    </span>
+                  )}
                 </div>
                 <span className="text-xs text-muted-foreground">{formatearFecha(s.recibidoEn)}</span>
               </div>
+
+              {esGrupal && (
+                <dl className="mt-3 grid gap-2 rounded-lg bg-accent/5 p-3 text-sm sm:grid-cols-2">
+                  {nombreEvento && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Evento</dt>
+                      <dd>{nombreEvento}</dd>
+                    </div>
+                  )}
+                  {clubNombre && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Club/organización</dt>
+                      <dd>{clubNombre}</dd>
+                    </div>
+                  )}
+                  {fechaEvento && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Fecha del evento</dt>
+                      <dd className={eventoUrgente ? "font-semibold text-destructive" : ""}>
+                        {formatearFechaEvento(fechaEvento)}
+                      </dd>
+                    </div>
+                  )}
+                  {cantidadEstimada && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Cantidad estimada</dt>
+                      <dd>{cantidadEstimada}</dd>
+                    </div>
+                  )}
+                  {personalizaciones && (
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs text-muted-foreground">Lista de grabados/personalizaciones</dt>
+                      <dd className="whitespace-pre-line">{personalizaciones}</dd>
+                    </div>
+                  )}
+                  {archivoNombre && (
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs text-muted-foreground">Archivo adjunto</dt>
+                      <dd>{archivoNombre}</dd>
+                    </div>
+                  )}
+                  {notas && (
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs text-muted-foreground">Notas adicionales</dt>
+                      <dd>{notas}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
 
               <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
                 {typeof s.nombre === "string" && s.nombre && (
