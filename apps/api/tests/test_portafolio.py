@@ -115,6 +115,54 @@ def test_eliminar() -> None:
     assert all(t["id"] != creado["id"] for t in publico.json())
 
 
+def test_normaliza_espacios_de_categoria_al_crear() -> None:
+    token = _admin_token()
+    headers = {"Authorization": f"Bearer {token}"}
+    creado = _crear_trabajo(headers, titulo="Trabajo espacios", categoria="  Proyectos   personalizados  ")
+    assert creado["categoria"] == "Proyectos personalizados"
+
+
+def test_reutiliza_grafia_existente_de_categoria() -> None:
+    token = _admin_token()
+    headers = {"Authorization": f"Bearer {token}"}
+    primero = _crear_trabajo(headers, titulo="Original grafía", categoria="Diseños únicos")
+    assert primero["categoria"] == "Diseños únicos"
+
+    # Misma categoría, pero con mayúsculas/espacios distintos: debe reusar
+    # la grafía ya guardada, no crear un filtro aparte (bug reportado con
+    # "Proyectos Personalizados" vs "Proyectos personalizados").
+    segundo = _crear_trabajo(headers, titulo="Otra grafía", categoria="diseños   ÚNICOS")
+    assert segundo["categoria"] == "Diseños únicos"
+
+    publico = client.get("/api/v1/portafolio/publico")
+    categorias = {t["categoria"] for t in publico.json() if t["titulo"] in ("Original grafía", "Otra grafía")}
+    assert categorias == {"Diseños únicos"}
+
+
+def test_no_fusiona_categorias_con_significado_distinto() -> None:
+    token = _admin_token()
+    headers = {"Authorization": f"Bearer {token}"}
+    medalla = _crear_trabajo(headers, titulo="Medalla básica", categoria="Medallas")
+    medalla_simple = _crear_trabajo(headers, titulo="Medalla simple básica", categoria="Medallas Simple")
+    assert medalla["categoria"] == "Medallas"
+    assert medalla_simple["categoria"] == "Medallas Simple"
+
+
+def test_normaliza_categoria_al_actualizar() -> None:
+    token = _admin_token()
+    headers = {"Authorization": f"Bearer {token}"}
+    _crear_trabajo(headers, titulo="Base editar", categoria="Packs corporativos")
+    creado = _crear_trabajo(headers, titulo="Trabajo a editar", categoria="otra cosa")
+
+    actualizado = client.patch(
+        f"/api/v1/portafolio/{creado['id']}",
+        headers=headers,
+        json={"categoria": "  packs   CORPORATIVOS  "},
+    )
+    assert actualizado.status_code == 200
+    assert actualizado.json()["categoria"] == "Packs corporativos"
+
+
 def test_rechaza_formato_de_imagen_no_soportado() -> None:
     token = _admin_token()
     headers = {"Authorization": f"Bearer {token}"}

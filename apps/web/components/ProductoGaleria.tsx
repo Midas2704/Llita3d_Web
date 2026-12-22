@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, ChevronLeft, ChevronRight, Expand } from "lucide-react";
 import { esFotoReal } from "./ProductoFoto";
+import FotoConFondo from "./FotoConFondo";
 import PlaceholderImage from "./PlaceholderImage";
 
 const UMBRAL_SWIPE_PX = 40;
@@ -61,12 +62,7 @@ export default function ProductoGaleria({
       >
         {hayFotos ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={fotos[indiceActual]}
-              alt={nombre}
-              className="h-full w-full object-contain"
-            />
+            <FotoConFondo src={fotos[indiceActual]} alt={nombre} className="h-full w-full" />
             <button
               type="button"
               aria-label="Ampliar imagen"
@@ -114,8 +110,7 @@ export default function ProductoGaleria({
                 i === indiceActual ? "border-primary ring-2 ring-primary/40" : "border-border hover:border-primary/50"
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={foto} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
+              <FotoConFondo src={foto} alt="" className="h-full w-full" />
             </button>
           ))}
         </div>

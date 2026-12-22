@@ -1,3 +1,4 @@
+import FotoConFondo from "./FotoConFondo";
 import PlaceholderImage from "./PlaceholderImage";
 
 // Las fotos subidas desde el panel admin (ver ProductoForm) se guardan como
@@ -21,16 +22,7 @@ export default function ProductoFoto({
 }) {
   const foto = imagenes.find(esFotoReal);
   if (foto) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return (
-      <img
-        src={foto}
-        alt={label ?? ""}
-        loading="lazy"
-        decoding="async"
-        className={`bg-surface-elevated object-contain ${className}`}
-      />
-    );
+    return <FotoConFondo src={foto} alt={label ?? ""} className={className} />;
   }
   return <PlaceholderImage seed={seed} label={label} className={className} />;
 }

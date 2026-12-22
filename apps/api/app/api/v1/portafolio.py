@@ -2,7 +2,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_roles
@@ -43,6 +43,25 @@ def _guardar_imagen(archivo: UploadFile, contenido: bytes) -> str:
     ruta = _directorio_imagenes() / nombre
     ruta.write_bytes(contenido)
     return f"/uploads/portafolio/{nombre}"
+
+
+def _normalizar_categoria(categoria: str, db: Session) -> str:
+    """Limpia espacios (trim + espacios repetidos) y reutiliza la grafía ya
+    existente para la misma categoría si solo difiere en mayúsculas/espacios,
+    para no duplicar filtros como "Proyectos Personalizados" vs "Proyectos
+    personalizados". No fusiona categorías con significado distinto (p. ej.
+    "Medallas" y "Medallas Simple" siguen siendo categorías separadas, ya que
+    la comparación es por igualdad exacta normalizada, no por similitud)."""
+    limpia = " ".join(categoria.split())
+    if not limpia:
+        return limpia
+    existente = db.scalar(
+        select(TrabajoPortafolio.categoria)
+        .where(func.lower(TrabajoPortafolio.categoria) == limpia.lower())
+        .order_by(TrabajoPortafolio.created_at.asc())
+        .limit(1)
+    )
+    return existente if existente is not None else limpia
 
 
 def _obtener_o_404(db: Session, trabajo_id: str) -> TrabajoPortafolio:
@@ -101,7 +120,7 @@ async def crear(
     trabajo = TrabajoPortafolio(
         titulo=titulo,
         descripcion=descripcion,
-        categoria=categoria,
+        categoria=_normalizar_categoria(categoria, db),
         imagen_url=imagen_url,
         orden=(maximo_orden or 0) + 1,
         visible=visible,
@@ -139,6 +158,8 @@ def actualizar(
 ) -> TrabajoPortafolioResponse:
     trabajo = _obtener_o_404(db, trabajo_id)
     datos = payload.model_dump(exclude_unset=True)
+    if "categoria" in datos:
+        datos["categoria"] = _normalizar_categoria(datos["categoria"], db)
     for campo, valor in datos.items():
         setattr(trabajo, campo, valor)
     db.commit()

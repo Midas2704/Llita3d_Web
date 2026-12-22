@@ -5,6 +5,7 @@ import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
 import ProductoFoto from "@/components/ProductoFoto";
+import FotoConFondo from "@/components/FotoConFondo";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
 import Faq from "@/components/Faq";
@@ -65,18 +66,7 @@ export default async function Home() {
                 posicionY: marca.heroPosicionY,
                 zoom: marca.heroZoom,
               }
-            : {
-                // Sin imagen configurada desde /admin/configuracion/marca,
-                // se muestra el GIF animado del isotipo por defecto.
-                url: "/hero.gif",
-                alt: marca?.nombreNegocio || "Llita.3D",
-                urlMobile: null,
-                altMobile: null,
-                ajuste: "cover",
-                posicionX: 50,
-                posicionY: 50,
-                zoom: 100,
-              }
+            : null
         }
       />
 
@@ -154,12 +144,10 @@ export default async function Home() {
               href={`/portafolio/${t.id}`}
               className="group overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
             >
-              <img
+              <FotoConFondo
                 src={urlImagenPortafolio(t.imagenUrl)}
                 alt={t.titulo}
-                loading="lazy"
-                decoding="async"
-                className="h-40 w-full bg-background object-contain transition-transform duration-500 group-hover:scale-105"
+                className="h-40 w-full transition-transform duration-500 group-hover:scale-105"
               />
               <div className="p-4">
                 <p className="font-semibold group-hover:text-primary">{t.titulo}</p>

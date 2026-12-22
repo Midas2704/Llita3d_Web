@@ -13,8 +13,9 @@ type HeroProps = {
 
 // Hero animado de la home: texto que entra en cascada + formas flotantes de
 // fondo. El espacio derecho muestra una única imagen o GIF administrado
-// desde /admin/configuracion/marca; sin nada configurado ahí, la home (ver
-// app/page.tsx) pasa por defecto el GIF animado del isotipo (public/hero.gif).
+// desde /admin/configuracion/marca. Sin nada configurado ahí, no se impone
+// ninguna imagen de respaldo: el texto y los botones quedan centrados,
+// ocupando todo el ancho disponible (ver la rama `!hayImagen` abajo).
 export default function Hero({
   nombreNegocio = "Llita.3D",
   slogan = "Medallas, trofeos, llaveros, pins y merchandising corporativo, impresos en 3D y personalizados a tu medida.",
@@ -40,8 +41,8 @@ export default function Hero({
       <div
         className={
           hayImagen
-            ? "relative mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:py-24 lg:grid-cols-2 lg:items-center"
-            : "relative mx-auto flex max-w-3xl flex-col items-center px-4 py-16 text-center sm:py-24"
+            ? "relative mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:py-16 lg:grid-cols-2 lg:items-center"
+            : "relative mx-auto flex max-w-3xl flex-col items-center px-4 py-12 text-center sm:py-16"
         }
       >
         <div className={hayImagen ? undefined : "flex flex-col items-center"}>
@@ -101,9 +102,12 @@ export default function Hero({
             // esta imagen es "aspect-square w-full": sin tope, en tablet
             // (ej. 768-1023px) queda un cuadro gigante casi vacío entre el
             // texto y el resto de la home. mx-auto + max-w-* la acota a un
-            // tamaño proporcionado en mobile/tablet; en lg+ (2 columnas) el
-            // ancho de la columna ya es razonable, así que no hace falta tope.
-            className="mx-auto w-full max-w-xs sm:max-w-sm lg:max-w-none"
+            // tamaño proporcionado en mobile/tablet. En lg+ también se le
+            // pone un tope (antes "lg:max-w-none" tomaba todo el ancho de la
+            // columna, ~630px en una pantalla de escritorio habitual, y la
+            // portada ocupaba casi toda la primera pantalla sin dejar ver el
+            // inicio de "Productos destacados" debajo).
+            className="mx-auto w-full max-w-xs sm:max-w-sm lg:max-w-md"
           >
             <HeroMedia imagen={heroImagen} />
           </motion.div>
