@@ -359,3 +359,18 @@ export const actualizarMensajeBannerSchema = z.object({
   activo: z.boolean().optional(),
 });
 export type ActualizarMensajeBannerInput = z.infer<typeof actualizarMensajeBannerSchema>;
+
+// Agenda de retiro en persona (/mi-cuenta/pedidos/[id] y /admin/agenda).
+export const agendarRetiroSchema = z.object({
+  fechaRetiro: z.string().trim().min(1, "Elige una fecha."),
+  horaRetiro: z.string().trim().min(1, "Elige una hora."),
+  notasCliente: z.string().trim().max(500).optional().or(z.literal("")),
+});
+export type AgendarRetiroInput = z.infer<typeof agendarRetiroSchema>;
+
+export const actualizarRetiroSchema = z.object({
+  fechaRetiro: z.string().trim().min(1).optional(),
+  horaRetiro: z.string().trim().min(1).optional(),
+  confirmado: z.boolean().optional(),
+});
+export type ActualizarRetiroInput = z.infer<typeof actualizarRetiroSchema>;

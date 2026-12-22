@@ -140,6 +140,19 @@ export type ItemPedido = {
   subtotal: number;
 };
 
+// Agenda de retiro en persona (dominio COM): se agenda desde /mi-cuenta
+// cuando el pedido está LISTO y el cliente eligió retiro en taller
+// (regionEnvio null); COMERCIAL/SUPERADMIN confirman o reagendan desde
+// /admin/agenda. Ver apps/api .../pedidos.py y .../retiros.py.
+export type RetiroAgendado = {
+  id: string;
+  fechaRetiro: string;
+  horaRetiro: string;
+  confirmado: boolean;
+  notasCliente?: string | null;
+  creadoEn: string;
+};
+
 export type Pedido = {
   id: string;
   referencia: string;
@@ -160,4 +173,5 @@ export type Pedido = {
   saldoPendiente?: number | null;
   calificacion?: Calificacion | null;
   items?: ItemPedido[];
+  retiroAgendado?: RetiroAgendado | null;
 };

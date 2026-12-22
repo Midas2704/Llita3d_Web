@@ -1,8 +1,20 @@
 import enum
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    Time,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -179,6 +191,9 @@ class Pedido(Base):
     items: Mapped[list["ItemPedido"]] = relationship(
         back_populates="pedido", order_by="ItemPedido.id", cascade="all, delete-orphan"
     )
+    retiro_agendado: Mapped["RetiroAgendado | None"] = relationship(
+        back_populates="pedido", uselist=False, cascade="all, delete-orphan"
+    )
 
 
 class ItemPedido(Base):
@@ -263,6 +278,28 @@ class CalificacionPedido(Base):
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     pedido: Mapped[Pedido] = relationship(back_populates="calificacion")
+
+
+class RetiroAgendado(Base):
+    """Agenda de retiro en persona de un pedido (dominio COM). Solo aplica a
+    pedidos que el cliente elige retirar en el taller (region_envio=None, ver
+    ActualizarEnvioPedidoRequest) y ya están LISTO. El cliente agenda
+    fecha/hora desde /mi-cuenta; COMERCIAL/SUPERADMIN confirman o reagendan
+    desde /admin/agenda."""
+
+    __tablename__ = "retiros_agendados"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    pedido_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("pedidos.id"), nullable=False, unique=True, index=True
+    )
+    fecha_retiro: Mapped[date] = mapped_column(Date, nullable=False)
+    hora_retiro: Mapped[time] = mapped_column(Time, nullable=False)
+    confirmado: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    notas_cliente: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    pedido: Mapped[Pedido] = relationship(back_populates="retiro_agendado")
 
 
 class Submission(Base):

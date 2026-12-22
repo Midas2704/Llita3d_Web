@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime, time
 
 from pydantic import BaseModel, EmailStr, Field
 
@@ -113,6 +113,38 @@ class CalificacionResponse(BaseModel):
         )
 
 
+class RetiroAgendadoResponse(BaseModel):
+    id: str
+    fechaRetiro: date
+    horaRetiro: time
+    confirmado: bool
+    notasCliente: str | None = None
+    creadoEn: datetime
+
+    @classmethod
+    def from_model(cls, retiro) -> "RetiroAgendadoResponse":
+        return cls(
+            id=str(retiro.id),
+            fechaRetiro=retiro.fecha_retiro,
+            horaRetiro=retiro.hora_retiro,
+            confirmado=retiro.confirmado,
+            notasCliente=retiro.notas_cliente,
+            creadoEn=retiro.created_at,
+        )
+
+
+class AgendarRetiroRequest(BaseModel):
+    fechaRetiro: date
+    horaRetiro: time
+    notasCliente: str | None = Field(default=None, max_length=500)
+
+
+class ActualizarRetiroRequest(BaseModel):
+    fechaRetiro: date | None = None
+    horaRetiro: time | None = None
+    confirmado: bool | None = None
+
+
 class ItemPedidoResponse(BaseModel):
     productoSlug: str
     productoNombre: str
@@ -158,6 +190,7 @@ class PedidoResponse(BaseModel):
     saldoPendiente: float | None = None
     calificacion: CalificacionResponse | None = None
     items: list[ItemPedidoResponse] = []
+    retiroAgendado: RetiroAgendadoResponse | None = None
 
     @classmethod
     def from_model(cls, pedido) -> "PedidoResponse":
@@ -195,6 +228,9 @@ class PedidoResponse(BaseModel):
                 CalificacionResponse.from_model(pedido.calificacion) if pedido.calificacion else None
             ),
             items=[ItemPedidoResponse.from_model(i) for i in pedido.items],
+            retiroAgendado=(
+                RetiroAgendadoResponse.from_model(pedido.retiro_agendado) if pedido.retiro_agendado else None
+            ),
         )
 
 
