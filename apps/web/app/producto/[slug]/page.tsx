@@ -6,6 +6,8 @@ import ProductoGaleria from "@/components/ProductoGaleria";
 import TextoFormateado from "@/components/TextoFormateado";
 import { esFotoReal } from "@/components/ProductoFoto";
 import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo";
+import { obtenerResenasProducto } from "@/lib/calificaciones";
+import ResenasProducto from "@/components/ResenasProducto";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +47,7 @@ export default async function ProductoPage({ params }: Params) {
 
   const categorias = await listarCategoriasPublicas();
   const categoria = categorias.find((c) => c.slug === producto.categoriaSlug);
+  const resenas = await obtenerResenasProducto(producto.slug);
 
   const jsonLdProducto = {
     "@context": "https://schema.org",
@@ -169,6 +172,8 @@ export default async function ProductoPage({ params }: Params) {
           )}
         </div>
       </div>
+
+      <ResenasProducto resumen={resenas} />
     </div>
   );
 }

@@ -32,3 +32,43 @@ export async function obtenerCalificacionesRecientes(limite = 6): Promise<Califi
     return [];
   }
 }
+
+export type ResenaProducto = {
+  estrellas: number;
+  comentario: string | null;
+  nombreCliente: string;
+  creadoEn: string;
+};
+
+export type ResumenProducto = {
+  productoSlug: string;
+  promedio: number;
+  total: number;
+  resenas: ResenaProducto[];
+};
+
+// Público: reseñas de un producto puntual, para /producto/[slug] y /tienda/[id].
+export async function obtenerResenasProducto(slug: string): Promise<ResumenProducto> {
+  try {
+    return await apiFetch<ResumenProducto>(`/calificaciones/producto/${encodeURIComponent(slug)}`);
+  } catch {
+    return { productoSlug: slug, promedio: 0, total: 0, resenas: [] };
+  }
+}
+
+export type ResumenPorProducto = { promedio: number; total: number };
+
+// Público: promedio/total por producto, para la estrella agregada en las
+// cards de /catalogo y /tienda.
+export async function obtenerResumenCalificacionesPorProducto(): Promise<
+  Record<string, ResumenPorProducto>
+> {
+  try {
+    const data = await apiFetch<{ resumenes: Record<string, ResumenPorProducto> }>(
+      "/calificaciones/por-producto"
+    );
+    return data.resumenes;
+  } catch {
+    return {};
+  }
+}

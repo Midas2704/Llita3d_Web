@@ -2,16 +2,35 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { useCart } from "@/components/carrito/CartContext";
 import PlaceholderImage from "@/components/PlaceholderImage";
+import type { DescuentoVolumen } from "@/lib/descuentosVolumen";
+
+function calcularPctDescuento(cantidadTotal: number, tramos: DescuentoVolumen[]): number {
+  const aplicables = tramos.filter((t) => t.activo && cantidadTotal >= t.cantidadMinima);
+  if (aplicables.length === 0) return 0;
+  return Math.max(...aplicables.map((t) => t.porcentaje));
+}
 
 export default function CarritoPage() {
   const router = useRouter();
   const { items, totalPrecio, actualizarCantidad, quitarItem, vaciarCarrito, listo } = useCart();
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tramos, setTramos] = useState<DescuentoVolumen[]>([]);
+
+  useEffect(() => {
+    fetch("/api/descuentos-volumen")
+      .then((res) => res.json())
+      .then((data: { tramos: DescuentoVolumen[] }) => setTramos(data.tramos ?? []))
+      .catch(() => setTramos([]));
+  }, []);
+
+  const cantidadTotal = items.reduce((suma, item) => suma + item.cantidad, 0);
+  const pctDescuento = calcularPctDescuento(cantidadTotal, tramos);
+  const totalConDescuento = Math.round(totalPrecio * (1 - pctDescuento / 100));
 
   async function irAlPago() {
     setProcesando(true);
@@ -121,10 +140,24 @@ export default function CarritoPage() {
               <span>Subtotal</span>
               <span>${totalPrecio.toLocaleString("es-CL")}</span>
             </div>
+            {pctDescuento > 0 && (
+              <div className="mt-2 flex items-center justify-between text-sm font-semibold text-success">
+                <span>Descuento por volumen (-{pctDescuento}%)</span>
+                <span>-${(totalPrecio - totalConDescuento).toLocaleString("es-CL")}</span>
+              </div>
+            )}
             <div className="mt-2 flex items-center justify-between text-lg font-bold">
               <span>Total</span>
-              <span className="text-primary">${totalPrecio.toLocaleString("es-CL")}</span>
+              <span className="text-primary">${totalConDescuento.toLocaleString("es-CL")}</span>
             </div>
+            {pctDescuento === 0 && tramos.length > 0 && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Agrega {Math.min(...tramos.map((t) => t.cantidadMinima)) - cantidadTotal > 0
+                  ? Math.min(...tramos.map((t) => t.cantidadMinima)) - cantidadTotal
+                  : 0}{" "}
+                unidades más para desbloquear un descuento por volumen.
+              </p>
+            )}
             {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
             <button
               onClick={irAlPago}

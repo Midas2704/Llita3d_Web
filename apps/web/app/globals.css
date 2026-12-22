@@ -39,9 +39,52 @@
   --ring: 213 94% 58%;
 }
 
+/*
+ * Modo claro: "blanco y rosa" (en vez de blanco+azul oscuro como el modo
+ * dark). Mayor especificidad que :root (dos clases) así que gana sobre los
+ * valores de arriba sin !important. El color primario/acento configurado
+ * en /admin/configuracion/marca (inyectado como :root{--primary:...} en
+ * app/layout.tsx) también queda cubierto por esta regla en modo claro: la
+ * marca sigue aplicando en modo oscuro, el claro usa su propio rosa fijo.
+ */
+:root.light {
+  --background: 330 100% 99%;
+  --foreground: 222 30% 14%;
+
+  --surface: 330 60% 97%;
+  --surface-elevated: 330 55% 94%;
+  --surface-hover: 330 50% 90%;
+
+  --border: 330 30% 88%;
+  --border-strong: 330 30% 78%;
+
+  --muted-foreground: 330 15% 42%;
+
+  --primary: 330 81% 60%;
+  --primary-hover: 330 81% 52%;
+  --primary-foreground: 0 0% 100%;
+
+  --accent: 340 82% 66%;
+
+  --success: 142 60% 38%;
+  --success-foreground: 0 0% 100%;
+
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+
+  --warning: 38 85% 48%;
+  --warning-foreground: 26 50% 12%;
+
+  --ring: 330 81% 60%;
+}
+
 @layer base {
   html {
     color-scheme: dark;
+  }
+
+  html.light {
+    color-scheme: light;
   }
 
   body {
@@ -229,5 +272,39 @@
   }
   100% {
     opacity: 0;
+  }
+}
+
+@layer components {
+  /* Contenido markdown de /blog/[slug] (ver MarkdownBlog.tsx): sin el
+     plugin de tailwind-typography, estilos propios atados a las variables
+     semánticas (text-foreground/text-primary) para que se vean bien en
+     modo claro y oscuro por igual. */
+  .blog-content h2 {
+    @apply mt-8 text-2xl font-bold text-foreground;
+  }
+
+  .blog-content h3 {
+    @apply mt-6 text-lg font-bold text-foreground;
+  }
+
+  .blog-content p {
+    @apply mt-4 leading-relaxed text-muted-foreground;
+  }
+
+  .blog-content ul {
+    @apply mt-4 list-inside list-disc space-y-1.5 text-muted-foreground;
+  }
+
+  .blog-content li {
+    @apply leading-relaxed;
+  }
+
+  .blog-content strong {
+    @apply font-semibold text-foreground;
+  }
+
+  .blog-content a {
+    @apply text-primary underline-offset-2 hover:underline;
   }
 }

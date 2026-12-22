@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosPublico } from "@/lib/catalogo";
+import { obtenerResumenCalificacionesPorProducto } from "@/lib/calificaciones";
 import CatalogoLista from "./CatalogoLista";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,11 @@ export const metadata = {
 };
 
 export default async function CatalogoPage() {
-  const [productos, categorias] = await Promise.all([listarProductosPublico(), listarCategoriasPublicas()]);
+  const [productos, categorias, resumenesCalificaciones] = await Promise.all([
+    listarProductosPublico(),
+    listarCategoriasPublicas(),
+    obtenerResumenCalificacionesPorProducto(),
+  ]);
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
@@ -37,7 +42,7 @@ export default async function CatalogoPage() {
         ))}
       </div>
 
-      <CatalogoLista productos={productos} categorias={categorias} />
+      <CatalogoLista productos={productos} categorias={categorias} resumenesCalificaciones={resumenesCalificaciones} />
     </div>
   );
 }

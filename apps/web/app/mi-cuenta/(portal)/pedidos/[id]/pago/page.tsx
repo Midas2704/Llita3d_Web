@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerSesionCliente } from "@/lib/session";
-import { obtenerPedido } from "@/lib/pedidos";
+import { obtenerPedido, listarPedidosDeCliente } from "@/lib/pedidos";
 import PagoInfo from "@/components/PagoInfo";
 import CheckoutForm from "@/components/mi-cuenta/CheckoutForm";
 
@@ -15,6 +15,18 @@ const MENSAJE_MP_ESTADO: Record<string, string> = {
   pendiente: "Tu pago en Mercado Pago está pendiente de aprobación.",
   error: "Mercado Pago no pudo procesar tu pago. Puedes intentar con otro método.",
 };
+
+// "Direcciones anteriores" reutilizables en el checkout: no existe un campo
+// de dirección propio todavía (el envío se calcula por región/comuna, ver
+// CheckoutForm), así que se arma la lista de regiones ya usadas en pedidos
+// previos del mismo cliente, para no tener que elegirla de nuevo cada vez.
+async function obtenerRegionesAnteriores(email: string, pedidoActualId: string): Promise<string[]> {
+  const pedidos = await listarPedidosDeCliente(email);
+  const regiones = pedidos
+    .filter((p) => p.id !== pedidoActualId && p.regionEnvio)
+    .map((p) => p.regionEnvio as string);
+  return Array.from(new Set(regiones));
+}
 
 export default async function PagoPedidoPage({ params, searchParams }: Params) {
   const sesion = await obtenerSesionCliente();
@@ -82,7 +94,9 @@ export default async function PagoPedidoPage({ params, searchParams }: Params) {
         </p>
       )}
 
-      {puedeIniciarPago && <CheckoutForm pedido={pedido} />}
+      {puedeIniciarPago && (
+        <CheckoutForm pedido={pedido} regionesAnteriores={await obtenerRegionesAnteriores(sesion.email, pedido.id)} />
+      )}
 
       {puedeIniciarPago && pedido.origen === "PERSONALIZADO" && (
         <p className="mt-3 text-xs text-muted-foreground">

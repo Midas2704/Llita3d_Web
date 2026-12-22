@@ -4,6 +4,8 @@ import { useState } from "react";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import RevealGrid from "@/components/RevealGrid";
 import ComprarButton from "@/components/tienda/ComprarButton";
+import EstrellaBadge from "@/components/EstrellaBadge";
+import type { ResumenPorProducto } from "@/lib/calificaciones";
 import {
   DISPONIBILIDADES,
   ETIQUETAS_DISPONIBILIDAD,
@@ -22,10 +24,12 @@ export default function TiendaGrid({
   productos,
   categorias,
   sesionActiva,
+  resumenesCalificaciones = {},
 }: {
   productos: ProductoTienda[];
   categorias: Categoria[];
   sesionActiva: boolean;
+  resumenesCalificaciones?: Record<string, ResumenPorProducto>;
 }) {
   const [categoria, setCategoria] = useState<string>("todas");
   const [disponibilidad, setDisponibilidad] = useState<string>("todas");
@@ -96,6 +100,14 @@ export default function TiendaGrid({
                     </span>
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">{p.descripcion}</p>
+                  {resumenesCalificaciones[p.id] && (
+                    <div className="mt-1">
+                      <EstrellaBadge
+                        promedio={resumenesCalificaciones[p.id].promedio}
+                        total={resumenesCalificaciones[p.id].total}
+                      />
+                    </div>
+                  )}
                   {p.descuentoPct ? (
                     <p className="mt-2 flex flex-wrap items-center gap-2">
                       <span className="text-sm text-muted-foreground line-through">

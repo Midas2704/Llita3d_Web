@@ -106,3 +106,19 @@ def test_compra_directa_y_calificacion() -> None:
     assert recientes.status_code == 200
     filas = recientes.json()
     assert any(f["comentario"] == "Excelente" and f["nombreCliente"] == "Cliente" for f in filas)
+
+    por_producto = client.get("/api/v1/calificaciones/producto/llavero-nfc-digital")
+    assert por_producto.status_code == 200
+    resumen_producto = por_producto.json()
+    assert resumen_producto["total"] >= 1
+    assert resumen_producto["promedio"] == 5.0
+    assert any(r["comentario"] == "Excelente" for r in resumen_producto["resenas"])
+
+    agregado = client.get("/api/v1/calificaciones/por-producto")
+    assert agregado.status_code == 200
+    assert "llavero-nfc-digital" in agregado.json()["resumenes"]
+
+    # "Pedir de nuevo": crea una nueva solicitud de cotización con el mismo producto/cantidad.
+    reordenado = client.post(f"/api/v1/pedidos/{pedido_id}/reordenar", headers=cliente_headers)
+    assert reordenado.status_code == 201, reordenado.text
+    assert reordenado.json()["referencia"].startswith("SOL-")

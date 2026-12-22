@@ -194,3 +194,11 @@ export async function calificarPedido(
     body: { estrellas, comentario: comentario || undefined },
   });
 }
+
+// "Pedir de nuevo" desde /mi-cuenta/pedidos: crea una nueva solicitud de
+// cotización (SOL-xxxx) con el mismo producto/cantidad del pedido original.
+export async function reordenarPedido(id: string): Promise<{ referencia: string }> {
+  const token = await obtenerTokenCliente();
+  if (!token) throw new Error("No autenticado.");
+  return apiFetch<{ referencia: string }>(`/pedidos/${id}/reordenar`, { method: "POST", token });
+}

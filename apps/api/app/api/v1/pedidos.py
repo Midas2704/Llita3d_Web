@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import Principal, get_current_cliente, get_current_principal, require_roles
-from app.api.v1.configuracion import obtener_configuracion_pagos
+from app.api.v1.configuracion import calcular_descuento_volumen_pct, obtener_configuracion_pagos
 from app.core.audit import registrar_auditoria
 from app.core.config import settings
 from app.core.rate_limit import client_ip
@@ -24,7 +24,9 @@ from app.models.comercial import (
     OrigenPedido,
     PagoPedido,
     Pedido,
+    Submission,
     TipoPago,
+    TipoSubmission,
 )
 from app.models.logistica import TarifaEnvio
 from app.models.rbac import RoleName, User
@@ -40,6 +42,7 @@ from app.schemas.comercial import (
     OpcionesPagoResponse,
     OpcionPagoResponse,
     PedidoResponse,
+    SubmissionResponse,
 )
 from app.services.email import (
     enviar_cotizacion_lista,
@@ -134,7 +137,9 @@ def comprar_directo(
     pagar (ver POST /pedidos/{id}/pago)."""
     _requerir_email_verificado(cliente)
     referencia = _generar_referencia_pedido()
-    total = round(payload.precioUnitario * payload.cantidad, 2)
+    subtotal = round(payload.precioUnitario * payload.cantidad, 2)
+    descuento_pct = calcular_descuento_volumen_pct(db, payload.cantidad)
+    total = round(subtotal * (1 - descuento_pct / 100), 2)
     pedido = Pedido(
         referencia=referencia,
         cliente_id=cliente.id,
@@ -152,11 +157,14 @@ def comprar_directo(
             pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO, nota="Compra inmediata desde /tienda."
         )
     )
+    nota_precio = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".")
+    if descuento_pct:
+        nota_precio += f" (incluye {descuento_pct:g}% dcto. por volumen)"
     db.add(
         EventoHistorialPedido(
             pedido_id=pedido.id,
             estado=EstadoPedido.COTIZADO,
-            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", "."),
+            nota=nota_precio,
         )
     )
     db.commit()
@@ -176,8 +184,10 @@ def comprar_carrito(
     asumen un solo producto por pedido."""
     _requerir_email_verificado(cliente)
     items = payload.items
-    total = round(sum(item.precioUnitario * item.cantidad for item in items), 2)
+    subtotal = round(sum(item.precioUnitario * item.cantidad for item in items), 2)
     cantidad_total = sum(item.cantidad for item in items)
+    descuento_pct = calcular_descuento_volumen_pct(db, cantidad_total)
+    total = round(subtotal * (1 - descuento_pct / 100), 2)
     if len(items) == 1:
         producto_slug = items[0].productoSlug
         producto_nombre = items[0].productoNombre
@@ -216,11 +226,14 @@ def comprar_carrito(
             nota="Compra inmediata desde el carrito de /tienda.",
         )
     )
+    nota_precio_carrito = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".")
+    if descuento_pct:
+        nota_precio_carrito += f" (incluye {descuento_pct:g}% dcto. por volumen)"
     db.add(
         EventoHistorialPedido(
             pedido_id=pedido.id,
             estado=EstadoPedido.COTIZADO,
-            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", "."),
+            nota=nota_precio_carrito,
         )
     )
     db.commit()
@@ -233,6 +246,12 @@ def _generar_referencia_pedido() -> str:
     return f"SOL-{yyyymmdd}-{aleatorio}"
 
 
+def _generar_referencia_submission() -> str:
+    yyyymmdd = datetime.now(timezone.utc).strftime("%Y%m%d")
+    aleatorio = "".join(random.choices("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", k=5))
+    return f"SOL-{yyyymmdd}-{aleatorio}"
+
+
 @router.get("/mias", response_model=list[PedidoResponse])
 def mias(
     cliente: Cliente = Depends(get_current_cliente), db: Session = Depends(get_db)
@@ -240,6 +259,44 @@ def mias(
     stmt = _query_base(db).where(Pedido.cliente_id == cliente.id).order_by(Pedido.created_at.desc())
     pedidos = db.scalars(stmt).unique().all()
     return [PedidoResponse.from_model(p) for p in pedidos]
+
+
+@router.post("/{pedido_id}/reordenar", response_model=SubmissionResponse, status_code=status.HTTP_201_CREATED)
+def reordenar(
+    pedido_id: str, cliente: Cliente = Depends(get_current_cliente), db: Session = Depends(get_db)
+) -> SubmissionResponse:
+    """Cliente autenticado: "Pedir de nuevo" desde /mi-cuenta/pedidos. Crea
+    una nueva solicitud de cotización (SOL-xxxx, ver /submissions) con el
+    mismo producto/cantidad del pedido original — no crea un pedido directo,
+    porque el precio puede haber cambiado desde entonces y siempre pasa por
+    cotización/staff, igual que cualquier otra solicitud."""
+    pedido = _obtener_o_404(db, pedido_id)
+    if pedido.cliente_id != cliente.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Este pedido no te pertenece.")
+
+    items_texto = (
+        ", ".join(f"{item.producto_nombre} x{item.cantidad}" for item in pedido.items)
+        if pedido.items
+        else f"{pedido.producto_nombre} x{pedido.cantidad}"
+    )
+    datos = {
+        "nombre": cliente.nombre,
+        "email": cliente.email,
+        "telefono": cliente.telefono,
+        "producto": pedido.producto_nombre,
+        "cantidad": pedido.cantidad,
+        "mensaje": f"Pedir de nuevo: {items_texto} (repite el pedido {pedido.referencia}).",
+        "direccionEnvio": cliente.direccion,
+    }
+    submission = Submission(
+        tipo=TipoSubmission.SOLICITUD_COTIZACION, referencia=_generar_referencia_submission(), datos=datos
+    )
+    db.add(submission)
+    db.commit()
+    db.refresh(submission)
+    return SubmissionResponse(
+        referencia=submission.referencia, tipo=submission.tipo, recibidoEn=submission.recibido_en
+    )
 
 
 def _obtener_o_404(db: Session, pedido_id: str) -> Pedido:

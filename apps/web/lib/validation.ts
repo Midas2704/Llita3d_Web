@@ -359,3 +359,25 @@ export const actualizarMensajeBannerSchema = z.object({
   activo: z.boolean().optional(),
 });
 export type ActualizarMensajeBannerInput = z.infer<typeof actualizarMensajeBannerSchema>;
+
+export const guardarArticuloBlogSchema = z.object({
+  titulo: z.string().trim().min(2, "Ingresa el título.").max(200),
+  slug: z
+    .string()
+    .trim()
+    .min(2, "Ingresa el slug.")
+    .max(200)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "El slug solo puede tener minúsculas, números y guiones."),
+  resumen: z.string().trim().max(300).optional().or(z.literal("")).default(""),
+  contenido: z.string().trim().max(20000).optional().or(z.literal("")).default(""),
+  imagenDestacada: z.string().trim().max(2_000_000).optional().or(z.literal("")).default(""),
+  publicado: z.boolean().default(false),
+});
+export type GuardarArticuloBlogInput = z.infer<typeof guardarArticuloBlogSchema>;
+
+export const guardarDescuentoVolumenSchema = z.object({
+  cantidadMinima: z.coerce.number().int().min(1).max(100000),
+  porcentaje: z.coerce.number().min(0).max(100),
+  activo: z.boolean().default(true),
+});
+export type GuardarDescuentoVolumenInput = z.infer<typeof guardarDescuentoVolumenSchema>;
