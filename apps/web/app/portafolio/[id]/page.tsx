@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerTrabajoPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import type { Metadata } from "next";
+import ComparativaAntesDespues from "./ComparativaAntesDespues";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,14 @@ export default async function TrabajoPage({ params }: Params) {
         alt={trabajo.titulo}
         className="mt-6 max-h-[32rem] w-full rounded-xl bg-background object-contain"
       />
+
+      {trabajo.fotoReferenciaUrl && (
+        <ComparativaAntesDespues
+          referenciaUrl={urlImagenPortafolio(trabajo.fotoReferenciaUrl)}
+          resultadoUrl={urlImagenPortafolio(trabajo.imagenUrl)}
+          titulo={trabajo.titulo}
+        />
+      )}
 
       <p className="mt-6 text-muted-foreground">{trabajo.descripcion}</p>
 

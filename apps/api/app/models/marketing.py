@@ -28,6 +28,7 @@ class TrabajoPortafolio(Base):
     descripcion: Mapped[str] = mapped_column(Text, default="")
     categoria: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     imagen_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    foto_referencia_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     orden: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     visible: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

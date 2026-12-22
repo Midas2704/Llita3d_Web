@@ -46,6 +46,24 @@ export async function reemplazarImagenTrabajo(
   return apiFetchForm<TrabajoPortafolio>(`/portafolio/${id}/imagen`, formData, { method: "PUT", token });
 }
 
+export async function subirFotoReferenciaTrabajo(
+  id: string,
+  formData: FormData,
+): Promise<TrabajoPortafolio | undefined> {
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  return apiFetchForm<TrabajoPortafolio>(`/portafolio/${id}/foto-referencia`, formData, {
+    method: "PUT",
+    token,
+  });
+}
+
+export async function eliminarFotoReferenciaTrabajo(id: string): Promise<TrabajoPortafolio | undefined> {
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  return apiFetch<TrabajoPortafolio>(`/portafolio/${id}/foto-referencia`, { method: "DELETE", token });
+}
+
 export async function reordenarPortafolio(
   items: { id: string; orden: number }[],
 ): Promise<TrabajoPortafolio[] | undefined> {

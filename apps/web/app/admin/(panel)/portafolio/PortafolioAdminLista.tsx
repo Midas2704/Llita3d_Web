@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Images, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Images, ImageOff, Trash2, Upload } from "lucide-react";
 import { urlImagenPortafolio, type TrabajoPortafolio } from "@/lib/portafolioCliente";
 import type { CategoriaCatalogo } from "@/lib/catalogoCategoriasTypes";
 
@@ -126,6 +126,39 @@ export default function PortafolioAdminLista({
       const formData = new FormData();
       formData.append("imagen", archivo);
       const res = await fetch(`/api/admin/portafolio/${id}/imagen`, { method: "PUT", body: formData });
+      const data = await res.json();
+      if (res.ok) {
+        setTrabajos((prev) => prev.map((t) => (t.id === id ? data.trabajo : t)));
+        router.refresh();
+      }
+    } finally {
+      setAccionando(null);
+    }
+  }
+
+  async function subirFotoReferencia(id: string, archivo: File) {
+    setAccionando(id);
+    try {
+      const formData = new FormData();
+      formData.append("imagen", archivo);
+      const res = await fetch(`/api/admin/portafolio/${id}/foto-referencia`, {
+        method: "PUT",
+        body: formData,
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setTrabajos((prev) => prev.map((t) => (t.id === id ? data.trabajo : t)));
+        router.refresh();
+      }
+    } finally {
+      setAccionando(null);
+    }
+  }
+
+  async function quitarFotoReferencia(id: string) {
+    setAccionando(id);
+    try {
+      const res = await fetch(`/api/admin/portafolio/${id}/foto-referencia`, { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
         setTrabajos((prev) => prev.map((t) => (t.id === id ? data.trabajo : t)));
@@ -279,11 +312,21 @@ export default function PortafolioAdminLista({
               trabajo.titulo === TITULO_PENDIENTE ? "border-primary/40 bg-primary/5" : "border-border"
             }`}
           >
-            <img
-              src={urlImagenPortafolio(trabajo.imagenUrl)}
-              alt={trabajo.titulo}
-              className="h-32 w-full rounded-lg bg-background object-contain sm:w-32"
-            />
+            <div className="flex gap-2 sm:w-32 sm:flex-col">
+              <img
+                src={urlImagenPortafolio(trabajo.imagenUrl)}
+                alt={trabajo.titulo}
+                className="h-32 w-full rounded-lg bg-background object-contain"
+              />
+              {trabajo.fotoReferenciaUrl && (
+                <img
+                  src={urlImagenPortafolio(trabajo.fotoReferenciaUrl)}
+                  alt={`Referencia del cliente para ${trabajo.titulo}`}
+                  title="Foto de referencia del cliente"
+                  className="h-16 w-full rounded-lg border border-dashed border-border bg-background object-contain"
+                />
+              )}
+            </div>
             <div className="flex-1">
               {trabajo.titulo === TITULO_PENDIENTE && (
                 <span className="mb-1 inline-block rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white">
@@ -383,6 +426,32 @@ export default function PortafolioAdminLista({
                     }}
                   />
                 </label>
+
+                <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground">
+                  <Images size={14} aria-hidden />
+                  {trabajo.fotoReferenciaUrl ? "Cambiar foto de referencia" : "Agregar foto de referencia"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const archivo = e.target.files?.[0];
+                      if (archivo) subirFotoReferencia(trabajo.id, archivo);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {trabajo.fotoReferenciaUrl && (
+                  <button
+                    type="button"
+                    disabled={accionando === trabajo.id}
+                    onClick={() => quitarFotoReferencia(trabajo.id)}
+                    className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground hover:border-destructive/50 hover:text-destructive"
+                  >
+                    <ImageOff size={14} aria-hidden />
+                    Quitar referencia
+                  </button>
+                )}
 
                 <button
                   type="button"

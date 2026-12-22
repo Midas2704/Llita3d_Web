@@ -7,6 +7,7 @@ export type TrabajoPortafolio = {
   descripcion: string;
   categoria: string;
   imagenUrl: string;
+  fotoReferenciaUrl: string | null;
   orden: number;
   visible: boolean;
   creadoEn: string;
