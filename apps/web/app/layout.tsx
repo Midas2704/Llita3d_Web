@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import LogoWatermark from "@/components/LogoWatermark";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import TawkChat from "@/components/TawkChat";
 import BannerPromocional from "@/components/BannerPromocional";
 import CookieBanner from "@/components/CookieBanner";
 import { CartProvider } from "@/components/carrito/CartContext";
@@ -139,6 +140,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             redesSociales={marca.redesSociales}
           />
           <WhatsAppButton numero={marca.whatsapp} />
+          <TawkChat />
           <GoogleAnalytics measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? ""} />
           <CookieBanner />
         </CartProvider>
