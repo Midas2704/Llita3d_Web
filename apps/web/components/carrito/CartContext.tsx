@@ -1,9 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-// Carrito de /tienda, persistido en localStorage (sin backend propio: solo se
-// crea un Pedido real al pagar, ver /carrito y POST /pedidos/compra-carrito).
+// Carrito de /tienda, persistido en localStorage (solo se crea un Pedido real
+// al pagar, ver /carrito y POST /pedidos/compra-carrito). Si hay sesión de
+// cliente (sesionClienteActiva, pasado desde el layout del servidor), el
+// carrito también se guarda en el backend (GET/PUT /api/carrito) para
+// sincronizarlo entre dispositivos: al montar con sesión activa se mergea el
+// carrito local con el guardado en servidor, y desde ahí cada cambio se
+// empuja al servidor además de a localStorage.
 export type ItemCarrito = {
   productoId: string;
   nombre: string;
@@ -40,19 +45,78 @@ function leerStorage(): ItemCarrito[] {
   }
 }
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
+function mergearItems(local: ItemCarrito[], servidor: ItemCarrito[]): ItemCarrito[] {
+  const resultado = local.map((item) => ({ ...item }));
+  for (const itemServidor of servidor) {
+    const existente = resultado.find((i) => i.productoId === itemServidor.productoId);
+    if (existente) {
+      existente.cantidad = Math.min(existente.cantidad + itemServidor.cantidad, existente.stockDisponible);
+    } else {
+      resultado.push({ ...itemServidor });
+    }
+  }
+  return resultado;
+}
+
+export function CartProvider({
+  children,
+  sesionClienteActiva = false,
+}: {
+  children: React.ReactNode;
+  sesionClienteActiva?: boolean;
+}) {
   const [items, setItems] = useState<ItemCarrito[]>([]);
   const [listo, setListo] = useState(false);
+  // true solo una vez que el merge inicial con el servidor ya terminó: hasta
+  // entonces no se debe pisar el carrito del servidor con un PUT prematuro
+  // que todavía no incluye lo que haya en otros dispositivos.
+  const sincronizadoConServidor = useRef(false);
+  const sincronizandoConServidor = useRef(false);
 
   useEffect(() => {
     setItems(leerStorage());
     setListo(true);
   }, []);
 
+  // Al iniciar sesión (o recargar ya logueado), mergea el carrito local con
+  // el que haya guardado en servidor y deja el resultado como fuente de
+  // verdad en ambos lados.
+  useEffect(() => {
+    if (!listo || !sesionClienteActiva || sincronizandoConServidor.current || sincronizadoConServidor.current) {
+      return;
+    }
+    sincronizandoConServidor.current = true;
+
+    (async () => {
+      try {
+        const response = await fetch("/api/carrito");
+        const itemsServidor: ItemCarrito[] = response.ok ? await response.json() : [];
+        setItems((prev) => mergearItems(prev, itemsServidor));
+      } catch {
+        // Sin conexión con el backend: el carrito sigue funcionando solo con
+        // localStorage, se reintentará la sincronización en el próximo cambio.
+      } finally {
+        sincronizadoConServidor.current = true;
+      }
+    })();
+  }, [listo, sesionClienteActiva]);
+
   useEffect(() => {
     if (!listo) return;
     window.localStorage.setItem(CLAVE_STORAGE, JSON.stringify(items));
-  }, [items, listo]);
+
+    if (!sesionClienteActiva || !sincronizadoConServidor.current) return;
+    fetch("/api/carrito", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad })),
+      }),
+    }).catch(() => {
+      // Igual que arriba: si falla, el carrito sigue siendo válido en
+      // localStorage y se reintenta en el próximo cambio.
+    });
+  }, [items, listo, sesionClienteActiva]);
 
   // Sincroniza entre pestañas abiertas.
   useEffect(() => {

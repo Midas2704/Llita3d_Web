@@ -2,7 +2,17 @@ import enum
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -263,6 +273,30 @@ class CalificacionPedido(Base):
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     pedido: Mapped[Pedido] = relationship(back_populates="calificacion")
+
+
+class CarritoItem(Base):
+    """Carrito de /tienda guardado por cliente (dominio CLI), para
+    sincronizarlo entre dispositivos (ver POST /mi-cuenta/login en el
+    frontend, que mergea el carrito de localStorage con este al iniciar
+    sesión). El carrito de un visitante no logueado vive solo en
+    localStorage, nunca acá."""
+
+    __tablename__ = "carrito_items"
+    __table_args__ = (
+        UniqueConstraint("cliente_id", "producto_tienda_id", name="uq_carrito_items_cliente_producto"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    cliente_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clientes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    producto_tienda_id: Mapped[str] = mapped_column(
+        String(40), ForeignKey("productos_tienda.id", ondelete="CASCADE"), nullable=False
+    )
+    cantidad: Mapped[int] = mapped_column(Integer, nullable=False)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
 class Submission(Base):

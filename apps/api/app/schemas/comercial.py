@@ -287,3 +287,21 @@ class SubmissionResponse(BaseModel):
     referencia: str
     tipo: TipoSubmission
     recibidoEn: datetime
+
+
+class ItemCarritoGuardadoRequest(BaseModel):
+    productoId: str = Field(min_length=1, max_length=40)
+    cantidad: int = Field(ge=1)
+
+
+class GuardarCarritoRequest(BaseModel):
+    items: list[ItemCarritoGuardadoRequest] = Field(default_factory=list)
+
+
+class ItemCarritoGuardadoResponse(BaseModel):
+    productoId: str
+    nombre: str
+    precio: int
+    imagen: str | None
+    cantidad: int
+    stockDisponible: int
