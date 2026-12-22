@@ -15,6 +15,11 @@ export const cotizacionSchema = z.object({
     .min(1, "La cantidad mínima es 1 unidad."),
   dimensiones: z.string().trim().max(200).optional().or(z.literal("")),
   colores: z.string().trim().min(1, "Indica el o los colores deseados.").max(200),
+  // Color elegido desde el inventario (grid de colores disponibles en
+  // /cotizar). Opcional: si el cliente no selecciona uno, solo queda el
+  // texto libre de "colores" de arriba.
+  colorHex: z.string().trim().max(7).optional().or(z.literal("")),
+  colorNombre: z.string().trim().max(60).optional().or(z.literal("")),
   fechaRequerida: z.string().trim().optional().or(z.literal("")),
   observaciones: z.string().trim().max(1000).optional().or(z.literal("")),
   nombre: z.string().trim().min(2, "Ingresa tu nombre completo.").max(120),

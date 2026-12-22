@@ -102,6 +102,16 @@ class ItemInventarioResponse(BaseModel):
         )
 
 
+class ColorInventarioResponse(BaseModel):
+    nombre: str
+    colorHex: str
+    material: MaterialImpresion
+
+    @classmethod
+    def from_model(cls, item) -> "ColorInventarioResponse":
+        return cls(nombre=item.color, colorHex=item.color_hex, material=item.material)
+
+
 class CrearItemInventarioRequest(BaseModel):
     nombre: str = Field(min_length=1, max_length=120)
     color: str = Field(min_length=1, max_length=60)

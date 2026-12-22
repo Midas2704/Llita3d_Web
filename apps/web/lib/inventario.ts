@@ -15,6 +15,20 @@ export async function listarInventario(): Promise<ItemInventario[]> {
   return apiFetch<ItemInventario[]>("/inventario", { token });
 }
 
+export type ColorInventario = {
+  nombre: string;
+  colorHex: string;
+  material: MaterialFilamento;
+};
+
+// Sin autenticación: el cliente del cotizador público necesita ver qué
+// colores hay disponibles en stock antes de pedir uno.
+export async function listarColoresDisponibles(material?: MaterialFilamento): Promise<ColorInventario[]> {
+  return apiFetch<ColorInventario[]>("/inventario/colores-disponibles", {
+    params: material ? { material } : undefined,
+  });
+}
+
 export async function obtenerItemInventario(id: string): Promise<ItemInventario | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;

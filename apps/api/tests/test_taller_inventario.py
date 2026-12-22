@@ -100,3 +100,50 @@ def test_inventario_crear_y_ajustar_stock() -> None:
 
     listado = client.get("/api/v1/inventario", headers=headers)
     assert any(i["id"] == item_id for i in listado.json())
+
+
+def test_colores_disponibles_es_publico_y_sin_stock_vacio() -> None:
+    token = _admin_token()
+    headers = {"Authorization": f"Bearer {token}"}
+
+    client.post(
+        "/api/v1/inventario",
+        headers=headers,
+        json={
+            "nombre": "PETG Azul",
+            "color": "Azul Llita",
+            "colorHex": "#1D4ED8",
+            "marca": "Bambu Lab",
+            "material": "PETG",
+            "cantidadGramos": 500,
+            "stockMinimoGramos": 100,
+        },
+    )
+    sin_stock = client.post(
+        "/api/v1/inventario",
+        headers=headers,
+        json={
+            "nombre": "PLA Verde agotado",
+            "color": "Verde",
+            "colorHex": "#16A34A",
+            "marca": "Bambu Lab",
+            "material": "PLA",
+            "cantidadGramos": 50,
+            "stockMinimoGramos": 10,
+        },
+    )
+    client.patch(
+        f"/api/v1/inventario/{sin_stock.json()['id']}/ajustar-stock",
+        headers=headers,
+        json={"deltaGramos": -50},
+    )
+
+    sin_token = client.get("/api/v1/inventario/colores-disponibles")
+    assert sin_token.status_code == 200, sin_token.text
+    colores = sin_token.json()
+    assert any(c["colorHex"].upper() == "#1D4ED8" and c["material"] == "PETG" for c in colores)
+    assert not any(c["colorHex"].upper() == "#16A34A" for c in colores)
+
+    filtrado = client.get("/api/v1/inventario/colores-disponibles", params={"material": "PETG"})
+    assert filtrado.status_code == 200, filtrado.text
+    assert all(c["material"] == "PETG" for c in filtrado.json())
