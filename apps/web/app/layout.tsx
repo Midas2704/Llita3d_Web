@@ -112,19 +112,27 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   ]);
   const urlLogoIcon = marca.urlLogoIcon ? urlImagenMarca(marca.urlLogoIcon) : null;
 
-  const variablesTema = {
-    "--primary": hexAHslTriple(marca.colorPrimario),
-    "--primary-hover": hexAHslTriple(marca.colorPrimario),
-    "--accent": hexAHslTriple(marca.colorAcento),
-    "--ring": hexAHslTriple(marca.colorPrimario),
-  } as React.CSSProperties;
+  // Colores de marca (admin: /admin/configuracion/marca) como selector
+  // ":root" en vez de un atributo style en <html>: así el modo claro
+  // (":root.light", mayor especificidad) puede pisarlos con su rosa fijo sin
+  // necesitar !important ni JS extra.
+  const colorPrimario = hexAHslTriple(marca.colorPrimario);
+  const colorAcento = hexAHslTriple(marca.colorAcento);
+  const cssVariablesMarca = `:root{--primary:${colorPrimario};--primary-hover:${colorPrimario};--accent:${colorAcento};--ring:${colorPrimario};}`;
 
   return (
-    <html
-      lang="es-CL"
-      className={`h-full antialiased ${inter.variable}`}
-      style={variablesTema}
-    >
+    <html lang="es-CL" className={`h-full antialiased ${inter.variable}`}>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: cssVariablesMarca }} />
+        {/* Antes de pintar: aplica el modo claro/oscuro guardado para
+            evitar el flash de un tema cambiando al otro al cargar. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('tema')==='light'){document.documentElement.classList.add('light')}}catch(e){}",
+          }}
+        />
+      </head>
       <body className="site-background flex min-h-full flex-col font-sans text-foreground">
         <CartProvider>
           <BannerPromocional mensajes={mensajesBanner} />

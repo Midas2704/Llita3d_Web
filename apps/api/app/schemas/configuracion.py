@@ -56,3 +56,33 @@ class ActualizarTerminosCondicionesRequest(BaseModel):
     condicionesPago: str | None = Field(default=None, min_length=1, max_length=20000)
     cancelaciones: str | None = Field(default=None, min_length=1, max_length=20000)
     politicaDevoluciones: str | None = Field(default=None, min_length=1, max_length=20000)
+
+
+class DescuentoVolumenResponse(BaseModel):
+    id: str
+    cantidadMinima: int
+    porcentaje: float
+    activo: bool
+    orden: int
+
+    @classmethod
+    def from_model(cls, tramo) -> "DescuentoVolumenResponse":
+        return cls(
+            id=str(tramo.id),
+            cantidadMinima=tramo.cantidad_minima,
+            porcentaje=float(tramo.porcentaje),
+            activo=tramo.activo,
+            orden=tramo.orden,
+        )
+
+
+class CrearDescuentoVolumenRequest(BaseModel):
+    cantidadMinima: int = Field(ge=1)
+    porcentaje: float = Field(ge=0, le=100)
+    activo: bool = True
+
+
+class ActualizarDescuentoVolumenRequest(BaseModel):
+    cantidadMinima: int = Field(ge=1)
+    porcentaje: float = Field(ge=0, le=100)
+    activo: bool

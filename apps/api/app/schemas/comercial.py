@@ -279,6 +279,32 @@ class CalificacionRecienteResponse(BaseModel):
     productoNombre: str
 
 
+class ResenaProductoResponse(BaseModel):
+    estrellas: int
+    comentario: str | None
+    nombreCliente: str
+    creadoEn: datetime
+
+
+class ResumenProductoResponse(BaseModel):
+    productoSlug: str
+    promedio: float
+    total: int
+    resenas: list[ResenaProductoResponse]
+
+
+class ResumenPorProducto(BaseModel):
+    promedio: float
+    total: int
+
+
+class ResumenProductosResponse(BaseModel):
+    """slug -> {promedio, total}, usado para la estrella agregada en las
+    cards de catálogo/tienda sin pedir una por una."""
+
+    resumenes: dict[str, ResumenPorProducto]
+
+
 class CrearSubmissionRequest(BaseModel):
     datos: dict
 

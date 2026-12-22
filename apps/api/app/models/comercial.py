@@ -116,6 +116,20 @@ class ConfiguracionPagos(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
+class DescuentoVolumen(Base):
+    """Tramos de descuento automático por cantidad, aplicados en la tienda
+    (compra directa/carrito) según la cantidad total de unidades compradas.
+    Editable desde /admin/configuracion/descuentos-volumen sin tocar código."""
+
+    __tablename__ = "descuentos_volumen"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    cantidad_minima: Mapped[int] = mapped_column(Integer, nullable=False)
+    porcentaje: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)
+    activo: Mapped[bool] = mapped_column(default=True)
+    orden: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class TipoSubmission(str, enum.Enum):
     SOLICITUD_COTIZACION = "SOLICITUD_COTIZACION"
     CONTACTO = "CONTACTO"

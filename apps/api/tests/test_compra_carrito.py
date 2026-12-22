@@ -51,7 +51,9 @@ def test_compra_carrito_con_varios_productos() -> None:
     assert compra.status_code == 201, compra.text
     pedido = compra.json()
     assert pedido["estado"] == "COTIZADO"
-    assert pedido["total"] == 16000.0
+    # 5 unidades en total -> tramo de descuento por volumen sembrado en la
+    # migración 0035 (5+ unidades: 5% dcto). $16.000 * 0.95 = $15.200.
+    assert pedido["total"] == 15200.0
     assert pedido["cantidad"] == 5
     assert pedido["productoNombre"] == "Llavero NFC digital y 1 producto(s) más"
     assert len(pedido["items"]) == 2

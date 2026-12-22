@@ -7,6 +7,8 @@ import type { Producto } from "@/lib/catalogo";
 import type { CategoriaCatalogo } from "@/lib/catalogoCategoriasTypes";
 import ProductoFoto from "@/components/ProductoFoto";
 import RevealGrid from "@/components/RevealGrid";
+import EstrellaBadge from "@/components/EstrellaBadge";
+import type { ResumenPorProducto } from "@/lib/calificaciones";
 
 // Resalta la primera coincidencia de `consulta` dentro de `texto` (sin
 // distinguir mayúsculas/minúsculas), envolviéndola en <mark>.
@@ -27,9 +29,11 @@ function resaltar(texto: string, consulta: string) {
 export default function CatalogoLista({
   productos,
   categorias,
+  resumenesCalificaciones = {},
 }: {
   productos: Producto[];
   categorias: CategoriaCatalogo[];
+  resumenesCalificaciones?: Record<string, ResumenPorProducto>;
 }) {
   const [busqueda, setBusqueda] = useState("");
 
@@ -94,6 +98,14 @@ export default function CatalogoLista({
                 <p className="font-semibold leading-snug group-hover:text-primary">
                   {resaltar(p.nombre, busqueda)}
                 </p>
+                {resumenesCalificaciones[p.slug] && (
+                  <div className="mt-1">
+                    <EstrellaBadge
+                      promedio={resumenesCalificaciones[p.slug].promedio}
+                      total={resumenesCalificaciones[p.slug].total}
+                    />
+                  </div>
+                )}
                 <div className="mt-auto pt-2">
                   {p.descuentoPct ? (
                     <p className="flex flex-wrap items-center gap-2 text-sm">

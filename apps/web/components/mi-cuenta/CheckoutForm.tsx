@@ -22,7 +22,13 @@ function formatearCLP(monto: number): string {
   return `$${Math.round(monto).toLocaleString("es-CL")}`;
 }
 
-export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
+export default function CheckoutForm({
+  pedido,
+  regionesAnteriores = [],
+}: {
+  pedido: Pedido;
+  regionesAnteriores?: string[];
+}) {
   const router = useRouter();
   const [opciones, setOpciones] = useState<OpcionesPago | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -149,6 +155,21 @@ export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
       )}
       {tarifas.length > 0 && (
         <div>
+          {regionesAnteriores.length > 0 && (
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <span className="text-xs text-muted-foreground">Direcciones anteriores:</span>
+              {regionesAnteriores.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => elegirRegion(r)}
+                  className="rounded-full border border-border px-3 py-1 text-xs font-medium transition hover:border-primary hover:text-primary"
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          )}
           <label className="block text-sm font-medium">
             Envío (región o comuna)
             <select

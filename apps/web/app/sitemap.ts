@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosPublico } from "@/lib/catalogo";
 import { listarPortafolioPublico } from "@/lib/portafolio";
+import { listarArticulosPublicos } from "@/lib/blog";
 import { SITE_URL } from "@/lib/seo";
 
 const PAGINAS_ESTATICAS: Array<{ ruta: string; prioridad: number; frecuencia: MetadataRoute.Sitemap[number]["changeFrequency"] }> = [
@@ -12,16 +13,18 @@ const PAGINAS_ESTATICAS: Array<{ ruta: string; prioridad: number; frecuencia: Me
   { ruta: "/portafolio", prioridad: 0.7, frecuencia: "weekly" },
   { ruta: "/impresion-3d", prioridad: 0.7, frecuencia: "monthly" },
   { ruta: "/tarifas", prioridad: 0.6, frecuencia: "monthly" },
+  { ruta: "/blog", prioridad: 0.6, frecuencia: "weekly" },
   { ruta: "/privacidad", prioridad: 0.3, frecuencia: "yearly" },
   { ruta: "/nosotros", prioridad: 0.5, frecuencia: "monthly" },
   { ruta: "/contacto", prioridad: 0.5, frecuencia: "monthly" },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [productos, portafolio, categorias] = await Promise.all([
+  const [productos, portafolio, categorias, articulos] = await Promise.all([
     listarProductosPublico().catch(() => []),
     listarPortafolioPublico().catch(() => []),
     listarCategoriasPublicas().catch(() => []),
+    listarArticulosPublicos().catch(() => []),
   ]);
 
   const estaticas: MetadataRoute.Sitemap = PAGINAS_ESTATICAS.map(({ ruta, prioridad, frecuencia }) => ({
@@ -49,5 +52,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...estaticas, ...categoriasSitemap, ...productosSitemap, ...portafolioSitemap];
+  const blogSitemap: MetadataRoute.Sitemap = articulos.map((articulo) => ({
+    url: `${SITE_URL}/blog/${articulo.slug}`,
+    changeFrequency: "monthly",
+    priority: 0.5,
+  }));
+
+  return [...estaticas, ...categoriasSitemap, ...productosSitemap, ...portafolioSitemap, ...blogSitemap];
 }

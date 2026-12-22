@@ -1,6 +1,8 @@
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosTiendaPublico } from "@/lib/tienda";
 import { obtenerSesionCliente } from "@/lib/session";
+import { listarDescuentosVolumenPublico } from "@/lib/descuentosVolumen";
+import { obtenerResumenCalificacionesPorProducto } from "@/lib/calificaciones";
 import TiendaGrid from "@/components/tienda/TiendaGrid";
 
 export const dynamic = "force-dynamic";
@@ -13,11 +15,14 @@ export const metadata = {
 };
 
 export default async function TiendaPage() {
-  const [productos, sesion, categorias] = await Promise.all([
+  const [productos, sesion, categorias, descuentosVolumen, resumenesCalificaciones] = await Promise.all([
     listarProductosTiendaPublico(),
     obtenerSesionCliente(),
     listarCategoriasPublicas(),
+    listarDescuentosVolumenPublico(),
+    obtenerResumenCalificacionesPorProducto(),
   ]);
+  const tramosOrdenados = [...descuentosVolumen].sort((a, b) => a.cantidadMinima - b.cantidadMinima);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -29,7 +34,19 @@ export default async function TiendaPage() {
         Trabajos ya hechos, listos para comprar al instante: sin cotización, con precio y stock fijos.
       </p>
 
-      <TiendaGrid productos={productos} categorias={categorias} sesionActiva={Boolean(sesion)} />
+      {tramosOrdenados.length > 0 && (
+        <p className="mt-3 text-sm text-primary">
+          Descuento por volumen:{" "}
+          {tramosOrdenados.map((t) => `${t.cantidadMinima}+ unidades -${t.porcentaje}%`).join(" · ")}
+        </p>
+      )}
+
+      <TiendaGrid
+        productos={productos}
+        categorias={categorias}
+        sesionActiva={Boolean(sesion)}
+        resumenesCalificaciones={resumenesCalificaciones}
+      />
     </div>
   );
 }

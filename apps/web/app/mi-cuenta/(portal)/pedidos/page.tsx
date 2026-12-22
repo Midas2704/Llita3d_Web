@@ -3,6 +3,7 @@ import { obtenerSesionCliente } from "@/lib/session";
 import { listarPedidosDeCliente } from "@/lib/pedidos";
 import EstadoBadge from "@/components/EstadoBadge";
 import RevealGrid from "@/components/RevealGrid";
+import PedirDeNuevoButton from "@/components/pedidos/PedirDeNuevoButton";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mis pedidos — Llita.3D" };
@@ -42,6 +43,7 @@ export default async function MisPedidosPage() {
                     Pagar ahora
                   </span>
                 )}
+                <PedirDeNuevoButton pedidoId={p.id} />
               </div>
             </Link>
           ))}

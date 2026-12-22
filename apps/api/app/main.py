@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.v1 import (
     admin,
     auth,
+    blog,
     calculadora,
     calificaciones,
     catalogo,
@@ -64,6 +65,7 @@ app.include_router(tarifas.router, prefix="/api/v1")
 app.include_router(ia_diseno.router, prefix="/api/v1")
 app.include_router(marca.router, prefix="/api/v1")
 app.include_router(nosotros.router, prefix="/api/v1")
+app.include_router(blog.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")
