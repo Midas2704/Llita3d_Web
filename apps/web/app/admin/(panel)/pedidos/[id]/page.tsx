@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerPedido } from "@/lib/pedidos";
 import { obtenerOrdenTallerDePedido } from "@/lib/taller";
-import { Star } from "lucide-react";
+import { Star, Download } from "lucide-react";
 import EstadoBadge from "@/components/EstadoBadge";
 import Timeline from "@/components/Timeline";
 import PagoInfo from "@/components/PagoInfo";
@@ -32,7 +32,19 @@ export default async function PedidoAdminPage({ params }: Params) {
             {pedido.referencia} · {pedido.clienteEmail}
           </p>
         </div>
-        <EstadoBadge estado={pedido.estado} />
+        <div className="flex items-center gap-3">
+          <EstadoBadge estado={pedido.estado} />
+          {pedido.estado === "ENTREGADO" && (
+            <a
+              href={`/api/admin/pedidos/${pedido.id}/certificado`}
+              download={`certificado-${pedido.referencia}.pdf`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 px-3 py-1.5 text-sm font-semibold text-primary transition-colors hover:bg-primary/10"
+            >
+              <Download className="h-4 w-4" />
+              Descargar certificado
+            </a>
+          )}
+        </div>
       </div>
 
       {ordenTaller && (

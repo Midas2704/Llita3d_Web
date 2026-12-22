@@ -3,7 +3,18 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
@@ -27,6 +38,7 @@ from app.models.comercial import (
     TipoPago,
 )
 from app.models.logistica import TarifaEnvio
+from app.models.produccion import OrdenTaller
 from app.models.rbac import RoleName, User
 from app.schemas.comercial import (
     ActualizarEnvioPedidoRequest,
@@ -41,6 +53,7 @@ from app.schemas.comercial import (
     OpcionPagoResponse,
     PedidoResponse,
 )
+from app.services.certificado import generar_certificado_pdf
 from app.services.email import (
     enviar_cotizacion_lista,
     enviar_pago_confirmado,
@@ -264,6 +277,36 @@ def obtener(
     if principal.cliente is not None and pedido.cliente_id != principal.cliente.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
     return PedidoResponse.from_model(pedido)
+
+
+@router.get("/{pedido_id}/certificado")
+def descargar_certificado(
+    pedido_id: str,
+    principal: Principal = Depends(get_current_principal),
+    db: Session = Depends(get_db),
+) -> Response:
+    """PDF descargable que certifica la entrega e impresión del pedido.
+    Solo disponible una vez que el pedido llegó a ENTREGADO; lo puede pedir
+    el cliente dueño o cualquier staff (igual que GET /pedidos/{id})."""
+    pedido = _obtener_o_404(db, pedido_id)
+    if principal.cliente is not None and pedido.cliente_id != principal.cliente.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+    if pedido.estado != EstadoPedido.ENTREGADO:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "El certificado solo está disponible para pedidos entregados."
+        )
+
+    ordenes_taller = db.scalars(
+        select(OrdenTaller).where(OrdenTaller.pedido_id == pedido.id)
+    ).all()
+    pdf = generar_certificado_pdf(pedido, list(ordenes_taller))
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="certificado-{pedido.referencia}.pdf"'
+        },
+    )
 
 
 @router.patch(
