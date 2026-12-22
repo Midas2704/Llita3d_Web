@@ -39,6 +39,41 @@
   --ring: 213 94% 58%;
 }
 
+/*
+ * Modo claro — blanco y rosa. Aplicado con la clase "light" en <html>
+ * (next-themes, ver ThemeProvider.tsx / ThemeToggle.tsx).
+ *
+ * --primary/--primary-hover/--accent/--ring llevan !important porque
+ * RootLayout también los fija como estilo inline en <html> (color de marca
+ * configurable desde /admin/configuracion/marca) — un estilo inline normal
+ * le gana a cualquier selector de clase, pero un !important de hoja de
+ * estilos le gana al estilo inline. Así el modo claro siempre se ve rosa,
+ * sin importar el color de marca configurado para el modo oscuro.
+ */
+.light {
+  color-scheme: light;
+
+  --background: 0 0% 100%;
+  --foreground: 222 47% 11%;
+
+  --surface: 330 45% 98%;
+  --surface-elevated: 330 38% 95%;
+  --surface-hover: 330 32% 91%;
+
+  --border: 330 25% 88%;
+  --border-strong: 330 25% 78%;
+
+  --muted-foreground: 222 15% 42%;
+
+  --primary: 327 82% 52% !important;
+  --primary-hover: 327 82% 44% !important;
+  --primary-foreground: 0 0% 100%;
+
+  --accent: 332 85% 63% !important;
+
+  --ring: 327 82% 52% !important;
+}
+
 @layer base {
   html {
     color-scheme: dark;
