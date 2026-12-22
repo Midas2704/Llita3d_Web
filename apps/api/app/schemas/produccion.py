@@ -102,6 +102,30 @@ class ItemInventarioResponse(BaseModel):
         )
 
 
+class ColorInventarioPublicoResponse(BaseModel):
+    # Versión pública y reducida de ItemInventarioResponse: solo lo necesario
+    # para mostrar la paleta de colores disponibles (sin stock exacto ni ids
+    # internos de stock mínimo). Usada en /materiales y el selector de color
+    # preferido de /cotizar.
+    id: str
+    color: str
+    colorHex: str
+    marca: str
+    material: MaterialImpresion
+    disponible: bool
+
+    @classmethod
+    def from_model(cls, item) -> "ColorInventarioPublicoResponse":
+        return cls(
+            id=str(item.id),
+            color=item.color,
+            colorHex=item.color_hex,
+            marca=item.marca,
+            material=item.material,
+            disponible=float(item.cantidad_gramos) > 0,
+        )
+
+
 class CrearItemInventarioRequest(BaseModel):
     nombre: str = Field(min_length=1, max_length=120)
     color: str = Field(min_length=1, max_length=60)

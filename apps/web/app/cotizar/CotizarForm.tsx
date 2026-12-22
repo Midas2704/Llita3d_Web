@@ -4,12 +4,19 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Producto } from "@/data/productos";
+import type { ColorInventarioPublico } from "@/lib/inventario";
 
 type Errores = Record<string, string[] | undefined>;
 
 const TOTAL_PASOS = 3;
 
-export default function CotizarForm({ productos }: { productos: Producto[] }) {
+export default function CotizarForm({
+  productos,
+  coloresDisponibles,
+}: {
+  productos: Producto[];
+  coloresDisponibles: ColorInventarioPublico[];
+}) {
   const searchParams = useSearchParams();
   const productoInicial = searchParams.get("producto") ?? "";
   // Prellenado desde /tienda al solicitar por encargo un producto puntual.
@@ -71,6 +78,8 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
     telefono: "",
     analisisIA: "",
     imagenIA: "",
+    colorPreferido: "",
+    colorPreferidoHex: "",
   });
 
   function leerArchivoComoDataUrl(archivo: File): Promise<string> {
@@ -322,6 +331,48 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
               />
               {campoError("colores") && <p className="mt-1 text-sm text-destructive">{campoError("colores")}</p>}
             </label>
+
+            {coloresDisponibles.length > 0 && (
+              <div className="mt-4">
+                <p className="text-sm font-medium">Color preferido (opcional)</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Si alguno de estos colores que tenemos en stock te sirve, selecciónalo. Es solo una
+                  preferencia, no reemplaza lo que escribas en &quot;Colores deseados&quot;.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {coloresDisponibles.map((color) => {
+                    const etiqueta = `${color.color} (${color.marca})`;
+                    const seleccionado = form.colorPreferido === etiqueta;
+                    return (
+                      <button
+                        key={color.id}
+                        type="button"
+                        onClick={() => {
+                          if (seleccionado) {
+                            actualizar("colorPreferido", "");
+                            actualizar("colorPreferidoHex", "");
+                          } else {
+                            actualizar("colorPreferido", etiqueta);
+                            actualizar("colorPreferidoHex", color.colorHex);
+                          }
+                        }}
+                        title={etiqueta}
+                        className={`flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs transition-colors ${
+                          seleccionado ? "border-primary bg-primary/10" : "border-border bg-surface"
+                        }`}
+                      >
+                        <span
+                          className="h-5 w-5 rounded-full border border-border/60"
+                          style={{ backgroundColor: color.colorHex }}
+                          aria-hidden
+                        />
+                        {color.color}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <motion.button
               type="button"
