@@ -1,6 +1,7 @@
 import { Inbox, Phone } from "lucide-react";
 import { listarSubmissions } from "@/lib/submissions";
 import EmptyState from "@/components/EmptyState";
+import MockupUploader from "./MockupUploader";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Solicitudes — Llita.3D" };
@@ -135,6 +136,16 @@ export default async function SolicitudesAdminPage() {
                     className="mt-2 max-h-64 rounded-lg border border-border"
                   />
                 </div>
+              )}
+
+              {s.tipo === "SOLICITUD_COTIZACION" && (
+                <MockupUploader
+                  submissionId={String(s.id)}
+                  referencia={s.referencia}
+                  mockupUrl={typeof s.mockupUrl === "string" ? s.mockupUrl : undefined}
+                  mockupEstado={typeof s.mockupEstado === "string" ? s.mockupEstado : undefined}
+                  mockupComentario={typeof s.mockupComentario === "string" ? s.mockupComentario : undefined}
+                />
               )}
             </div>
           );

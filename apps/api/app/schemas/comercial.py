@@ -287,3 +287,15 @@ class SubmissionResponse(BaseModel):
     referencia: str
     tipo: TipoSubmission
     recibidoEn: datetime
+
+
+class MockupPublicoResponse(BaseModel):
+    referencia: str
+    mockupUrl: str
+    mockupEstado: str
+    mockupComentario: str | None = None
+    productoNombre: str | None = None
+
+
+class RechazarMockupRequest(BaseModel):
+    comentario: str = Field(min_length=3, max_length=500)
