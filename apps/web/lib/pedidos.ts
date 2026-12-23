@@ -3,6 +3,7 @@ import { obtenerTokenCliente, obtenerTokenStaff } from "./session";
 import {
   ESTADOS_PEDIDO,
   ETIQUETAS_ESTADO,
+  type EstadisticasCliente,
   type EstadoPedido,
   type EventoHistorial,
   type ItemPedido,
@@ -12,7 +13,7 @@ import {
 } from "./estados";
 
 export { ESTADOS_PEDIDO, ETIQUETAS_ESTADO };
-export type { EstadoPedido, EventoHistorial, ItemPedido, Pedido };
+export type { EstadisticasCliente, EstadoPedido, EventoHistorial, ItemPedido, Pedido };
 
 export async function listarPedidos(): Promise<Pedido[]> {
   const token = await obtenerTokenStaff();
@@ -33,6 +34,18 @@ export async function listarPedidosDeCliente(email: string): Promise<Pedido[]> {
     return apiFetch<Pedido[]>("/pedidos/mias", { token: clienteToken });
   }
   return [];
+}
+
+// Estadísticas del cliente autenticado para /mi-cuenta (gasto total,
+// pedidos, categorías favoritas, direcciones de envío usadas).
+export async function obtenerEstadisticasCliente(): Promise<EstadisticasCliente | undefined> {
+  const token = await obtenerTokenCliente();
+  if (!token) return undefined;
+  try {
+    return await apiFetch<EstadisticasCliente>("/pedidos/mias/estadisticas", { token });
+  } catch {
+    return undefined;
+  }
 }
 
 export async function obtenerPedido(id: string): Promise<Pedido | undefined> {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerSesionCliente } from "@/lib/session";
-import { obtenerPedido } from "@/lib/pedidos";
+import { obtenerEstadisticasCliente, obtenerPedido } from "@/lib/pedidos";
 import PagoInfo from "@/components/PagoInfo";
 import CheckoutForm from "@/components/mi-cuenta/CheckoutForm";
 
@@ -19,6 +19,7 @@ const MENSAJE_MP_ESTADO: Record<string, string> = {
 export default async function PagoPedidoPage({ params, searchParams }: Params) {
   const sesion = await obtenerSesionCliente();
   const pedido = await obtenerPedido(params.id);
+  const estadisticas = await obtenerEstadisticasCliente();
 
   if (!pedido || !sesion || pedido.clienteEmail.toLowerCase() !== sesion.email.toLowerCase()) {
     notFound();
@@ -82,7 +83,14 @@ export default async function PagoPedidoPage({ params, searchParams }: Params) {
         </p>
       )}
 
-      {puedeIniciarPago && <CheckoutForm pedido={pedido} />}
+      {puedeIniciarPago && (
+        <CheckoutForm
+          pedido={pedido}
+          regionesUsadas={
+            estadisticas?.direccionesUsadas.filter((d) => d.region).map((d) => d.region as string) ?? []
+          }
+        />
+      )}
 
       {puedeIniciarPago && pedido.origen === "PERSONALIZADO" && (
         <p className="mt-3 text-xs text-muted-foreground">

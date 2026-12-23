@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { obtenerSesionCliente } from "@/lib/session";
-import { listarPedidosDeCliente } from "@/lib/pedidos";
+import { listarPedidosDeCliente, obtenerEstadisticasCliente } from "@/lib/pedidos";
 import EstadoBadge from "@/components/EstadoBadge";
 import RevealGrid from "@/components/RevealGrid";
+import EstadisticasCliente from "@/components/mi-cuenta/EstadisticasCliente";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mi cuenta — Llita.3D" };
@@ -10,6 +11,7 @@ export const metadata = { title: "Mi cuenta — Llita.3D" };
 export default async function MiCuentaPage() {
   const sesion = await obtenerSesionCliente();
   const pedidos = sesion ? await listarPedidosDeCliente(sesion.email) : [];
+  const estadisticas = sesion ? await obtenerEstadisticasCliente() : undefined;
   const activos = pedidos.filter((p) => !["ENTREGADO", "CANCELADO"].includes(p.estado));
 
   return (
@@ -20,6 +22,8 @@ export default async function MiCuentaPage() {
           ? "Todavía no tienes pedidos registrados."
           : `Tienes ${activos.length} pedido(s) en curso de un total de ${pedidos.length}.`}
       </p>
+
+      {estadisticas && pedidos.length > 0 && <EstadisticasCliente estadisticas={estadisticas} />}
 
       {pedidos.length === 0 ? (
         <Link
