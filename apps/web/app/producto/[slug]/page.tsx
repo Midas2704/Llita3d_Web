@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { obtenerProductoPublico } from "@/lib/catalogo";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import ProductoGaleria from "@/components/ProductoGaleria";
+import CalculadoraEnvio from "@/components/CalculadoraEnvio";
 import TextoFormateado from "@/components/TextoFormateado";
 import { esFotoReal } from "@/components/ProductoFoto";
 import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo";
@@ -123,6 +124,8 @@ export default async function ProductoPage({ params }: Params) {
               Cotizar este producto
             </Link>
           </div>
+
+          <CalculadoraEnvio className="mt-4" />
 
           {/* RF-WEB-FIC-002: descripción y especificaciones */}
           <TextoFormateado texto={producto.descripcion} className="mt-6 text-muted-foreground" />
