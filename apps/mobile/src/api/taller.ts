@@ -20,3 +20,16 @@ export interface OrdenTaller {
 export async function listarOrdenesTaller(): Promise<OrdenTaller[]> {
   return apiRequest<OrdenTaller[]>("/taller");
 }
+
+// Usado por el Temporizador de impresión al "vincular a pedido": guarda el
+// tiempo estimado calculado en la orden de taller real (si el pedido ya
+// tiene una). No crea órdenes nuevas, solo actualiza una existente.
+export async function actualizarTiempoEstimadoOrden(
+  ordenId: string,
+  tiempoEstimadoHoras: number,
+): Promise<OrdenTaller> {
+  return apiRequest<OrdenTaller>(`/taller/${ordenId}`, {
+    method: "PATCH",
+    body: { tiempoEstimadoHoras },
+  });
+}

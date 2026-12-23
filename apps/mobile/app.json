@@ -20,7 +20,14 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0A0A0F"
       },
-      "permissions": ["INTERNET", "CAMERA", "READ_EXTERNAL_STORAGE", "POST_NOTIFICATIONS"]
+      "permissions": [
+        "INTERNET",
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "POST_NOTIFICATIONS",
+        "READ_CALENDAR",
+        "WRITE_CALENDAR"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -38,6 +45,12 @@
         {
           "icon": "./assets/adaptive-icon.png",
           "color": "#2F8AF8"
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Llita3D Pedidos necesita acceso a tu calendario para agendar cambios de placa y entregas."
         }
       ]
     ],

@@ -1,4 +1,5 @@
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useAuth } from "../../src/context/AuthContext";
@@ -52,6 +53,16 @@ export default function PerfilScreen() {
         </View>
       </View>
 
+      <TouchableOpacity
+        style={styles.botonMaquinas}
+        onPress={() => router.push("/maquinas")}
+        activeOpacity={0.85}
+      >
+        <Ionicons name="print-outline" size={18} color={color.text} />
+        <Text style={styles.botonMaquinasTexto}>Configurar impresoras</Text>
+        <Ionicons name="chevron-forward" size={18} color={color.textMuted} />
+      </TouchableOpacity>
+
       <TouchableOpacity style={styles.botonSalir} onPress={confirmarSalida} activeOpacity={0.85}>
         <Ionicons name="log-out-outline" size={18} color={color.danger} />
         <Text style={styles.botonSalirTexto}>Cerrar sesión</Text>
@@ -92,6 +103,20 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   chipRolTexto: { color: color.primary, fontFamily: font.semibold, fontSize: 12 },
+  botonMaquinas: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: color.bgCard,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 12,
+    width: "100%",
+    marginTop: spacing.xl,
+  },
+  botonMaquinasTexto: { color: color.text, fontFamily: font.semibold, flex: 1 },
   botonSalir: {
     marginTop: "auto",
     flexDirection: "row",

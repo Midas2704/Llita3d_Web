@@ -67,9 +67,59 @@ Implementadas de punta a punta, sin SDK pesado (httpx directo a
 - Expo no exige credenciales para `/v2/push/send`, a diferencia de Resend en
   `email.py`: no hace falta ninguna variable de entorno nueva.
 
+## Calendario, temporizador de impresión y "estación de campo"
+
+- **Calendario del teléfono** (`src/lib/calendario.ts`, `expo-calendar`): pide
+  permiso y crea eventos en el calendario nativo de Android (crea un
+  calendario local propio "Llita.3D" si no hay ninguno modificable). Usado
+  desde el detalle de pedido (botón "Agregar a mi calendario": como
+  `PedidoResponse` no trae una fecha de entrega, se pide "en cuántas horas"
+  para estimarla, y se puede ajustar la hora exacta después en el propio
+  calendario) y desde el Temporizador de impresión.
+- **Temporizador de impresión** (tab "Temporizador",
+  `app/(app)/temporizador.tsx`, lógica en `src/lib/temporizador.ts`): se
+  indica el nombre del trabajo, las unidades totales, las horas que toma una
+  placa/lote y el margen de aviso (guardado como preferencia). Calcula
+  cuántos lotes hacen falta según la capacidad de la impresora elegida
+  (`unidades / capacidadPorLote`, redondeado hacia arriba) y el tiempo total
+  (`lotes × horas por lote`), muestra un countdown en vivo hasta la hora de
+  término, y programa una notificación local (`expo-notifications`, sin
+  servidor, independiente de las push del backend) por cada cambio de placa,
+  con el margen configurado. El temporizador se guarda con timestamps
+  absolutos en `AsyncStorage`, así que sobrevive a cerrar la app. Se puede
+  "vincular a un pedido" en producción: si ese pedido ya tiene una orden de
+  taller real (`GET /taller`), el tiempo total calculado se guarda ahí vía
+  `PATCH /taller/{id}` (`tiempoEstimadoHoras`) — si todavía no la tiene
+  (pedido no pasado a "En producción"), se avisa en vez de forzarlo.
+- **Configuración de máquinas** (Perfil → "Configurar impresoras",
+  `app/(app)/maquinas.tsx`, datos en `src/lib/maquinas.ts`): lista editable
+  de impresoras y su capacidad por lote, guardada en `AsyncStorage` (sin
+  backend). Viene con "Bambu Lab A1 #1" y "#2" de semilla porque son las que
+  ya existen como texto libre en `OrdenTaller.impresora`
+  (`apps/api/app/models/produccion.py` no define un enum de máquinas).
+
+### Widget de pantalla de inicio: no implementado, y por qué
+
+Se evaluó un widget Android nativo dentro de este proyecto Expo managed
+(p. ej. `react-native-android-widget`), pero ese paquete exige
+`expo >= 54.0.0` y esta app está en SDK 52 — instalarlo habría forzado
+actualizar el SDK completo de Expo sin poder probar un build nativo en este
+sandbox (sin dispositivo Android, sin cuenta EAS). También se probó
+`expo-quick-actions` (atajos al mantener presionado el ícono, la alternativa
+más liviana dentro de Expo managed) pero su `package.json` solo expone
+subrutas (`expo-quick-actions/router`) vía el campo `exports`, que el
+`moduleResolution: "node"` de este proyecto (heredado de `expo/tsconfig.base`)
+no resuelve — forzarlo habría significado cambiar la resolución de módulos
+de todo el proyecto para un paquete que tampoco se puede verificar
+funcionando sin un build nativo real. En vez de forzar ninguna de las dos,
+se dejó sin implementar: la alternativa práctica mientras tanto es abrir la
+tab "Temporizador" o "Taller" directamente, que ya quedan a un toque en la
+barra inferior.
+
 ## No incluido todavía
 
 - Crear clientes nuevos desde la app (ver limitación arriba).
+- Widget de pantalla de inicio nativo (ver sección de arriba).
 - Sistema de tarjeta virtual de fidelización (quedó fuera del alcance de
   este rediseño; pendiente como funcionalidad aparte).
 

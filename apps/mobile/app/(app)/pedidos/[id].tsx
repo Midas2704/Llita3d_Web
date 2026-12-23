@@ -25,6 +25,7 @@ import { EstadoBadge } from "../../../src/components/EstadoBadge";
 import { RetryView } from "../../../src/components/RetryView";
 import { SkeletonTarjeta } from "../../../src/components/Skeleton";
 import { abrirWhatsApp } from "../../../src/lib/whatsapp";
+import { agregarEventoCalendario } from "../../../src/lib/calendario";
 import { formatoCLP, formatoFecha } from "../../../src/lib/tiempo";
 import { ESTADOS_PEDIDO, ETIQUETA_ESTADO, type EstadoPedido, type Pedido } from "../../../src/types";
 import { color, font, radius, spacing } from "../../../src/theme/tokens";
@@ -37,6 +38,8 @@ export default function DetallePedidoScreen() {
   const [error, setError] = useState<string | null>(null);
   const [modalEstadoVisible, setModalEstadoVisible] = useState(false);
   const [modalPagoVisible, setModalPagoVisible] = useState(false);
+  const [modalCalendarioVisible, setModalCalendarioVisible] = useState(false);
+  const [horasEntregaTexto, setHorasEntregaTexto] = useState("24");
   const [estadoNuevo, setEstadoNuevo] = useState<EstadoPedido>("SOLICITADO");
   const [totalTexto, setTotalTexto] = useState("");
   const [nota, setNota] = useState("");
@@ -156,6 +159,26 @@ export default function DetallePedidoScreen() {
     }
   };
 
+  const confirmarAgregarCalendario = async () => {
+    if (!pedido) return;
+    const horas = Number(horasEntregaTexto) || 24;
+    const inicio = new Date(Date.now() + horas * 60 * 60 * 1000);
+    const fin = new Date(inicio.getTime() + 30 * 60 * 1000);
+    const ok = await agregarEventoCalendario({
+      titulo: `Entregar ${pedido.referencia} — ${pedido.clienteEmail}`,
+      notas: `${pedido.productoNombre} x${pedido.cantidad}`,
+      inicio,
+      fin,
+      recordatorios24h: true,
+    });
+    setModalCalendarioVisible(false);
+    if (ok) {
+      Alert.alert("Agregado", "El evento quedó en tu calendario. Puedes ajustar la hora exacta ahí.");
+    } else {
+      Alert.alert("Sin permiso", "Dale acceso al calendario desde los ajustes de Android para usar esto.");
+    }
+  };
+
   if (cargando) {
     return (
       <ScrollView style={styles.container} contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
@@ -192,6 +215,15 @@ export default function DetallePedidoScreen() {
           <Text style={styles.botonWhatsAppTexto}>Escribir por WhatsApp</Text>
         </TouchableOpacity>
       ) : null}
+
+      <TouchableOpacity
+        style={[styles.boton, styles.botonSecundario]}
+        onPress={() => setModalCalendarioVisible(true)}
+        activeOpacity={0.85}
+      >
+        <Ionicons name="calendar-outline" size={18} color={color.text} />
+        <Text style={styles.botonSecundarioTexto}>Agregar a mi calendario</Text>
+      </TouchableOpacity>
 
       <View style={styles.tarjeta}>
         <Text style={styles.seccionTitulo}>Producto</Text>
@@ -363,6 +395,42 @@ export default function DetallePedidoScreen() {
                     <Text style={styles.botonTexto}>Elegir foto y confirmar</Text>
                   </>
                 )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      <Modal
+        visible={modalCalendarioVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setModalCalendarioVisible(false)}
+      >
+        <View style={styles.modalFondo}>
+          <View style={styles.modalContenido}>
+            <Text style={styles.seccionTitulo}>Agregar a mi calendario</Text>
+            <Text style={styles.textoSecundario}>
+              El pedido no tiene una fecha de entrega exacta registrada: indica en cuántas horas esperas
+              entregarlo y luego puedes ajustar la hora en tu calendario.
+            </Text>
+            <Text style={styles.etiqueta}>Entrega estimada en (horas desde ahora)</Text>
+            <TextInput
+              style={styles.input}
+              keyboardType="numeric"
+              value={horasEntregaTexto}
+              onChangeText={setHorasEntregaTexto}
+              placeholder="24"
+              placeholderTextColor={color.textFaint}
+            />
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
+              <TouchableOpacity
+                style={[styles.boton, styles.botonSecundario, { flex: 1 }]}
+                onPress={() => setModalCalendarioVisible(false)}
+              >
+                <Text style={styles.botonSecundarioTexto}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.boton, { flex: 1 }]} onPress={confirmarAgregarCalendario}>
+                <Text style={styles.botonTexto}>Agregar</Text>
               </TouchableOpacity>
             </View>
           </View>

@@ -58,6 +58,14 @@ export default function AppLayout() {
         }}
       />
       <Tabs.Screen
+        name="temporizador"
+        options={{
+          title: "Temporizador",
+          tabBarLabel: "Temporizador",
+          tabBarIcon: ({ color: c, size }) => <Ionicons name="timer" size={size} color={c} />,
+        }}
+      />
+      <Tabs.Screen
         name="inventario"
         options={{
           title: "Inventario",
@@ -69,6 +77,13 @@ export default function AppLayout() {
         options={{
           title: "Perfil",
           tabBarIcon: ({ color: c, size }) => <Ionicons name="person-circle" size={size} color={c} />,
+        }}
+      />
+      <Tabs.Screen
+        name="maquinas"
+        options={{
+          href: null,
+          title: "Impresoras",
         }}
       />
     </Tabs>
