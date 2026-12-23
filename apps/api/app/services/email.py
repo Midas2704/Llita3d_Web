@@ -7,7 +7,9 @@ fallo real de Resend (red, 4xx/5xx) tampoco se propaga: se loguea y se
 sigue, porque perder un email no debe perder un pedido.
 """
 
+import base64
 import logging
+from pathlib import Path
 
 import httpx
 
@@ -79,16 +81,24 @@ def _formato_clp(monto: float) -> str:
     return f"${monto:,.0f}".replace(",", ".")
 
 
-def _enviar(destinatario: str | None, asunto: str, html: str) -> None:
+def _enviar(
+    destinatario: str | None,
+    asunto: str,
+    html: str,
+    adjuntos: list[dict] | None = None,
+) -> None:
     if not destinatario:
         return
     if not settings.resend_api_key:
         logger.info("[email simulado] a=%s asunto=%s", destinatario, asunto)
         return
+    payload = {"from": settings.email_from, "to": [destinatario], "subject": asunto, "html": html}
+    if adjuntos:
+        payload["attachments"] = adjuntos
     try:
         respuesta = httpx.post(
             f"{RESEND_API_BASE}/emails",
-            json={"from": settings.email_from, "to": [destinatario], "subject": asunto, "html": html},
+            json=payload,
             headers={"Authorization": f"Bearer {settings.resend_api_key}"},
             timeout=10,
         )
@@ -97,8 +107,8 @@ def _enviar(destinatario: str | None, asunto: str, html: str) -> None:
         logger.exception("No se pudo enviar email a %s (asunto: %s)", destinatario, asunto)
 
 
-def _notificar_equipo(asunto: str, html: str) -> None:
-    _enviar(settings.email_notificaciones, asunto, html)
+def _notificar_equipo(asunto: str, html: str, adjuntos: list[dict] | None = None) -> None:
+    _enviar(settings.email_notificaciones, asunto, html, adjuntos)
 
 
 # --- Emails al cliente ---
@@ -245,3 +255,30 @@ def notificar_equipo_pago_confirmado(referencia: str, nombre_cliente: str, total
         cta_url=f"{settings.public_web_url}/admin/pedidos",
     )
     _notificar_equipo(f"Pago confirmado — pedido {referencia}", html)
+
+
+def notificar_recordatorio_post_rrss(
+    fecha_programada, red_social: str, texto: str, foto_url: str | None
+) -> None:
+    """Recordatorio de agenda de contenido (/admin/marketing/calendario-rrss):
+    no publica nada directamente (Meta/TikTok requieren apps verificadas),
+    solo avisa con el texto listo para copiar y, si la foto fue subida a
+    nuestro propio servidor, la adjunta."""
+    asunto = f"Recordatorio: publicar hoy en {red_social}"
+    html = _plantilla(
+        asunto,
+        [
+            f"Toca publicar hoy ({fecha_programada.strftime('%d-%m-%Y')}) en <strong>{red_social}</strong>.",
+            f"Texto listo para copiar:<br><br>{texto.replace(chr(10), '<br>')}",
+        ],
+        cta_texto="Ver en el panel",
+        cta_url=f"{settings.public_web_url}/admin/marketing/calendario-rrss",
+    )
+    adjuntos = None
+    if foto_url and foto_url.startswith("/uploads/"):
+        ruta = Path(settings.upload_dir) / foto_url.removeprefix("/uploads/")
+        if ruta.exists():
+            adjuntos = [
+                {"filename": ruta.name, "content": base64.b64encode(ruta.read_bytes()).decode()}
+            ]
+    _notificar_equipo(asunto, html, adjuntos)

@@ -1,6 +1,7 @@
-import { Heart, Sparkles, Target, Users } from "lucide-react";
+import { Camera, Heart, Sparkles, Target, Users } from "lucide-react";
 import RevealGrid from "@/components/RevealGrid";
 import { obtenerNosotrosPublico, urlFotoMiembro } from "@/lib/nosotros";
+import { obtenerConfiguracionMarca } from "@/lib/marca";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -34,7 +35,11 @@ const valores = [
 ];
 
 export default async function NosotrosPage() {
-  const { pagina, equipo } = await obtenerNosotrosPublico();
+  const [{ pagina, equipo }, marca] = await Promise.all([
+    obtenerNosotrosPublico(),
+    obtenerConfiguracionMarca().catch(() => null),
+  ]);
+  const instagramUrl = marca?.redesSociales?.instagram;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -70,6 +75,24 @@ export default async function NosotrosPage() {
           ))}
         </RevealGrid>
       </section>
+
+      {instagramUrl && (
+        <section className="mt-16 rounded-2xl border border-primary/25 bg-surface/40 p-6 text-center backdrop-blur-xl sm:p-10">
+          <Camera size={28} className="mx-auto text-primary" aria-hidden />
+          <h2 className="mt-3 text-xl font-bold">Síguenos en Instagram</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Mira nuestros últimos trabajos y novedades directo desde Instagram.
+          </p>
+          <a
+            href={instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"
+          >
+            Seguirnos en Instagram
+          </a>
+        </section>
+      )}
 
       {equipo.length > 0 && (
         <section className="mt-16">

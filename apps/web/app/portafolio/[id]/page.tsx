@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerTrabajoPublico, urlImagenPortafolio } from "@/lib/portafolio";
+import { urlAbsoluta } from "@/lib/seo";
+import BotonesCompartir from "@/components/BotonesCompartir";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +48,13 @@ export default async function TrabajoPage({ params }: Params) {
       />
 
       <p className="mt-6 text-muted-foreground">{trabajo.descripcion}</p>
+
+      <div className="mt-6">
+        <BotonesCompartir
+          url={urlAbsoluta(`/portafolio/${trabajo.id}`)}
+          texto={`${trabajo.titulo} — Llita.3D`}
+        />
+      </div>
 
       <Link
         href="/cotizar"

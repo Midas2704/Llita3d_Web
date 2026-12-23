@@ -12,9 +12,11 @@ from app.models.marketing import TrabajoPortafolio
 from app.models.rbac import RoleName
 from app.schemas.marketing import (
     ActualizarTrabajoPortafolioRequest,
+    CaptionPortafolioResponse,
     ReordenarPortafolioRequest,
     TrabajoPortafolioResponse,
 )
+from app.services import openai_texto
 
 router = APIRouter(prefix="/portafolio", tags=["portafolio"])
 
@@ -167,3 +169,33 @@ def eliminar(trabajo_id: str, db: Session = Depends(get_db)) -> None:
     trabajo = _obtener_o_404(db, trabajo_id)
     db.delete(trabajo)
     db.commit()
+
+
+@router.post(
+    "/{trabajo_id}/generar-caption",
+    response_model=CaptionPortafolioResponse,
+    dependencies=[Depends(require_roles(RoleName.SUPERADMIN, RoleName.MARKETING))],
+)
+def generar_caption(trabajo_id: str, db: Session = Depends(get_db)) -> CaptionPortafolioResponse:
+    """Genera un caption listo para copiar en Instagram/TikTok/Facebook a
+    partir del trabajo del portafolio. Con OPENAI_API_KEY configurada usa
+    GPT; sin ella (o si falla) cae a un template predefinido. No publica
+    nada directamente, solo entrega el texto."""
+    trabajo = _obtener_o_404(db, trabajo_id)
+    hashtags = openai_texto.generar_hashtags(trabajo.categoria)
+    generado_con_ia = False
+    if settings.openai_api_key:
+        try:
+            texto = openai_texto.generar_caption_portafolio(
+                trabajo.titulo, trabajo.descripcion, trabajo.categoria
+            )
+            generado_con_ia = True
+        except openai_texto.GeneracionTextoError:
+            texto = openai_texto.generar_caption_template(
+                trabajo.titulo, trabajo.descripcion, trabajo.categoria
+            )
+    else:
+        texto = openai_texto.generar_caption_template(trabajo.titulo, trabajo.descripcion, trabajo.categoria)
+
+    caption = f"{texto}\n\n{' '.join(hashtags)}"
+    return CaptionPortafolioResponse(caption=caption, generadoConIA=generado_con_ia)
