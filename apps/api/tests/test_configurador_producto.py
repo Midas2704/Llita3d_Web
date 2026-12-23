@@ -122,6 +122,10 @@ def test_precio_estimado_con_color_inexistente_da_404() -> None:
 
     respuesta = client.post(
         f"/api/v1/catalogo/{slug}/precio-estimado",
-        json={"colorFilamentoId": "00000000-0000-0000-0000-000000000000", "escalaPct": 100, "acabado": "Sin acabado"},
+        json={
+            "colorFilamentoId": "00000000-0000-0000-0000-000000000000",
+            "escalaPct": 100,
+            "acabado": "Sin acabado",
+        },
     )
     assert respuesta.status_code == 404
