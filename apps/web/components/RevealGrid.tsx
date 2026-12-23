@@ -19,9 +19,14 @@ const item: Variants = {
 export default function RevealGrid({
   children,
   className,
+  itemClassName,
 }: {
   children: ReactNode;
   className?: string;
+  // Clase extra por posición, para grids heterogéneos (ej. catálogo con
+  // cards grandes/normales alternadas). Opcional: el resto de usos del
+  // componente no la necesita.
+  itemClassName?: (indice: number) => string | undefined;
 }) {
   // Children.toArray (no Array.isArray) porque el llamador suele pasar más de
   // una expresión entre llaves (el .map() de las tarjetas + un estado vacío
@@ -41,7 +46,7 @@ export default function RevealGrid({
       viewport={{ once: true, amount: 0.15 }}
     >
       {hijos.map((hijo, i) => (
-        <motion.div key={i} variants={item}>
+        <motion.div key={i} variants={item} className={itemClassName?.(i)}>
           {hijo}
         </motion.div>
       ))}
