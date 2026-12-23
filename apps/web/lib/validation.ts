@@ -31,6 +31,16 @@ export const cotizacionSchema = z.object({
 
 export type CotizacionInput = z.infer<typeof cotizacionSchema>;
 
+// Cotización express (/cotizar-rapido): un solo paso, solo foto + teléfono +
+// descripción breve. Mismo flujo de Submission (SOL-xxxx) que el cotizador
+// completo, pero sin el wizard de 3 pasos.
+export const cotizacionExpressSchema = z.object({
+  foto: z.string().trim().min(1, "Adjunta una foto de referencia.").max(8_000_000),
+  telefono: z.string().trim().min(6, "Ingresa un teléfono de contacto válido.").max(30),
+  descripcion: z.string().trim().min(5, "Cuéntanos brevemente qué necesitas.").max(300),
+});
+export type CotizacionExpressInput = z.infer<typeof cotizacionExpressSchema>;
+
 // Formulario general de contacto (consultas que no son una solicitud de cotización).
 export const contactoSchema = z.object({
   nombre: z.string().trim().min(2, "Ingresa tu nombre completo.").max(120),
