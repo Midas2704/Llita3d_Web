@@ -8,6 +8,7 @@ Entrega **E01 — Fundamentos técnicos**: repo, Docker, CI básico, base de dat
 
 - `apps/web`: Next.js 14 + React + TypeScript (sitio público/portal, futuras entregas E02+)
 - `apps/api`: FastAPI (Python) + SQLAlchemy + Alembic
+- `apps/mobile`: Expo (React Native + TypeScript) — app Android nativa de gestión de pedidos, ver `apps/mobile/README.md`
 - `postgres`: base de datos
 - Docker Compose para desarrollo local
 
