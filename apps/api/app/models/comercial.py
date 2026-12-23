@@ -162,6 +162,9 @@ class Pedido(Base):
     total: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
     region_envio: Mapped[str | None] = mapped_column(String(80), nullable=True)
     costo_envio: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    # 0=normal, 1=urgente, 2=crítico. Manual, para desempatar entre pedidos
+    # con la misma fecha cuando uno es más complejo/urgente que otro.
+    prioridad: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     cliente: Mapped[Cliente] = relationship(back_populates="pedidos")

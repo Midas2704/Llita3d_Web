@@ -4,6 +4,7 @@ import { obtenerPedido } from "@/lib/pedidos";
 import { obtenerOrdenTallerDePedido } from "@/lib/taller";
 import { Star } from "lucide-react";
 import EstadoBadge from "@/components/EstadoBadge";
+import PrioridadBadge from "@/components/PrioridadBadge";
 import Timeline from "@/components/Timeline";
 import PagoInfo from "@/components/PagoInfo";
 import CambiarEstadoForm from "@/components/admin/CambiarEstadoForm";
@@ -32,7 +33,10 @@ export default async function PedidoAdminPage({ params }: Params) {
             {pedido.referencia} · {pedido.clienteEmail}
           </p>
         </div>
-        <EstadoBadge estado={pedido.estado} />
+        <div className="flex items-center gap-2">
+          <PrioridadBadge prioridad={pedido.prioridad} />
+          <EstadoBadge estado={pedido.estado} />
+        </div>
       </div>
 
       {ordenTaller && (

@@ -14,10 +14,12 @@ import {
 export { ESTADOS_PEDIDO, ETIQUETAS_ESTADO };
 export type { EstadoPedido, EventoHistorial, ItemPedido, Pedido };
 
-export async function listarPedidos(): Promise<Pedido[]> {
+export async function listarPedidos(
+  ordenPor?: "fecha_desc" | "fecha_asc" | "prioridad_desc",
+): Promise<Pedido[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<Pedido[]>("/pedidos", { token });
+  return apiFetch<Pedido[]>("/pedidos", { token, params: { orden_por: ordenPor } });
 }
 
 // Se usa tanto desde el panel admin (viendo los pedidos de un cliente
@@ -45,6 +47,12 @@ export async function obtenerPedido(id: string): Promise<Pedido | undefined> {
   } catch {
     return undefined;
   }
+}
+
+export async function actualizarPrioridadPedido(id: string, prioridad: number): Promise<Pedido | undefined> {
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  return apiFetch<Pedido>(`/pedidos/${id}/prioridad`, { method: "PATCH", token, body: { prioridad } });
 }
 
 export async function actualizarEstadoPedido(
