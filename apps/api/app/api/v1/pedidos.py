@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import Principal, get_current_cliente, get_current_principal, require_roles
 from app.api.v1.configuracion import obtener_configuracion_pagos
+from app.api.v1.puntos import acreditar_puntos_pedido, canjear_puntos
 from app.core.audit import registrar_auditoria
 from app.core.config import settings
 from app.core.rate_limit import client_ip
@@ -133,6 +134,8 @@ def comprar_directo(
     antemano, así que el pedido nace directo en estado COTIZADO, listo para
     pagar (ver POST /pedidos/{id}/pago)."""
     _requerir_email_verificado(cliente)
+    if payload.puntosACanjear > cliente.puntos_saldo:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No tienes suficientes puntos disponibles.")
     referencia = _generar_referencia_pedido()
     total = round(payload.precioUnitario * payload.cantidad, 2)
     pedido = Pedido(
@@ -152,11 +155,21 @@ def comprar_directo(
             pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO, nota="Compra inmediata desde /tienda."
         )
     )
+    if payload.puntosACanjear > 0:
+        descuento = canjear_puntos(db, cliente, pedido, payload.puntosACanjear)
+        pedido.total = max(0.0, round(total - descuento, 2))
+        db.add(
+            EventoHistorialPedido(
+                pedido_id=pedido.id,
+                estado=EstadoPedido.COTIZADO,
+                nota=f"Canje de {payload.puntosACanjear} puntos: -${descuento:,.0f}".replace(",", "."),
+            )
+        )
     db.add(
         EventoHistorialPedido(
             pedido_id=pedido.id,
             estado=EstadoPedido.COTIZADO,
-            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", "."),
+            nota=f"Precio fijo de tienda: ${pedido.total:,.0f}".replace(",", "."),
         )
     )
     db.commit()
@@ -175,6 +188,8 @@ def comprar_carrito(
     del pedido quedan como resumen agregado para no romper las vistas que
     asumen un solo producto por pedido."""
     _requerir_email_verificado(cliente)
+    if payload.puntosACanjear > cliente.puntos_saldo:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No tienes suficientes puntos disponibles.")
     items = payload.items
     total = round(sum(item.precioUnitario * item.cantidad for item in items), 2)
     cantidad_total = sum(item.cantidad for item in items)
@@ -216,11 +231,21 @@ def comprar_carrito(
             nota="Compra inmediata desde el carrito de /tienda.",
         )
     )
+    if payload.puntosACanjear > 0:
+        descuento = canjear_puntos(db, cliente, pedido, payload.puntosACanjear)
+        pedido.total = max(0.0, round(total - descuento, 2))
+        db.add(
+            EventoHistorialPedido(
+                pedido_id=pedido.id,
+                estado=EstadoPedido.COTIZADO,
+                nota=f"Canje de {payload.puntosACanjear} puntos: -${descuento:,.0f}".replace(",", "."),
+            )
+        )
     db.add(
         EventoHistorialPedido(
             pedido_id=pedido.id,
             estado=EstadoPedido.COTIZADO,
-            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", "."),
+            nota=f"Precio fijo de tienda: ${pedido.total:,.0f}".replace(",", "."),
         )
     )
     db.commit()
@@ -645,6 +670,7 @@ async def confirmar_pago(
     pago.nota_confirmacion = nota
     pago.comprobante_url = await _guardar_comprobante(comprobante)
     pedido.estado = _recalcular_estado_pago(pedido)
+    acreditar_puntos_pedido(db, pedido)
     evento = EventoHistorialPedido(pedido_id=pedido.id, estado=pedido.estado, nota=nota or "Pago confirmado.")
     db.add(evento)
     db.add(pedido)
@@ -715,6 +741,7 @@ async def registrar_pago_manual(
     pedido.pagos.append(pago)
     db.flush()
     pedido.estado = _recalcular_estado_pago(pedido)
+    acreditar_puntos_pedido(db, pedido)
     evento = EventoHistorialPedido(
         pedido_id=pedido.id,
         estado=pedido.estado,

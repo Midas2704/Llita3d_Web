@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Award, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { useCart } from "@/components/carrito/CartContext";
 import PlaceholderImage from "@/components/PlaceholderImage";
 
@@ -12,6 +12,30 @@ export default function CarritoPage() {
   const { items, totalPrecio, actualizarCantidad, quitarItem, vaciarCarrito, listo } = useCart();
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Programa de puntos: el cliente puede canjear su saldo disponible como
+  // descuento (ver app.api.v1.puntos en apps/api). valorPuntoClp viene de la
+  // config pública; saldoPuntos, de la sesión del cliente (0 si no hay sesión
+  // o todavía no acumula nada).
+  const [valorPuntoClp, setValorPuntoClp] = useState(0);
+  const [saldoPuntos, setSaldoPuntos] = useState(0);
+  const [puntosACanjear, setPuntosACanjear] = useState(0);
+
+  useEffect(() => {
+    fetch("/api/puntos/config")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => data && setValorPuntoClp(data.valorPuntoClp))
+      .catch(() => undefined);
+    fetch("/api/puntos/mios")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => data && setSaldoPuntos(data.saldo))
+      .catch(() => undefined);
+  }, []);
+
+  const maximoCanjeable =
+    valorPuntoClp > 0 ? Math.min(saldoPuntos, Math.floor(totalPrecio / valorPuntoClp)) : 0;
+  const descuentoPuntos = puntosACanjear * valorPuntoClp;
+  const totalConDescuento = Math.max(0, totalPrecio - descuentoPuntos);
 
   async function irAlPago() {
     setProcesando(true);
@@ -22,6 +46,7 @@ export default function CarritoPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad })),
+          puntosACanjear: puntosACanjear || undefined,
         }),
       });
       const data = await res.json();
@@ -121,9 +146,44 @@ export default function CarritoPage() {
               <span>Subtotal</span>
               <span>${totalPrecio.toLocaleString("es-CL")}</span>
             </div>
+
+            {maximoCanjeable > 0 && (
+              <div className="mt-4 rounded-lg border border-border bg-background p-3">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <Award size={16} className="text-primary" />
+                  Usar puntos ({saldoPuntos.toLocaleString("es-CL")} disponibles)
+                </label>
+                <div className="mt-2 flex items-center gap-2">
+                  <input
+                    type="range"
+                    min={0}
+                    max={maximoCanjeable}
+                    value={puntosACanjear}
+                    onChange={(e) => setPuntosACanjear(Number(e.target.value))}
+                    className="flex-1"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    max={maximoCanjeable}
+                    value={puntosACanjear}
+                    onChange={(e) =>
+                      setPuntosACanjear(Math.max(0, Math.min(maximoCanjeable, Number(e.target.value) || 0)))
+                    }
+                    className="w-20 rounded-lg border border-border bg-surface px-2 py-1 text-right text-sm outline-none focus:border-primary"
+                  />
+                </div>
+                {puntosACanjear > 0 && (
+                  <p className="mt-1 text-xs text-primary">
+                    -${descuentoPuntos.toLocaleString("es-CL")} de descuento
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="mt-2 flex items-center justify-between text-lg font-bold">
               <span>Total</span>
-              <span className="text-primary">${totalPrecio.toLocaleString("es-CL")}</span>
+              <span className="text-primary">${totalConDescuento.toLocaleString("es-CL")}</span>
             </div>
             {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
             <button

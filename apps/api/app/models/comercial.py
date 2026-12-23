@@ -138,6 +138,11 @@ class Cliente(Base):
     token_verificacion_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     token_verificacion_expira: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # Cacheado (ver app.models.puntos.MovimientoPuntos, siempre recalculable
+    # sumando el historial): saldo actual de puntos del programa de
+    # fidelización, para el ranking de /admin/puntos y para validar canjes
+    # en el checkout sin tener que sumar todo el historial cada vez.
+    puntos_saldo: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     pedidos: Mapped[list["Pedido"]] = relationship(back_populates="cliente")
 

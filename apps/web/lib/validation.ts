@@ -233,8 +233,18 @@ export const comprarCarritoSchema = z.object({
       }),
     )
     .min(1, "El carrito está vacío."),
+  // Puntos del programa de fidelización (/mi-cuenta/puntos) a canjear como
+  // descuento en esta compra. Ver app.api.v1.puntos en apps/api.
+  puntosACanjear: z.coerce.number().int().min(0).optional(),
 });
 export type ComprarCarritoInput = z.infer<typeof comprarCarritoSchema>;
+
+export const actualizarConfiguracionPuntosSchema = z.object({
+  clpPorPunto: z.coerce.number({ message: "Ingresa un valor válido." }).positive(),
+  valorPuntoClp: z.coerce.number({ message: "Ingresa un valor válido." }).positive(),
+  activo: z.boolean(),
+});
+export type ActualizarConfiguracionPuntosInput = z.infer<typeof actualizarConfiguracionPuntosSchema>;
 
 // Gestión de productos de /admin/tienda.
 export const productoTiendaSchema = z.object({

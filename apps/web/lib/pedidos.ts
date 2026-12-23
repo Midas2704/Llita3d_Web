@@ -167,10 +167,15 @@ export async function comprarDirecto(datos: {
 // distintos (ver POST /pedidos/compra-carrito en apps/api).
 export async function comprarCarrito(
   items: Array<{ productoSlug: string; productoNombre: string; cantidad: number; precioUnitario: number }>,
+  puntosACanjear?: number,
 ): Promise<Pedido> {
   const token = await obtenerTokenCliente();
   if (!token) throw new Error("Debes iniciar sesión para comprar.");
-  return apiFetch<Pedido>("/pedidos/compra-carrito", { method: "POST", token, body: { items } });
+  return apiFetch<Pedido>("/pedidos/compra-carrito", {
+    method: "POST",
+    token,
+    body: { items, puntosACanjear: puntosACanjear || undefined },
+  });
 }
 
 // El cliente confirma que recibió su pedido (LISTO -> ENTREGADO), lo que
