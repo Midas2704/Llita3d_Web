@@ -4,7 +4,10 @@ import { listarProductosPublico } from "@/lib/catalogo";
 import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
+import { obtenerConfigFidelizacionPublica, obtenerMiTarjeta } from "@/lib/fidelizacion";
+import { obtenerSesionCliente } from "@/lib/session";
 import ProductoFoto from "@/components/ProductoFoto";
+import WidgetTarjetaFidelizacion from "@/components/WidgetTarjetaFidelizacion";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
 import Faq from "@/components/Faq";
@@ -27,6 +30,10 @@ export default async function Home() {
   const resenas = await obtenerCalificacionesRecientes();
   const marca = await obtenerConfiguracionMarca().catch(() => undefined);
   const categorias = await listarCategoriasPublicas();
+
+  const sesionCliente = await obtenerSesionCliente();
+  const configFidelizacion = sesionCliente ? await obtenerConfigFidelizacionPublica() : undefined;
+  const miTarjeta = configFidelizacion?.activa ? await obtenerMiTarjeta() : undefined;
 
   const nombreNegocio = marca?.nombreNegocio ?? "Llita.3D";
   const jsonLdLocalBusiness = {
@@ -79,6 +86,13 @@ export default async function Home() {
               }
         }
       />
+
+      {miTarjeta?.tieneTarjeta && (
+        <WidgetTarjetaFidelizacion
+          sellosActuales={miTarjeta.sellosActuales}
+          sellosParaRecompensa={miTarjeta.sellosParaRecompensa}
+        />
+      )}
 
       {/* RF-WEB-INI-002: productos destacados */}
       <section className="mx-auto max-w-6xl px-4 py-16">

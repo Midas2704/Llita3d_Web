@@ -47,6 +47,7 @@ from app.services.email import (
     enviar_pedido_listo,
     notificar_equipo_pago_confirmado,
 )
+from app.services.fidelizacion import acreditar_sello_pedido
 from app.services.mercadopago import MercadoPagoError, crear_preferencia
 
 router = APIRouter(prefix="/pedidos", tags=["pedidos"])
@@ -757,6 +758,7 @@ def marcar_recibido(
     )
     db.add(pedido)
     db.commit()
+    acreditar_sello_pedido(db, pedido)
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 

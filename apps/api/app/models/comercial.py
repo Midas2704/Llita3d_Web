@@ -140,6 +140,9 @@ class Cliente(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     pedidos: Mapped[list["Pedido"]] = relationship(back_populates="cliente")
+    tarjeta_fidelizacion: Mapped["TarjetaFidelizacion | None"] = relationship(  # noqa: F821
+        back_populates="cliente", uselist=False
+    )
 
 
 class Pedido(Base):

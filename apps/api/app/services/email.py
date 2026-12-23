@@ -170,6 +170,20 @@ def enviar_pedido_listo(email: str, nombre: str, referencia: str) -> None:
     _enviar(email, f"Tu pedido {referencia} está listo", html)
 
 
+def enviar_recompensa_ganada(email: str, nombre: str, descripcion: str) -> None:
+    html = _plantilla(
+        "¡Ganaste una recompensa!",
+        [
+            f"Hola {nombre}, completaste tu tarjeta de fidelización Llita.3D 🎉",
+            f"Tu recompensa: <strong>{descripcion}</strong>. Contáctanos por WhatsApp o pídela en tu "
+            "próximo pedido.",
+        ],
+        cta_texto="Ver mi tarjeta",
+        cta_url=f"{settings.public_web_url}/mi-cuenta/tarjeta",
+    )
+    _enviar(email, "¡Ganaste una recompensa en tu tarjeta Llita.3D!", html)
+
+
 def enviar_envio_en_camino(
     email: str,
     nombre: str,
