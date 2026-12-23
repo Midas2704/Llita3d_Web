@@ -58,14 +58,18 @@ class TipoPago(str, enum.Enum):
     """A qué etapa corresponde un PagoPedido. COMPLETO = pago único (tienda,
     o pedidos personalizados creados antes de esta migración). ADELANTO/SALDO
     = las 2 etapas "normales" de un pedido personalizado pagado desde el
-    checkout online. MANUAL = Jefa registra un pago que recibió fuera de la
-    plataforma (WhatsApp, transferencia directa), con comprobante
-    obligatorio; puede ser cualquier monto, no necesariamente el adelanto o
-    el saldo completo."""
+    checkout online. CUOTA = una cuota de un plan de pago en cuotas (ver
+    CuotaPedido), ofrecido cuando el total del pedido supera un monto mínimo
+    configurable; reemplaza el flujo ADELANTO/SALDO para ese pedido si el
+    cliente elige pagar en cuotas. MANUAL = Jefa registra un pago que
+    recibió fuera de la plataforma (WhatsApp, transferencia directa), con
+    comprobante obligatorio; puede ser cualquier monto, no necesariamente el
+    adelanto, el saldo completo o una cuota exacta."""
 
     COMPLETO = "COMPLETO"
     ADELANTO = "ADELANTO"
     SALDO = "SALDO"
+    CUOTA = "CUOTA"
     MANUAL = "MANUAL"
 
 
@@ -85,6 +89,19 @@ DESCUENTO_TRANSFERENCIA = 0.035
 # % de adelanto por defecto para pedidos personalizados (editable desde
 # /admin/configuracion/pagos). La tienda siempre cobra 100% al momento.
 ADELANTO_PEDIDO_PERSONALIZADO_DEFAULT = 0.5
+
+# Pago en cuotas (pedidos grandes): si el total del pedido (con envío) supera
+# este monto, el cliente puede elegir pagar en cuotas en vez de completo (o
+# en vez del flujo adelanto/saldo normal). Editable desde
+# /admin/configuracion/pagos. Son cuotas manuales coordinadas por
+# WhatsApp/transferencia, sin integración con cuotas de tarjeta de crédito
+# (eso requeriría una pasarela, ver Mercado Pago/Flow).
+CUOTAS_MONTO_MINIMO_DEFAULT = 50000
+# Tope de cuotas que se le ofrecen al cliente (puede elegir entre 2 y este
+# número). Jefa dijo que quiere ofrecer "2 o 3 cuotas", así que el tope por
+# defecto es 3.
+CUOTAS_MAXIMAS_DEFAULT = 3
+DIAS_ENTRE_CUOTAS = 30
 
 TEXTO_CONDICIONES_PAGO_DEFAULT = (
     "Pedidos personalizados: se cobra un adelanto del 50% al aprobar la "
@@ -113,6 +130,15 @@ class ConfiguracionPagos(Base):
         Text, nullable=False, default=TEXTO_CONDICIONES_PAGO_DEFAULT
     )
     pago_al_recibir_habilitado: Mapped[bool] = mapped_column(default=True)
+    # Pago en cuotas para pedidos grandes (ver TipoPago.CUOTA/CuotaPedido más
+    # abajo). Aplica a cualquier pedido (personalizado o tienda) cuyo total
+    # con envío supere cuotas_monto_minimo, como alternativa al pago
+    # completo (o al adelanto/saldo normal, en el caso de personalizados).
+    cuotas_habilitado: Mapped[bool] = mapped_column(default=True)
+    cuotas_monto_minimo: Mapped[float] = mapped_column(
+        Numeric(12, 2), nullable=False, default=CUOTAS_MONTO_MINIMO_DEFAULT
+    )
+    cuotas_maximas: Mapped[int] = mapped_column(Integer, nullable=False, default=CUOTAS_MAXIMAS_DEFAULT)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
@@ -178,6 +204,11 @@ class Pedido(Base):
     )
     items: Mapped[list["ItemPedido"]] = relationship(
         back_populates="pedido", order_by="ItemPedido.id", cascade="all, delete-orphan"
+    )
+    # Plan de pago en cuotas (ver CuotaPedido), vacío si el cliente nunca
+    # eligió pagar en cuotas (pedido chico, o pagó completo/adelanto+saldo).
+    cuotas: Mapped[list["CuotaPedido"]] = relationship(
+        back_populates="pedido", order_by="CuotaPedido.numero", cascade="all, delete-orphan"
     )
 
 
@@ -246,6 +277,31 @@ class PagoPedido(Base):
     comprobante_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
     pedido: Mapped[Pedido] = relationship(back_populates="pagos")
+
+
+class CuotaPedido(Base):
+    """Una cuota de un plan de pago en cuotas (ver ConfiguracionPagos.cuotas_*
+    y TipoPago.CUOTA), creado una sola vez cuando el cliente elige pagar un
+    pedido grande en 2 o 3 cuotas en vez de completo. `monto` es el monto
+    nominal de esta cuota (sin el descuento por transferencia); no se
+    guarda "pagada" como columna: se calcula en tiempo de ejecución
+    comparando el acumulado de cuotas con lo que el pedido ya tiene pagado
+    (ver _siguiente_cuota_pendiente en pedidos.py), igual que ya se hace
+    para el adelanto/saldo — así un pago manual o una diferencia de
+    redondeo nunca dejan una cuota en un estado inconsistente."""
+
+    __tablename__ = "cuotas_pedido"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    pedido_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("pedidos.id"), nullable=False, index=True
+    )
+    numero: Mapped[int] = mapped_column(Integer, nullable=False)
+    monto: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    vencimiento: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    pedido: Mapped[Pedido] = relationship(back_populates="cuotas")
 
 
 class CalificacionPedido(Base):

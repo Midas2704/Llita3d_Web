@@ -7,6 +7,10 @@ class ConfiguracionPagosResponse(BaseModel):
     adelantoPedidoPersonalizadoPct: float
     textoCondicionesPago: str
     pagoAlRecibirHabilitado: bool
+    # Pago en cuotas para pedidos grandes (ver TipoPago.CUOTA).
+    cuotasHabilitado: bool
+    cuotasMontoMinimo: float
+    cuotasMaximas: int
 
     @classmethod
     def from_model(cls, config) -> "ConfiguracionPagosResponse":
@@ -15,6 +19,9 @@ class ConfiguracionPagosResponse(BaseModel):
             adelantoPedidoPersonalizadoPct=float(config.adelanto_pedido_personalizado_pct),
             textoCondicionesPago=config.texto_condiciones_pago,
             pagoAlRecibirHabilitado=config.pago_al_recibir_habilitado,
+            cuotasHabilitado=config.cuotas_habilitado,
+            cuotasMontoMinimo=float(config.cuotas_monto_minimo),
+            cuotasMaximas=config.cuotas_maximas,
         )
 
 
@@ -22,6 +29,9 @@ class CondicionesPagoPublicasResponse(BaseModel):
     adelantoPedidoPersonalizadoPct: float
     textoCondicionesPago: str
     pagoAlRecibirHabilitado: bool
+    cuotasHabilitado: bool
+    cuotasMontoMinimo: float
+    cuotasMaximas: int
 
 
 class ActualizarConfiguracionPagosRequest(BaseModel):
@@ -30,6 +40,9 @@ class ActualizarConfiguracionPagosRequest(BaseModel):
     adelantoPedidoPersonalizadoPct: float = Field(ge=0, le=1)
     textoCondicionesPago: str = Field(min_length=1, max_length=2000)
     pagoAlRecibirHabilitado: bool
+    cuotasHabilitado: bool
+    cuotasMontoMinimo: float = Field(ge=0)
+    cuotasMaximas: int = Field(ge=2, le=12)
 
 
 class TerminosCondicionesResponse(BaseModel):
