@@ -117,7 +117,9 @@ def test_sello_se_acredita_y_recompensa_se_genera() -> None:
 
     # Admin ve la tarjeta en el listado, con 1 recompensa pendiente.
     tarjetas = client.get(
-        "/api/v1/admin/fidelizacion/tarjetas", params={"con_recompensas_pendientes": True}, headers=staff_headers
+        "/api/v1/admin/fidelizacion/tarjetas",
+        params={"con_recompensas_pendientes": True},
+        headers=staff_headers,
     )
     assert tarjetas.status_code == 200
     filas = tarjetas.json()
