@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosPublico } from "@/lib/catalogo";
 import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
+import { listarEventosPublicos } from "@/lib/eventos";
 import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
 import ProductoFoto from "@/components/ProductoFoto";
@@ -10,7 +11,7 @@ import Hero from "@/components/Hero";
 import Faq from "@/components/Faq";
 import PorQueElegirnos from "@/components/PorQueElegirnos";
 import Resenas from "@/components/Resenas";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Calendar, Sparkles } from "lucide-react";
 import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,8 @@ export default async function Home() {
   const resenas = await obtenerCalificacionesRecientes();
   const marca = await obtenerConfiguracionMarca().catch(() => undefined);
   const categorias = await listarCategoriasPublicas();
+  const eventos = await listarEventosPublicos();
+  const proximoEvento = eventos.find((e) => e.tipo === "PROXIMO");
 
   const nombreNegocio = marca?.nombreNegocio ?? "Llita.3D";
   const jsonLdLocalBusiness = {
@@ -79,6 +82,27 @@ export default async function Home() {
               }
         }
       />
+
+      {proximoEvento && (
+        <Link
+          href={`/eventos/${proximoEvento.id}`}
+          className="block border-b border-border bg-primary/10 transition-colors hover:bg-primary/15"
+        >
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 text-sm">
+            <Calendar size={16} className="shrink-0 text-primary" aria-hidden />
+            <span className="font-semibold text-primary">Próximo evento:</span>
+            <span>
+              {proximoEvento.titulo} —{" "}
+              {new Date(`${proximoEvento.fechaInicio}T00:00:00`).toLocaleDateString("es-CL", {
+                day: "numeric",
+                month: "long",
+              })}
+              {proximoEvento.lugar ? ` en ${proximoEvento.lugar}` : ""}
+            </span>
+            <ArrowRight size={14} className="ml-auto shrink-0 text-primary" aria-hidden />
+          </div>
+        </Link>
+      )}
 
       {/* RF-WEB-INI-002: productos destacados */}
       <section className="mx-auto max-w-6xl px-4 py-16">
