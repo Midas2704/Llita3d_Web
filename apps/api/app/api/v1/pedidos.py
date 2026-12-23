@@ -48,6 +48,12 @@ from app.services.email import (
     notificar_equipo_pago_confirmado,
 )
 from app.services.mercadopago import MercadoPagoError, crear_preferencia
+from app.services.whatsapp import (
+    enviar_whatsapp_cotizacion_lista,
+    enviar_whatsapp_en_produccion,
+    enviar_whatsapp_pago_confirmado,
+    enviar_whatsapp_pedido_listo,
+)
 
 router = APIRouter(prefix="/pedidos", tags=["pedidos"])
 
@@ -299,8 +305,14 @@ def actualizar_estado(
         enviar_cotizacion_lista(
             pedido.cliente.email, pedido.cliente.nombre, pedido.referencia, float(pedido.total)
         )
+        enviar_whatsapp_cotizacion_lista(
+            pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia, float(pedido.total)
+        )
+    elif payload.estado == EstadoPedido.EN_PRODUCCION:
+        enviar_whatsapp_en_produccion(pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia)
     elif payload.estado == EstadoPedido.LISTO:
         enviar_pedido_listo(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
+        enviar_whatsapp_pedido_listo(pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia)
 
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
@@ -660,6 +672,7 @@ async def confirmar_pago(
     db.commit()
 
     enviar_pago_confirmado(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
+    enviar_whatsapp_pago_confirmado(pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia)
     notificar_equipo_pago_confirmado(pedido.referencia, pedido.cliente.nombre, pedido.total)
 
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
