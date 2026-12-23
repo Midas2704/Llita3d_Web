@@ -5,6 +5,7 @@ import { ESTADOS_ENVIO } from "./estadosLogistica";
 import { CANALES_CAMPANA, ESTADOS_CAMPANA } from "./estadosMarketing";
 import { MATERIALES_IMPRESION } from "./estadosCalculadora";
 import { ESTADOS_PRODUCTO_TIENDA } from "./estadosTienda";
+import { ESTADOS_BUNDLE } from "./estadosBundles";
 
 // RF-WEB-COT-001..008: formulario de cotización (solicitud SOL, sin prometer precio/plazo).
 export const cotizacionSchema = z.object({
@@ -256,6 +257,37 @@ export const stockTiendaSchema = z.object({
   stock: z.coerce.number({ message: "Ingresa un stock válido." }).int().min(0),
 });
 export type StockTiendaInput = z.infer<typeof stockTiendaSchema>;
+
+// Compra de un pack desde /tienda o /bundles (mismo patrón que comprarTiendaSchema).
+export const comprarBundleSchema = z.object({
+  bundleId: z.string().trim().min(1),
+  cantidad: z.coerce.number().int().min(1, "La cantidad mínima es 1 unidad."),
+});
+export type ComprarBundleInput = z.infer<typeof comprarBundleSchema>;
+
+// Gestión de packs de /admin/bundles.
+export const bundleItemSchema = z.object({
+  productoTipo: z.enum(["catalogo", "tienda"]),
+  productoId: z.string().trim().min(1),
+  cantidad: z.coerce.number().int().min(1, "La cantidad mínima es 1 unidad."),
+});
+
+export const bundleSchema = z.object({
+  nombre: z.string().trim().min(2, "Ingresa el nombre del pack.").max(120),
+  descripcion: z.string().trim().max(2000).optional().default(""),
+  precio: z.coerce.number({ message: "Ingresa un precio válido." }).min(1, "Ingresa un precio válido."),
+  estado: z.enum(ESTADOS_BUNDLE),
+  stock: z.coerce.number({ message: "Ingresa un stock válido." }).int().min(0),
+  imagen: z.string().nullable().default(null),
+  items: z.array(bundleItemSchema).min(2, "Un pack debe incluir al menos 2 productos."),
+});
+export type BundleInput = z.infer<typeof bundleSchema>;
+
+// Edición rápida de stock desde /admin/bundles.
+export const stockBundleSchema = z.object({
+  stock: z.coerce.number({ message: "Ingresa un stock válido." }).int().min(0),
+});
+export type StockBundleInput = z.infer<typeof stockBundleSchema>;
 
 // Panel Finanzas (/admin/finanzas): E07.
 export const crearGastoSchema = z.object({

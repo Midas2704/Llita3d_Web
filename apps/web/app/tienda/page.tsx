@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosTiendaPublico } from "@/lib/tienda";
 import { obtenerSesionCliente } from "@/lib/session";
@@ -26,7 +27,12 @@ export default async function TiendaPage() {
       </span>
       <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Compra inmediata</h1>
       <p className="mt-4 max-w-2xl text-muted-foreground">
-        Trabajos ya hechos, listos para comprar al instante: sin cotización, con precio y stock fijos.
+        Trabajos ya hechos, listos para comprar al instante: sin cotización, con precio y stock fijos. ¿Buscas
+        varios productos juntos a mejor precio?{" "}
+        <Link href="/bundles" className="text-primary hover:underline">
+          Mira los packs
+        </Link>
+        .
       </p>
 
       <TiendaGrid productos={productos} categorias={categorias} sesionActiva={Boolean(sesion)} />

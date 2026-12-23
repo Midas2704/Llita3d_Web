@@ -8,6 +8,7 @@ const PAGINAS_ESTATICAS: Array<{ ruta: string; prioridad: number; frecuencia: Me
   { ruta: "/", prioridad: 1, frecuencia: "weekly" },
   { ruta: "/catalogo", prioridad: 0.9, frecuencia: "weekly" },
   { ruta: "/tienda", prioridad: 0.8, frecuencia: "daily" },
+  { ruta: "/bundles", prioridad: 0.7, frecuencia: "daily" },
   { ruta: "/cotizar", prioridad: 0.8, frecuencia: "monthly" },
   { ruta: "/portafolio", prioridad: 0.7, frecuencia: "weekly" },
   { ruta: "/impresion-3d", prioridad: 0.7, frecuencia: "monthly" },
