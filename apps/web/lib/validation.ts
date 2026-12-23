@@ -80,9 +80,18 @@ export const productoSchema = z.object({
   descuentoPct: z.coerce.number().int().min(0).max(100).nullable().optional(),
   descuentoVolumen: z.string().trim().max(300).optional().or(z.literal("")).default(""),
   plazoEstimado: z.string().trim().max(100).optional().or(z.literal("")).default(""),
+  pesoBaseGramos: z.coerce.number().int().min(0).nullable().optional(),
   imagenes: z.array(z.string()).default([]),
 });
 export type ProductoInput = z.infer<typeof productoSchema>;
+
+// Configurador en vivo de /producto/[slug] (color + escala + acabado).
+export const precioEstimadoConfiguradorSchema = z.object({
+  colorFilamentoId: z.string().trim().min(1, "Selecciona un color."),
+  escalaPct: z.coerce.number().int().min(1).max(1000),
+  acabado: z.string().trim().min(1, "Selecciona un acabado."),
+});
+export type PrecioEstimadoConfiguradorInput = z.infer<typeof precioEstimadoConfiguradorSchema>;
 
 // Panel CRM (/admin/clientes, /admin/oportunidades): E03.
 export const crearNotaInternaSchema = z.object({

@@ -1,5 +1,7 @@
 from pydantic import BaseModel, Field
 
+from app.models.produccion import MaterialImpresion
+
 
 class CategoriaCatalogoResponse(BaseModel):
     slug: str
@@ -53,6 +55,7 @@ class ProductoResponse(BaseModel):
     descuentoPct: int | None = None
     descuentoVolumen: str
     plazoEstimado: str
+    pesoBaseGramos: int | None = None
     imagenes: list[str]
     destacado: bool
     visible: bool
@@ -72,6 +75,7 @@ class ProductoResponse(BaseModel):
             descuentoPct=producto.descuento_pct,
             descuentoVolumen=producto.descuento_volumen,
             plazoEstimado=producto.plazo_estimado,
+            pesoBaseGramos=producto.peso_base_gramos,
             imagenes=producto.imagenes,
             destacado=producto.destacado,
             visible=producto.visible,
@@ -91,6 +95,7 @@ class CrearProductoRequest(BaseModel):
     descuentoPct: int | None = Field(default=None, ge=0, le=100)
     descuentoVolumen: str = ""
     plazoEstimado: str = ""
+    pesoBaseGramos: int | None = Field(default=None, ge=0)
     imagenes: list[str] = Field(default_factory=list)
     destacado: bool = False
     visible: bool = True
@@ -108,6 +113,7 @@ class ActualizarProductoRequest(BaseModel):
     descuentoPct: int | None = Field(default=None, ge=0, le=100)
     descuentoVolumen: str | None = None
     plazoEstimado: str | None = None
+    pesoBaseGramos: int | None = Field(default=None, ge=0)
     imagenes: list[str] | None = None
     destacado: bool | None = None
     visible: bool | None = None
@@ -169,3 +175,34 @@ class ActualizarProductoTiendaRequest(BaseModel):
     stock: int | None = Field(default=None, ge=0)
     imagen: str | None = None
     visible: bool | None = None
+
+
+# --- Configurador en vivo (/producto/[slug]): color + escala + acabado ---
+
+ESCALAS_CONFIGURADOR_PCT: tuple[int, ...] = (75, 100, 125, 150)
+ACABADOS_CONFIGURADOR: tuple[str, ...] = ("Sin acabado", "Lijado", "Pintado")
+
+
+class OpcionColorConfigurador(BaseModel):
+    id: str
+    nombre: str
+    colorHex: str
+    material: MaterialImpresion
+
+
+class OpcionesProductoResponse(BaseModel):
+    colores: list[OpcionColorConfigurador]
+    escalasPct: list[int]
+    acabados: list[str]
+    pesoBaseGramos: int | None
+
+
+class PrecioEstimadoRequest(BaseModel):
+    colorFilamentoId: str
+    escalaPct: int = Field(ge=1, le=1000)
+    acabado: str
+
+
+class PrecioEstimadoResponse(BaseModel):
+    precioEstimado: int
+    tiempoEstimadoHoras: float | None
