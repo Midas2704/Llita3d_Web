@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Redirect } from "expo-router";
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -10,7 +11,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import * as Haptics from "expo-haptics";
 import { useAuth } from "../src/context/AuthContext";
+import { color, font, radius, spacing } from "../src/theme/tokens";
 
 export default function LoginScreen() {
   const { usuario, iniciarSesion } = useAuth();
@@ -20,7 +23,7 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
 
   if (usuario) {
-    return <Redirect href="/(app)/pedidos" />;
+    return <Redirect href="/(app)" />;
   }
 
   const onSubmit = async () => {
@@ -32,7 +35,9 @@ export default function LoginScreen() {
     setEnviando(true);
     try {
       await iniciarSesion(email.trim().toLowerCase(), password);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setError(err instanceof Error ? err.message : "No se pudo iniciar sesión.");
     } finally {
       setEnviando(false);
@@ -44,8 +49,11 @@ export default function LoginScreen() {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Text style={styles.titulo}>Llita3D</Text>
-      <Text style={styles.subtitulo}>Gestión de pedidos</Text>
+      <View style={styles.marca}>
+        <Image source={require("../assets/icon.png")} style={styles.logo} resizeMode="contain" />
+        <Text style={styles.titulo}>Llita3D</Text>
+        <Text style={styles.subtitulo}>Gestión de pedidos para el equipo</Text>
+      </View>
 
       <View style={styles.formulario}>
         <Text style={styles.etiqueta}>Correo</Text>
@@ -54,7 +62,7 @@ export default function LoginScreen() {
           value={email}
           onChangeText={setEmail}
           placeholder="correo@llita3d.cl"
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={color.textFaint}
           autoCapitalize="none"
           keyboardType="email-address"
           editable={!enviando}
@@ -66,14 +74,14 @@ export default function LoginScreen() {
           value={password}
           onChangeText={setPassword}
           placeholder="••••••••"
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={color.textFaint}
           secureTextEntry
           editable={!enviando}
         />
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        <TouchableOpacity style={styles.boton} onPress={onSubmit} disabled={enviando}>
+        <TouchableOpacity style={styles.boton} onPress={onSubmit} disabled={enviando} activeOpacity={0.85}>
           {enviando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botonTexto}>Entrar</Text>}
         </TouchableOpacity>
       </View>
@@ -84,58 +92,53 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B2A4A",
+    backgroundColor: color.bg,
     justifyContent: "center",
-    padding: 24,
+    padding: spacing.xl,
   },
+  marca: { alignItems: "center", marginBottom: spacing.xxl },
+  logo: { width: 84, height: 84, marginBottom: spacing.md },
   titulo: {
-    color: "#fff",
-    fontSize: 32,
-    fontWeight: "700",
+    color: color.text,
+    fontSize: 30,
+    fontFamily: font.bold,
     textAlign: "center",
   },
   subtitulo: {
-    color: "#CBD5E1",
-    fontSize: 16,
+    color: color.textMuted,
+    fontSize: 14,
+    fontFamily: font.regular,
     textAlign: "center",
-    marginBottom: 32,
-  },
-  formulario: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 20,
-    gap: 4,
-  },
-  etiqueta: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#334155",
-    marginTop: 12,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: "#CBD5E1",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 16,
     marginTop: 4,
   },
-  error: {
-    color: "#DC2626",
-    marginTop: 12,
-    fontSize: 14,
+  formulario: {
+    backgroundColor: color.bgCard,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: color.border,
+    padding: spacing.lg,
+    gap: 4,
   },
+  etiqueta: { fontSize: 13, fontFamily: font.semibold, color: color.textMuted, marginTop: spacing.md },
+  input: {
+    borderWidth: 1,
+    borderColor: color.border,
+    backgroundColor: color.bgElevated,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 16,
+    marginTop: 4,
+    color: color.text,
+    fontFamily: font.regular,
+  },
+  error: { color: color.danger, marginTop: spacing.md, fontSize: 14, fontFamily: font.medium },
   boton: {
-    backgroundColor: "#2563EB",
-    borderRadius: 10,
+    backgroundColor: color.primary,
+    borderRadius: radius.md,
     paddingVertical: 14,
     alignItems: "center",
-    marginTop: 20,
+    marginTop: spacing.lg,
   },
-  botonTexto: {
-    color: "#fff",
-    fontWeight: "700",
-    fontSize: 16,
-  },
+  botonTexto: { color: "#fff", fontFamily: font.semibold, fontSize: 16 },
 });

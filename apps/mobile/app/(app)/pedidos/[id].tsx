@@ -11,25 +11,32 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { actualizarEstadoPedido, obtenerPedido } from "../../../src/api/pedidos";
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
+import {
+  actualizarEstadoPedido,
+  confirmarPagoPedido,
+  obtenerPedido,
+  type ArchivoComprobante,
+} from "../../../src/api/pedidos";
+import { buscarClientePorEmail } from "../../../src/api/clientes";
 import { EstadoBadge } from "../../../src/components/EstadoBadge";
+import { RetryView } from "../../../src/components/RetryView";
+import { SkeletonTarjeta } from "../../../src/components/Skeleton";
+import { abrirWhatsApp } from "../../../src/lib/whatsapp";
+import { formatoCLP, formatoFecha } from "../../../src/lib/tiempo";
 import { ESTADOS_PEDIDO, ETIQUETA_ESTADO, type EstadoPedido, type Pedido } from "../../../src/types";
-
-function formatoCLP(valor: number | null): string {
-  if (valor === null) return "Sin definir";
-  return `$${Math.round(valor).toLocaleString("es-CL")}`;
-}
-
-function formatoFecha(iso: string): string {
-  return new Date(iso).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" });
-}
+import { color, font, radius, spacing } from "../../../src/theme/tokens";
 
 export default function DetallePedidoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [pedido, setPedido] = useState<Pedido | null>(null);
+  const [telefonoCliente, setTelefonoCliente] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [modalVisible, setModalVisible] = useState(false);
+  const [modalEstadoVisible, setModalEstadoVisible] = useState(false);
+  const [modalPagoVisible, setModalPagoVisible] = useState(false);
   const [estadoNuevo, setEstadoNuevo] = useState<EstadoPedido>("SOLICITADO");
   const [totalTexto, setTotalTexto] = useState("");
   const [nota, setNota] = useState("");
@@ -43,6 +50,9 @@ export default function DetallePedidoScreen() {
       setPedido(data);
       setEstadoNuevo(data.estado);
       setTotalTexto(data.total !== null ? String(data.total) : "");
+      buscarClientePorEmail(data.clienteEmail)
+        .then((cliente) => setTelefonoCliente(cliente?.telefono ?? null))
+        .catch(() => undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo cargar el pedido.");
     }
@@ -57,7 +67,7 @@ export default function DetallePedidoScreen() {
     setEstadoNuevo(pedido.estado);
     setTotalTexto(pedido.total !== null ? String(pedido.total) : "");
     setNota("");
-    setModalVisible(true);
+    setModalEstadoVisible(true);
   };
 
   const confirmarCambioEstado = async () => {
@@ -76,9 +86,71 @@ export default function DetallePedidoScreen() {
         nota: nota.trim() || undefined,
       });
       setPedido(actualizado);
-      setModalVisible(false);
+      setModalEstadoVisible(false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert("No se pudo actualizar", err instanceof Error ? err.message : "Intenta de nuevo.");
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const decidirRapido = (estado: EstadoPedido) => {
+    Alert.alert(
+      estado === "RECHAZADO" ? "Rechazar cotización" : "Confirmar acción",
+      estado === "RECHAZADO"
+        ? "¿Seguro que quieres rechazar este pedido?"
+        : `Vas a mover este pedido a "${ETIQUETA_ESTADO[estado]}".`,
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Confirmar",
+          style: estado === "RECHAZADO" ? "destructive" : "default",
+          onPress: async () => {
+            if (!pedido) return;
+            try {
+              const actualizado = await actualizarEstadoPedido(pedido.id, { estado });
+              setPedido(actualizado);
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            } catch (err) {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+              Alert.alert("No se pudo actualizar", err instanceof Error ? err.message : "Intenta de nuevo.");
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const elegirComprobante = async (): Promise<ArchivoComprobante | null> => {
+    const resultado = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.8,
+    });
+    if (resultado.canceled || !resultado.assets[0]) return null;
+    const asset = resultado.assets[0];
+    return {
+      uri: asset.uri,
+      nombre: asset.fileName ?? `comprobante-${Date.now()}.jpg`,
+      tipoMime: asset.mimeType ?? "image/jpeg",
+    };
+  };
+
+  const confirmarPagoConComprobante = async () => {
+    if (!pedido) return;
+    const comprobante = await elegirComprobante();
+    if (!comprobante) return;
+    setGuardando(true);
+    try {
+      const actualizado = await confirmarPagoPedido(pedido.id, comprobante, nota.trim() || undefined);
+      setPedido(actualizado);
+      setModalPagoVisible(false);
+      setNota("");
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (err) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert("No se pudo confirmar el pago", err instanceof Error ? err.message : "Intenta de nuevo.");
     } finally {
       setGuardando(false);
     }
@@ -86,22 +158,20 @@ export default function DetallePedidoScreen() {
 
   if (cargando) {
     return (
-      <View style={styles.centro}>
-        <ActivityIndicator size="large" color="#2563EB" />
-      </View>
+      <ScrollView style={styles.container} contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
+        <SkeletonTarjeta alto={70} />
+        <SkeletonTarjeta alto={100} />
+        <SkeletonTarjeta alto={100} />
+      </ScrollView>
     );
   }
 
   if (error || !pedido) {
-    return (
-      <View style={styles.centro}>
-        <Text style={styles.error}>{error ?? "Pedido no encontrado."}</Text>
-      </View>
-    );
+    return <RetryView mensaje={error ?? "Pedido no encontrado."} onReintentar={cargar} />;
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, gap: 14 }}>
       <View style={styles.encabezado}>
         <View style={{ flex: 1 }}>
           <Text style={styles.referencia}>{pedido.referencia}</Text>
@@ -109,6 +179,19 @@ export default function DetallePedidoScreen() {
         </View>
         <EstadoBadge estado={pedido.estado} />
       </View>
+
+      {telefonoCliente ? (
+        <TouchableOpacity
+          style={styles.botonWhatsApp}
+          onPress={() =>
+            abrirWhatsApp(telefonoCliente, `Hola, te escribo por tu pedido ${pedido.referencia} en Llita.3D.`)
+          }
+          activeOpacity={0.85}
+        >
+          <Ionicons name="logo-whatsapp" size={18} color="#fff" />
+          <Text style={styles.botonWhatsAppTexto}>Escribir por WhatsApp</Text>
+        </TouchableOpacity>
+      ) : null}
 
       <View style={styles.tarjeta}>
         <Text style={styles.seccionTitulo}>Producto</Text>
@@ -149,11 +232,40 @@ export default function DetallePedidoScreen() {
         )}
       </View>
 
+      {pedido.estado === "EN_COTIZACION" || pedido.estado === "SOLICITADO" ? (
+        <View style={styles.filaAcciones}>
+          <TouchableOpacity style={[styles.boton, styles.botonSecundario, { flex: 1 }]} onPress={abrirCambioEstado}>
+            <Text style={styles.botonSecundarioTexto}>Cotizar</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.boton, styles.botonDanger, { flex: 1 }]}
+            onPress={() => decidirRapido("RECHAZADO")}
+          >
+            <Text style={styles.botonTexto}>Rechazar</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      {pedido.estado === "PENDIENTE_PAGO" ? (
+        <TouchableOpacity
+          style={[styles.boton, styles.botonSuccess]}
+          onPress={() => setModalPagoVisible(true)}
+        >
+          <Ionicons name="checkmark-done" size={18} color="#fff" />
+          <Text style={styles.botonTexto}>Confirmar pago recibido</Text>
+        </TouchableOpacity>
+      ) : null}
+
       <TouchableOpacity style={styles.boton} onPress={abrirCambioEstado}>
         <Text style={styles.botonTexto}>Cambiar estado</Text>
       </TouchableOpacity>
 
-      <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={() => setModalVisible(false)}>
+      <Modal
+        visible={modalEstadoVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setModalEstadoVisible(false)}
+      >
         <View style={styles.modalFondo}>
           <View style={styles.modalContenido}>
             <Text style={styles.seccionTitulo}>Nuevo estado</Text>
@@ -180,6 +292,7 @@ export default function DetallePedidoScreen() {
               value={totalTexto}
               onChangeText={setTotalTexto}
               placeholder="15000"
+              placeholderTextColor={color.textFaint}
             />
 
             <Text style={styles.etiqueta}>Nota (opcional)</Text>
@@ -188,14 +301,15 @@ export default function DetallePedidoScreen() {
               value={nota}
               onChangeText={setNota}
               placeholder="Comentario interno"
+              placeholderTextColor={color.textFaint}
             />
 
             <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
               <TouchableOpacity
-                style={[styles.boton, { flex: 1, backgroundColor: "#94A3B8" }]}
-                onPress={() => setModalVisible(false)}
+                style={[styles.boton, styles.botonSecundario, { flex: 1 }]}
+                onPress={() => setModalEstadoVisible(false)}
               >
-                <Text style={styles.botonTexto}>Cancelar</Text>
+                <Text style={styles.botonSecundarioTexto}>Cancelar</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.boton, { flex: 1 }]}
@@ -208,48 +322,128 @@ export default function DetallePedidoScreen() {
           </View>
         </View>
       </Modal>
+
+      <Modal
+        visible={modalPagoVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setModalPagoVisible(false)}
+      >
+        <View style={styles.modalFondo}>
+          <View style={styles.modalContenido}>
+            <Text style={styles.seccionTitulo}>Confirmar pago</Text>
+            <Text style={styles.textoSecundario}>
+              Adjunta el comprobante (captura de la transferencia) para constatar el pago.
+            </Text>
+            <Text style={styles.etiqueta}>Nota (opcional)</Text>
+            <TextInput
+              style={styles.input}
+              value={nota}
+              onChangeText={setNota}
+              placeholder="Comentario interno"
+              placeholderTextColor={color.textFaint}
+            />
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
+              <TouchableOpacity
+                style={[styles.boton, styles.botonSecundario, { flex: 1 }]}
+                onPress={() => setModalPagoVisible(false)}
+              >
+                <Text style={styles.botonSecundarioTexto}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.boton, styles.botonSuccess, { flex: 1 }]}
+                onPress={confirmarPagoConComprobante}
+                disabled={guardando}
+              >
+                {guardando ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <>
+                    <Ionicons name="image" size={16} color="#fff" />
+                    <Text style={styles.botonTexto}>Elegir foto y confirmar</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F1F5F9" },
-  centro: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  error: { color: "#DC2626", textAlign: "center" },
+  container: { flex: 1, backgroundColor: color.bg },
   encabezado: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  referencia: { fontSize: 20, fontWeight: "700", color: "#0F172A" },
-  cliente: { color: "#64748B", marginTop: 2 },
+  referencia: { fontSize: 20, fontFamily: font.bold, color: color.text },
+  cliente: { color: color.textMuted, marginTop: 2, fontFamily: font.regular },
+  botonWhatsApp: {
+    backgroundColor: "#25D366",
+    borderRadius: radius.md,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  botonWhatsAppTexto: { color: "#fff", fontFamily: font.semibold },
   tarjeta: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
+    backgroundColor: color.bgCard,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: color.border,
     padding: 14,
     gap: 4,
   },
-  seccionTitulo: { fontWeight: "700", color: "#0F172A", marginBottom: 6 },
-  texto: { color: "#0F172A", fontSize: 15 },
-  textoSecundario: { color: "#64748B", fontSize: 13 },
-  eventoHistorial: { marginTop: 8, borderTopWidth: 1, borderTopColor: "#E2E8F0", paddingTop: 8 },
+  seccionTitulo: { fontFamily: font.semibold, color: color.text, marginBottom: 6 },
+  texto: { color: color.text, fontSize: 15, fontFamily: font.regular },
+  textoSecundario: { color: color.textMuted, fontSize: 13, fontFamily: font.regular },
+  eventoHistorial: { marginTop: 8, borderTopWidth: 1, borderTopColor: color.border, paddingTop: 8 },
+  filaAcciones: { flexDirection: "row", gap: 10 },
   boton: {
-    backgroundColor: "#2563EB",
-    borderRadius: 10,
+    backgroundColor: color.primary,
+    borderRadius: radius.md,
     paddingVertical: 14,
     alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 8,
   },
-  botonTexto: { color: "#fff", fontWeight: "700" },
-  modalFondo: { flex: 1, backgroundColor: "rgba(15,23,42,0.5)", justifyContent: "flex-end" },
-  modalContenido: { backgroundColor: "#fff", borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20, gap: 4 },
-  chipEstado: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: "#E2E8F0" },
-  chipEstadoActivo: { backgroundColor: "#2563EB" },
-  chipEstadoTexto: { color: "#334155", fontWeight: "600", fontSize: 13 },
+  botonSuccess: { backgroundColor: color.success },
+  botonDanger: { backgroundColor: color.danger },
+  botonSecundario: { backgroundColor: color.bgElevated, borderWidth: 1, borderColor: color.border },
+  botonTexto: { color: "#fff", fontFamily: font.semibold },
+  botonSecundarioTexto: { color: color.text, fontFamily: font.semibold },
+  modalFondo: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  modalContenido: {
+    backgroundColor: color.bgElevated,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    padding: 20,
+    gap: 4,
+  },
+  chipEstado: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: color.bgCard,
+    borderWidth: 1,
+    borderColor: color.border,
+  },
+  chipEstadoActivo: { backgroundColor: color.primary, borderColor: color.primary },
+  chipEstadoTexto: { color: color.textMuted, fontFamily: font.semibold, fontSize: 13 },
   chipEstadoTextoActivo: { color: "#fff" },
-  etiqueta: { fontSize: 13, fontWeight: "600", color: "#334155", marginTop: 14 },
+  etiqueta: { fontSize: 13, fontFamily: font.semibold, color: color.textMuted, marginTop: 14 },
   input: {
     borderWidth: 1,
-    borderColor: "#CBD5E1",
-    borderRadius: 10,
+    borderColor: color.border,
+    backgroundColor: color.bgCard,
+    borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 16,
     marginTop: 4,
+    color: color.text,
+    fontFamily: font.regular,
   },
 });

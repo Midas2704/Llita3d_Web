@@ -48,6 +48,7 @@ from app.services.email import (
     notificar_equipo_pago_confirmado,
 )
 from app.services.mercadopago import MercadoPagoError, crear_preferencia
+from app.services.push import notificar_pago_confirmado, notificar_pedido_nuevo
 
 router = APIRouter(prefix="/pedidos", tags=["pedidos"])
 
@@ -111,6 +112,7 @@ def crear(payload: CrearPedidoRequest, db: Session = Depends(get_db)) -> PedidoR
     db.flush()
     db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO))
     db.commit()
+    notificar_pedido_nuevo(db, pedido.referencia, pedido.producto_nombre, pedido.id)
     return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
 
 
@@ -661,6 +663,7 @@ async def confirmar_pago(
 
     enviar_pago_confirmado(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
     notificar_equipo_pago_confirmado(pedido.referencia, pedido.cliente.nombre, pedido.total)
+    notificar_pago_confirmado(db, pedido.referencia, pedido.id)
 
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
@@ -732,6 +735,7 @@ async def registrar_pago_manual(
         ip=client_ip(request),
     )
     db.commit()
+    notificar_pago_confirmado(db, pedido.referencia, pedido.id)
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 

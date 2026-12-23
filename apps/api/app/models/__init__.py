@@ -23,6 +23,7 @@ from app.models.produccion import (  # noqa: F401
     OrdenTaller,
     ParametrosCalculadora,
 )
+from app.models.push import PushTokenStaff  # noqa: F401
 from app.models.rbac import Permission, Role, RolePermission, User, UserRole  # noqa: F401
 from app.models.tarifas import TarifaBase  # noqa: F401
 from app.models.terminos import TerminosCondiciones  # noqa: F401

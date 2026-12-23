@@ -1,9 +1,8 @@
 # Llita3D Pedidos (app móvil)
 
-App Android nativa, simplificada, solo para gestionar pedidos: login con la
-misma cuenta de staff del panel web, lista de pedidos con filtro por estado,
-detalle de un pedido con cambio de estado, y creación manual de un pedido
-(para encargos que llegan por WhatsApp o en persona).
+App Android nativa de staff para gestionar pedidos, inventario de filamentos
+y el taller, con notificaciones push y UI profesional (tema oscuro, tokens
+de marca, tipografía Inter, animaciones con Reanimated).
 
 Construida con [Expo](https://expo.dev) (React Native + TypeScript) y
 [Expo Router](https://docs.expo.dev/router/introduction/). Habla directo con
@@ -11,31 +10,68 @@ la misma API FastAPI que usa `apps/web` (`apps/api`), vía JWT.
 
 ## Qué incluye
 
+- **Diseño** (`src/theme/tokens.ts`): azul de marca `#2F8AF8` (el mismo
+  `--primary` de `apps/web` y de los emails de `apps/api/app/services/email.py`),
+  fondo oscuro `#0A0A0F`, tipografía Inter (`@expo-google-fonts/inter`),
+  ícono y splash con el isotipo real (`apps/web/public/logo-icon.jpg`),
+  transiciones con `react-native-reanimated`.
+- **Navegación por tabs** (`app/(app)/_layout.tsx`): Inicio, Pedidos, Taller,
+  Inventario, Perfil, con íconos (`@expo/vector-icons`).
+- **Dashboard** (`app/(app)/index.tsx`): resumen del día (pedidos nuevos hoy,
+  pendientes de cotizar, pagos por confirmar, en producción), calculado
+  client-side sobre `GET /pedidos`.
 - **Login** (`app/login.tsx`): `POST /api/v1/auth/login`, guarda el JWT con
   `expo-secure-store` (Keystore de Android, no AsyncStorage plano).
-- **Lista de pedidos** (`app/(app)/pedidos/index.tsx`): `GET /api/v1/pedidos`,
-  filtro por estado, pull-to-refresh. Solo visible para roles
-  SUPERADMIN / COMERCIAL / ATENCION_CLIENTE / FINANZAS (los mismos que exige
-  el backend); otro rol ve un aviso en vez de forzar un 403.
-- **Detalle + cambio de estado** (`app/(app)/pedidos/[id].tsx`):
-  `GET /api/v1/pedidos/{id}` + `PATCH /api/v1/pedidos/{id}/estado`. Pide el
-  total al pasar a COTIZADO si el pedido todavía no tiene uno.
-- **Crear pedido manual** (`app/(app)/pedidos/nuevo.tsx`):
-  `GET /api/v1/clientes` + `POST /api/v1/pedidos`. El backend solo acepta un
-  pedido para un cliente **ya registrado** (no hay endpoint para que el staff
-  cree clientes nuevos todavía); si el cliente no existe, la app lo indica y
-  hay que pedirle que se registre en llita3d.cl primero.
+- **Gestión de pedidos** (`app/(app)/pedidos/`): tabs de estado agrupado
+  (Todos/Nuevos/En proceso/Listos/Entregados), búsqueda por número o cliente
+  con debounce, pull-to-refresh, skeletons de carga, pantalla de reintento en
+  error de red. Detalle con historial, cambio de estado con confirmación,
+  botón directo a WhatsApp del cliente (busca el teléfono por email contra
+  `GET /clientes`, porque `PedidoResponse` no lo expone), aprobar/rechazar
+  cotización, y confirmar pago con comprobante (cámara o galería vía
+  `expo-image-picker`, sube a `POST /pedidos/{id}/confirmar-pago`).
+- **Crear pedido manual** (`app/(app)/pedidos/nuevo.tsx`): búsqueda de
+  cliente con debounce sobre `GET /clientes`; si no existe, aviso con botón
+  para copiar el link de registro (`llita3d.cl/mi-cuenta`) — el backend solo
+  acepta un pedido para un cliente **ya registrado**, no hay endpoint para
+  crear clientes nuevos desde el staff todavía.
+- **Taller** (`app/(app)/taller.tsx`) e **Inventario**
+  (`app/(app)/inventario.tsx`): órdenes activas con impresora/tiempo estimado
+  y stock de filamentos con alerta de stock bajo en rojo. Solo visibles para
+  los roles que el backend ya exige (`ROLES_TALLER`/`ROLES_INVENTARIO` en
+  `apps/api/app/api/v1/taller.py`); otro rol ve un aviso en vez de forzar un
+  403.
+- **Perfil** (`app/(app)/perfil.tsx`): usuario, roles, cerrar sesión
+  (`POST /auth/logout`).
+- **Notificaciones push** (Expo push, ver abajo).
+- **Calidad**: skeletons en listas, pantalla de reintento en error de red,
+  haptic feedback (`expo-haptics`) en acciones importantes, safe area
+  insets (`react-native-safe-area-context`, ya incluido por Expo Router).
+
+## Notificaciones push
+
+Implementadas de punta a punta, sin SDK pesado (httpx directo a
+`https://api.expo.io/v2/push/send`, mismo patrón "best-effort" que
+`apps/api/app/services/email.py`: nunca bloquea el flujo si Expo falla).
+
+- **Backend**: tabla `push_tokens_staff` (migración
+  `apps/api/alembic/versions/0035_push_tokens_staff.py`), endpoint
+  `POST /api/v1/push/registrar` (staff autenticado), servicio
+  `apps/api/app/services/push.py`. Se dispara al crear un pedido
+  (`POST /pedidos`) y al confirmar un pago (`confirmar-pago`, `pagos/manual`
+  y el webhook de Mercado Pago).
+- **App**: `expo-notifications` pide permiso, obtiene el Expo push token y
+  lo registra contra el endpoint nuevo al iniciar sesión
+  (`src/notifications/usePushNotifications.ts`). Tocar la notificación
+  navega al detalle del pedido (usa `pedidoId` en el payload).
+- Expo no exige credenciales para `/v2/push/send`, a diferencia de Resend en
+  `email.py`: no hace falta ninguna variable de entorno nueva.
 
 ## No incluido todavía
 
-- **Notificaciones push**: no implementado. El backend no tiene (todavía) un
-  endpoint para registrar tokens de push ni dispara eventos al crear/cambiar
-  un pedido; agregarlo requiere una tabla de tokens + `expo-server-sdk` en
-  `apps/api` para enviar el push desde el servidor en los mismos puntos donde
-  ya se envían emails (`enviar_cotizacion_lista`, `enviar_pedido_listo`,
-  etc. en `apps/api/app/api/v1/pedidos.py`). Quedó fuera de este PR por ser
-  la parte más compleja (requisito marcado como opcional).
 - Crear clientes nuevos desde la app (ver limitación arriba).
+- Sistema de tarjeta virtual de fidelización (quedó fuera del alcance de
+  este rediseño; pendiente como funcionalidad aparte).
 
 ## Requisitos
 
@@ -84,6 +120,12 @@ npx eas build --platform android --profile production
 Ambos perfiles ya fijan `EXPO_PUBLIC_API_URL=https://api.llita3d.cl` en
 `eas.json`, así que el APK generado apunta siempre a la API real salvo que se
 cambie ese valor.
+
+**Notificaciones push en un build real**: la app usa el proyecto EAS
+(`extra.eas.projectId` en `app.json`) para pedir el Expo push token. Hasta no
+correr `npx eas init` con una cuenta Expo real, el token no se puede obtener
+fuera de Expo Go; esto no se pudo probar en este sandbox (sin cuenta Expo ni
+red hacia `exp.host`/`api.expo.dev`, igual que ya documentaba este README).
 
 ## Notas de seguridad
 

@@ -60,3 +60,35 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   return data as T;
 }
+
+/**
+ * Para endpoints multipart/form-data (comprobantes de pago). No fijamos
+ * Content-Type a mano: fetch lo arma con el boundary correcto a partir del
+ * FormData.
+ */
+export async function apiRequestFormData<T>(path: string, formData: FormData): Promise<T> {
+  const headers: Record<string, string> = {};
+  const token = await getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const response = await fetch(`${API_URL}/api/v1${path}`, {
+    method: "POST",
+    headers,
+    body: formData,
+  });
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : undefined;
+
+  if (!response.ok) {
+    const message =
+      (data && (data.detail || data.message)) || `Error ${response.status} al conectar con la API.`;
+    throw new ApiError(response.status, typeof message === "string" ? message : "Error inesperado.");
+  }
+
+  return data as T;
+}

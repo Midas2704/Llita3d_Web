@@ -40,3 +40,16 @@ export const ROLES_GESTION_PEDIDOS = ["SUPERADMIN", "COMERCIAL", "ATENCION_CLIEN
 export function puedeGestionarPedidos(roles: string[]): boolean {
   return roles.some((rol) => ROLES_GESTION_PEDIDOS.includes(rol));
 }
+
+// Mismos roles que exige el backend en apps/api/app/api/v1/taller.py
+// (ROLES_TALLER/ROLES_INVENTARIO).
+export const ROLES_TALLER = ["SUPERADMIN", "PRODUCCION"];
+export const ROLES_INVENTARIO = ["SUPERADMIN", "PRODUCCION", "INVENTARIO"];
+
+export function puedeVerTaller(roles: string[]): boolean {
+  return roles.some((rol) => ROLES_TALLER.includes(rol));
+}
+
+export function puedeVerInventario(roles: string[]): boolean {
+  return roles.some((rol) => ROLES_INVENTARIO.includes(rol));
+}

@@ -1,26 +1,33 @@
 import { StyleSheet, Text, View } from "react-native";
 import { ETIQUETA_ESTADO, type EstadoPedido } from "../types";
+import { color, font, radius } from "../theme/tokens";
 
-const COLOR_POR_GRUPO: Record<string, string> = {
-  SOLICITADO: "#64748B",
-  EN_COTIZACION: "#64748B",
-  COTIZADO: "#2563EB",
-  RECHAZADO: "#DC2626",
-  PENDIENTE_PAGO: "#D97706",
-  PAGADO: "#059669",
-  PAGADO_PARCIALMENTE: "#D97706",
-  PAGADO_COMPLETO: "#059669",
-  EN_PRODUCCION: "#7C3AED",
-  LISTO: "#0EA5E9",
-  ENTREGADO: "#16A34A",
-  CANCELADO: "#DC2626",
+const COLOR_POR_ESTADO: Record<EstadoPedido, string> = {
+  SOLICITADO: color.textMuted,
+  EN_COTIZACION: color.info,
+  COTIZADO: color.primary,
+  RECHAZADO: color.danger,
+  PENDIENTE_PAGO: color.warning,
+  PAGADO: color.success,
+  PAGADO_PARCIALMENTE: color.warning,
+  PAGADO_COMPLETO: color.success,
+  EN_PRODUCCION: color.violet,
+  LISTO: color.info,
+  ENTREGADO: color.success,
+  CANCELADO: color.danger,
 };
 
-export function EstadoBadge({ estado }: { estado: EstadoPedido }) {
-  const color = COLOR_POR_GRUPO[estado] ?? "#64748B";
+export function EstadoBadge({ estado, compacto }: { estado: EstadoPedido; compacto?: boolean }) {
+  const tono = COLOR_POR_ESTADO[estado] ?? color.textMuted;
   return (
-    <View style={[styles.badge, { backgroundColor: `${color}1A`, borderColor: color }]}>
-      <Text style={[styles.texto, { color }]}>{ETIQUETA_ESTADO[estado]}</Text>
+    <View
+      style={[
+        styles.badge,
+        compacto && styles.badgeCompacto,
+        { backgroundColor: `${tono}22`, borderColor: tono },
+      ]}
+    >
+      <Text style={[styles.texto, { color: tono }]}>{ETIQUETA_ESTADO[estado]}</Text>
     </View>
   );
 }
@@ -30,11 +37,9 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     borderWidth: 1,
   },
-  texto: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
+  badgeCompacto: { paddingHorizontal: 8, paddingVertical: 2 },
+  texto: { fontSize: 12, fontFamily: font.semibold },
 });

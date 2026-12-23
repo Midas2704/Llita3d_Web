@@ -1,27 +1,57 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigation } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "expo-router";
 import {
-  ActivityIndicator,
   FlatList,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { listarPedidos } from "../../../src/api/pedidos";
 import { puedeGestionarPedidos } from "../../../src/api/auth";
 import { EstadoBadge } from "../../../src/components/EstadoBadge";
+import { RetryView } from "../../../src/components/RetryView";
+import { SkeletonLista } from "../../../src/components/Skeleton";
 import { useAuth } from "../../../src/context/AuthContext";
-import { ESTADOS_PEDIDO, ETIQUETA_ESTADO, type EstadoPedido, type Pedido } from "../../../src/types";
+import { useDebounce } from "../../../src/hooks/useDebounce";
+import { tiempoRelativo, formatoCLP } from "../../../src/lib/tiempo";
+import type { EstadoPedido, Pedido } from "../../../src/types";
+import { color, font, radius, spacing } from "../../../src/theme/tokens";
+
+type Grupo = "TODOS" | "NUEVOS" | "EN_PROCESO" | "LISTOS" | "ENTREGADOS";
+
+const ESTADOS_POR_GRUPO: Record<Exclude<Grupo, "TODOS">, EstadoPedido[]> = {
+  NUEVOS: ["SOLICITADO", "EN_COTIZACION"],
+  EN_PROCESO: [
+    "COTIZADO",
+    "PENDIENTE_PAGO",
+    "PAGADO",
+    "PAGADO_PARCIALMENTE",
+    "PAGADO_COMPLETO",
+    "EN_PRODUCCION",
+  ],
+  LISTOS: ["LISTO"],
+  ENTREGADOS: ["ENTREGADO"],
+};
+
+const TABS: { clave: Grupo; etiqueta: string }[] = [
+  { clave: "TODOS", etiqueta: "Todos" },
+  { clave: "NUEVOS", etiqueta: "Nuevos" },
+  { clave: "EN_PROCESO", etiqueta: "En proceso" },
+  { clave: "LISTOS", etiqueta: "Listos" },
+  { clave: "ENTREGADOS", etiqueta: "Entregados" },
+];
 
 export default function ListaPedidosScreen() {
   const { usuario, cerrarSesion } = useAuth();
-  const navigation = useNavigation();
-  const [pedidos, setPedidos] = useState<Pedido[]>([]);
-  const [filtro, setFiltro] = useState<EstadoPedido | "TODOS">("TODOS");
-  const [cargando, setCargando] = useState(true);
+  const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
+  const [grupo, setGrupo] = useState<Grupo>("TODOS");
+  const [busqueda, setBusqueda] = useState("");
+  const busquedaDebounced = useDebounce(busqueda, 250);
   const [refrescando, setRefrescando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,22 +68,9 @@ export default function ListaPedidosScreen() {
   }, []);
 
   useEffect(() => {
-    if (!autorizado) {
-      setCargando(false);
-      return;
-    }
-    cargar().finally(() => setCargando(false));
+    if (!autorizado) return;
+    cargar();
   }, [autorizado, cargar]);
-
-  useEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <TouchableOpacity onPress={cerrarSesion} style={{ paddingHorizontal: 12 }}>
-          <Text style={{ color: "#fff", fontWeight: "600" }}>Salir</Text>
-        </TouchableOpacity>
-      ),
-    });
-  }, [navigation, cerrarSesion]);
 
   const onRefresh = async () => {
     setRefrescando(true);
@@ -61,9 +78,26 @@ export default function ListaPedidosScreen() {
     setRefrescando(false);
   };
 
+  const pedidosFiltrados = useMemo(() => {
+    if (!pedidos) return [];
+    let lista = pedidos;
+    if (grupo !== "TODOS") {
+      const estados = ESTADOS_POR_GRUPO[grupo];
+      lista = lista.filter((p) => estados.includes(p.estado));
+    }
+    const termino = busquedaDebounced.trim().toLowerCase();
+    if (termino) {
+      lista = lista.filter(
+        (p) => p.referencia.toLowerCase().includes(termino) || p.clienteEmail.toLowerCase().includes(termino),
+      );
+    }
+    return lista;
+  }, [pedidos, grupo, busquedaDebounced]);
+
   if (!autorizado) {
     return (
       <View style={styles.centro}>
+        <Ionicons name="lock-closed-outline" size={36} color={color.textMuted} />
         <Text style={styles.avisoTitulo}>Sin acceso a pedidos</Text>
         <Text style={styles.avisoTexto}>
           Tu cuenta ({usuario?.email}) no tiene un rol habilitado para gestionar pedidos desde la app
@@ -76,60 +110,83 @@ export default function ListaPedidosScreen() {
     );
   }
 
-  if (cargando) {
-    return (
-      <View style={styles.centro}>
-        <ActivityIndicator size="large" color="#2563EB" />
-      </View>
-    );
+  if (error && !pedidos) {
+    return <RetryView mensaje={error} onReintentar={cargar} />;
   }
-
-  const pedidosFiltrados =
-    filtro === "TODOS" ? pedidos : pedidos.filter((pedido) => pedido.estado === filtro);
 
   return (
     <View style={styles.container}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtros} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
-        <FiltroChip activo={filtro === "TODOS"} onPress={() => setFiltro("TODOS")} etiqueta="Todos" />
-        {ESTADOS_PEDIDO.map((estado) => (
+      <View style={styles.buscador}>
+        <Ionicons name="search" size={16} color={color.textMuted} />
+        <TextInput
+          style={styles.inputBusqueda}
+          placeholder="Buscar por número o cliente"
+          placeholderTextColor={color.textFaint}
+          value={busqueda}
+          onChangeText={setBusqueda}
+          autoCapitalize="none"
+        />
+        {busqueda ? (
+          <TouchableOpacity onPress={() => setBusqueda("")}>
+            <Ionicons name="close-circle" size={16} color={color.textMuted} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.filtros}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: spacing.md }}
+      >
+        {TABS.map((tab) => (
           <FiltroChip
-            key={estado}
-            activo={filtro === estado}
-            onPress={() => setFiltro(estado)}
-            etiqueta={ETIQUETA_ESTADO[estado]}
+            key={tab.clave}
+            activo={grupo === tab.clave}
+            onPress={() => setGrupo(tab.clave)}
+            etiqueta={tab.etiqueta}
           />
         ))}
       </ScrollView>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      <FlatList
-        data={pedidosFiltrados}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: 12, gap: 10 }}
-        refreshControl={<RefreshControl refreshing={refrescando} onRefresh={onRefresh} />}
-        ListEmptyComponent={
-          <Text style={styles.vacio}>No hay pedidos{filtro !== "TODOS" ? " en este estado" : ""}.</Text>
-        }
-        renderItem={({ item }) => (
-          <Link href={`/(app)/pedidos/${item.id}`} asChild>
-            <TouchableOpacity style={styles.tarjeta}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.referencia}>{item.referencia}</Text>
-                <Text style={styles.producto} numberOfLines={1}>
-                  {item.productoNombre} · x{item.cantidad}
-                </Text>
-                <Text style={styles.cliente}>{item.clienteEmail}</Text>
-              </View>
-              <EstadoBadge estado={item.estado} />
-            </TouchableOpacity>
-          </Link>
-        )}
-      />
+      {!pedidos ? (
+        <SkeletonLista />
+      ) : (
+        <FlatList
+          data={pedidosFiltrados}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{ padding: spacing.md, gap: 10, paddingBottom: 90 }}
+          refreshControl={
+            <RefreshControl refreshing={refrescando} onRefresh={onRefresh} tintColor={color.primary} />
+          }
+          ListEmptyComponent={
+            <Text style={styles.vacio}>No hay pedidos{grupo !== "TODOS" ? " en este grupo" : ""}.</Text>
+          }
+          renderItem={({ item }) => (
+            <Link href={`/(app)/pedidos/${item.id}`} asChild>
+              <TouchableOpacity style={styles.tarjeta} activeOpacity={0.8}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.referencia}>{item.referencia}</Text>
+                  <Text style={styles.producto} numberOfLines={1}>
+                    {item.productoNombre} · x{item.cantidad}
+                  </Text>
+                  <Text style={styles.cliente}>{item.clienteEmail}</Text>
+                  <View style={styles.filaMeta}>
+                    <Text style={styles.monto}>{formatoCLP(item.total)}</Text>
+                    <Text style={styles.tiempo}>{tiempoRelativo(item.creadoEn)}</Text>
+                  </View>
+                </View>
+                <EstadoBadge estado={item.estado} />
+              </TouchableOpacity>
+            </Link>
+          )}
+        />
+      )}
 
       <Link href="/(app)/pedidos/nuevo" asChild>
-        <TouchableOpacity style={styles.fab}>
-          <Text style={styles.fabTexto}>+ Nuevo pedido</Text>
+        <TouchableOpacity style={styles.fab} activeOpacity={0.85}>
+          <Ionicons name="add" size={18} color="#fff" />
+          <Text style={styles.fabTexto}>Nuevo pedido</Text>
         </TouchableOpacity>
       </Link>
     </View>
@@ -146,62 +203,77 @@ function FiltroChip({
   etiqueta: string;
 }) {
   return (
-    <TouchableOpacity
-      onPress={onPress}
-      style={[styles.chip, activo && styles.chipActivo]}
-    >
+    <TouchableOpacity onPress={onPress} style={[styles.chip, activo && styles.chipActivo]}>
       <Text style={[styles.chipTexto, activo && styles.chipTextoActivo]}>{etiqueta}</Text>
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F1F5F9" },
-  centro: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
-  filtros: { maxHeight: 48, marginTop: 10 },
+  container: { flex: 1, backgroundColor: color.bg },
+  centro: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.sm },
+  buscador: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: color.bgCard,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: color.border,
+    marginHorizontal: spacing.md,
+    marginTop: spacing.md,
+    paddingHorizontal: 12,
+  },
+  inputBusqueda: { flex: 1, paddingVertical: 10, color: color.text, fontFamily: font.regular, fontSize: 14 },
+  filtros: { maxHeight: 48, marginTop: spacing.md },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: "#E2E8F0",
+    borderRadius: radius.pill,
+    backgroundColor: color.bgCard,
+    borderWidth: 1,
+    borderColor: color.border,
   },
-  chipActivo: { backgroundColor: "#2563EB" },
-  chipTexto: { color: "#334155", fontWeight: "600", fontSize: 13 },
+  chipActivo: { backgroundColor: color.primary, borderColor: color.primary },
+  chipTexto: { color: color.textMuted, fontFamily: font.semibold, fontSize: 13 },
   chipTextoActivo: { color: "#fff" },
   tarjeta: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
+    backgroundColor: color.bgCard,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: color.border,
     padding: 14,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 10,
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 1,
   },
-  referencia: { fontWeight: "700", fontSize: 15, color: "#0F172A" },
-  producto: { color: "#475569", marginTop: 2 },
-  cliente: { color: "#94A3B8", fontSize: 12, marginTop: 2 },
-  vacio: { textAlign: "center", color: "#64748B", marginTop: 40 },
-  error: { color: "#DC2626", textAlign: "center", marginTop: 8 },
+  referencia: { fontFamily: font.bold, fontSize: 15, color: color.text },
+  producto: { color: color.textMuted, fontFamily: font.regular, fontSize: 13 },
+  cliente: { color: color.textFaint, fontSize: 12, fontFamily: font.regular },
+  filaMeta: { flexDirection: "row", gap: 10, marginTop: 4 },
+  monto: { color: color.primary, fontSize: 12, fontFamily: font.semibold },
+  tiempo: { color: color.textFaint, fontSize: 12, fontFamily: font.regular },
+  vacio: { textAlign: "center", color: color.textMuted, marginTop: 40, fontFamily: font.regular },
   fab: {
     position: "absolute",
     right: 16,
     bottom: 20,
-    backgroundColor: "#2563EB",
-    borderRadius: 999,
+    backgroundColor: color.primary,
+    borderRadius: radius.pill,
     paddingHorizontal: 20,
     paddingVertical: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
     elevation: 4,
   },
-  fabTexto: { color: "#fff", fontWeight: "700" },
-  avisoTitulo: { fontSize: 18, fontWeight: "700", color: "#0F172A" },
-  avisoTexto: { textAlign: "center", color: "#475569" },
+  fabTexto: { color: "#fff", fontFamily: font.semibold },
+  avisoTitulo: { fontSize: 18, fontFamily: font.semibold, color: color.text },
+  avisoTexto: { textAlign: "center", color: color.textMuted, fontFamily: font.regular },
   botonSecundario: { marginTop: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  botonSecundarioTexto: { color: "#2563EB", fontWeight: "700" },
+  botonSecundarioTexto: { color: color.primary, fontFamily: font.semibold },
 });

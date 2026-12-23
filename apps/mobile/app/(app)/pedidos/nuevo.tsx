@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import {
   ActivityIndicator,
@@ -10,13 +11,18 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { listarClientes, type Cliente } from "../../../src/api/clientes";
 import { crearPedido } from "../../../src/api/pedidos";
+import { useDebounce } from "../../../src/hooks/useDebounce";
+import { SkeletonLista } from "../../../src/components/Skeleton";
+import { color, font, radius, spacing } from "../../../src/theme/tokens";
 
 export default function NuevoPedidoScreen() {
-  const [clientes, setClientes] = useState<Cliente[]>([]);
-  const [cargandoClientes, setCargandoClientes] = useState(true);
+  const [clientes, setClientes] = useState<Cliente[] | null>(null);
   const [busqueda, setBusqueda] = useState("");
+  const busquedaDebounced = useDebounce(busqueda, 250);
   const [clienteSeleccionado, setClienteSeleccionado] = useState<Cliente | null>(null);
   const [productoNombre, setProductoNombre] = useState("");
   const [productoSlug, setProductoSlug] = useState("");
@@ -27,17 +33,17 @@ export default function NuevoPedidoScreen() {
   useEffect(() => {
     listarClientes()
       .then(setClientes)
-      .catch((err) => setError(err instanceof Error ? err.message : "No se pudieron cargar los clientes."))
-      .finally(() => setCargandoClientes(false));
+      .catch((err) => setError(err instanceof Error ? err.message : "No se pudieron cargar los clientes."));
   }, []);
 
   const clientesFiltrados = useMemo(() => {
-    const termino = busqueda.trim().toLowerCase();
+    const termino = busquedaDebounced.trim().toLowerCase();
+    if (!clientes) return [];
     if (!termino) return clientes;
     return clientes.filter(
       (c) => c.nombre.toLowerCase().includes(termino) || c.email.toLowerCase().includes(termino),
     );
-  }, [clientes, busqueda]);
+  }, [clientes, busquedaDebounced]);
 
   const slugDesdeNombre = (nombre: string) =>
     nombre
@@ -46,6 +52,11 @@ export default function NuevoPedidoScreen() {
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "");
+
+  const copiarLink = async () => {
+    await Clipboard.setStringAsync("https://llita3d.cl/mi-cuenta");
+    Alert.alert("Copiado", "El link de registro se copió al portapapeles.");
+  };
 
   const onSubmit = async () => {
     if (!clienteSeleccionado) {
@@ -71,8 +82,10 @@ export default function NuevoPedidoScreen() {
         productoSlug: productoSlug.trim() || slugDesdeNombre(productoNombre),
         cantidad: cantidadNumero,
       });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace(`/(app)/pedidos/${pedido.id}`);
     } catch (err) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setError(err instanceof Error ? err.message : "No se pudo crear el pedido.");
     } finally {
       setEnviando(false);
@@ -81,7 +94,7 @@ export default function NuevoPedidoScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={{ padding: 16, gap: 10 }}>
+      <View style={{ padding: spacing.lg, gap: 10 }}>
         <Text style={styles.etiqueta}>Cliente</Text>
         {clienteSeleccionado ? (
           <View style={styles.clienteSeleccionado}>
@@ -94,30 +107,40 @@ export default function NuevoPedidoScreen() {
             </TouchableOpacity>
           </View>
         ) : (
-          <TextInput
-            style={styles.input}
-            placeholder="Busca por nombre o correo"
-            value={busqueda}
-            onChangeText={setBusqueda}
-            autoCapitalize="none"
-          />
+          <View style={styles.inputConIcono}>
+            <Ionicons name="search" size={16} color={color.textMuted} />
+            <TextInput
+              style={styles.inputBusqueda}
+              placeholder="Busca por nombre o correo"
+              placeholderTextColor={color.textFaint}
+              value={busqueda}
+              onChangeText={setBusqueda}
+              autoCapitalize="none"
+            />
+          </View>
         )}
       </View>
 
       {!clienteSeleccionado ? (
-        cargandoClientes ? (
-          <ActivityIndicator style={{ marginTop: 20 }} color="#2563EB" />
+        !clientes ? (
+          <SkeletonLista filas={4} />
         ) : (
           <FlatList
             style={{ flex: 1 }}
             data={clientesFiltrados}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
+            contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8 }}
             ListEmptyComponent={
-              <Text style={styles.textoSecundario}>
-                Ningún cliente coincide. El cliente debe registrarse primero en llita3d.cl/mi-cuenta
-                (la app todavía no puede crear clientes nuevos).
-              </Text>
+              <View style={styles.avisoSinCliente}>
+                <Text style={styles.textoSecundario}>
+                  Ningún cliente coincide. Debe registrarse primero en llita3d.cl/mi-cuenta (la app todavía
+                  no puede crear clientes nuevos).
+                </Text>
+                <TouchableOpacity style={styles.botonCopiar} onPress={copiarLink}>
+                  <Ionicons name="copy-outline" size={14} color={color.primary} />
+                  <Text style={styles.botonCopiarTexto}>Copiar link de registro</Text>
+                </TouchableOpacity>
+              </View>
             }
             renderItem={({ item }) => (
               <TouchableOpacity style={styles.filaCliente} onPress={() => setClienteSeleccionado(item)}>
@@ -128,11 +151,12 @@ export default function NuevoPedidoScreen() {
           />
         )
       ) : (
-        <View style={{ padding: 16, gap: 4, flex: 1 }}>
+        <View style={{ padding: spacing.lg, gap: 4, flex: 1 }}>
           <Text style={styles.etiqueta}>Producto / descripción del encargo</Text>
           <TextInput
             style={styles.input}
             placeholder="Ej: Llavero personalizado PLA"
+            placeholderTextColor={color.textFaint}
             value={productoNombre}
             onChangeText={setProductoNombre}
           />
@@ -161,35 +185,59 @@ export default function NuevoPedidoScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F1F5F9" },
-  etiqueta: { fontSize: 13, fontWeight: "600", color: "#334155" },
+  container: { flex: 1, backgroundColor: color.bg },
+  etiqueta: { fontSize: 13, fontFamily: font.semibold, color: color.textMuted },
+  inputConIcono: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.md,
+    paddingHorizontal: 12,
+    backgroundColor: color.bgCard,
+  },
+  inputBusqueda: { flex: 1, paddingVertical: 10, color: color.text, fontFamily: font.regular, fontSize: 15 },
   input: {
     borderWidth: 1,
-    borderColor: "#CBD5E1",
-    borderRadius: 10,
+    borderColor: color.border,
+    borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 16,
-    backgroundColor: "#fff",
+    backgroundColor: color.bgCard,
+    color: color.text,
+    fontFamily: font.regular,
   },
-  texto: { color: "#0F172A", fontSize: 15, fontWeight: "600" },
-  textoSecundario: { color: "#64748B", fontSize: 13 },
-  error: { color: "#DC2626", marginTop: 8 },
-  filaCliente: { backgroundColor: "#fff", borderRadius: 10, padding: 12 },
+  texto: { color: color.text, fontSize: 15, fontFamily: font.semibold },
+  textoSecundario: { color: color.textMuted, fontSize: 13, fontFamily: font.regular },
+  error: { color: color.danger, marginTop: 8, fontFamily: font.medium },
+  filaCliente: {
+    backgroundColor: color.bgCard,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: color.border,
+    padding: 12,
+  },
   clienteSeleccionado: {
-    backgroundColor: "#fff",
-    borderRadius: 10,
+    backgroundColor: color.bgCard,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: color.border,
     padding: 12,
     flexDirection: "row",
     alignItems: "center",
   },
-  cambiar: { color: "#2563EB", fontWeight: "600" },
+  cambiar: { color: color.primary, fontFamily: font.semibold },
+  avisoSinCliente: { padding: spacing.md, gap: spacing.sm },
+  botonCopiar: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" },
+  botonCopiarTexto: { color: color.primary, fontFamily: font.semibold, fontSize: 13 },
   boton: {
-    backgroundColor: "#2563EB",
-    borderRadius: 10,
+    backgroundColor: color.primary,
+    borderRadius: radius.md,
     paddingVertical: 14,
     alignItems: "center",
-    marginTop: 16,
+    marginTop: spacing.lg,
   },
-  botonTexto: { color: "#fff", fontWeight: "700" },
+  botonTexto: { color: "#fff", fontFamily: font.semibold },
 });

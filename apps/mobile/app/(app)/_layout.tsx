@@ -1,14 +1,18 @@
-import { Redirect, Stack } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../src/context/AuthContext";
+import { usePushNotifications } from "../../src/notifications/usePushNotifications";
+import { color, font } from "../../src/theme/tokens";
 
 export default function AppLayout() {
   const { usuario, cargando } = useAuth();
+  usePushNotifications(!!usuario);
 
   if (cargando) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: color.bg }}>
+        <ActivityIndicator color={color.primary} />
       </View>
     );
   }
@@ -18,10 +22,55 @@ export default function AppLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerStyle: { backgroundColor: "#0B2A4A" }, headerTintColor: "#fff" }}>
-      <Stack.Screen name="pedidos/index" options={{ title: "Pedidos" }} />
-      <Stack.Screen name="pedidos/nuevo" options={{ title: "Nuevo pedido" }} />
-      <Stack.Screen name="pedidos/[id]" options={{ title: "Detalle del pedido" }} />
-    </Stack>
+    <Tabs
+      screenOptions={{
+        headerStyle: { backgroundColor: color.bgElevated },
+        headerTintColor: color.text,
+        headerTitleStyle: { fontFamily: font.semibold },
+        headerShadowVisible: false,
+        tabBarStyle: { backgroundColor: color.bgElevated, borderTopColor: color.border },
+        tabBarActiveTintColor: color.primary,
+        tabBarInactiveTintColor: color.textMuted,
+        tabBarLabelStyle: { fontFamily: font.medium, fontSize: 11 },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: "Inicio",
+          tabBarLabel: "Inicio",
+          tabBarIcon: ({ color: c, size }) => <Ionicons name="home" size={size} color={c} />,
+        }}
+      />
+      <Tabs.Screen
+        name="pedidos"
+        options={{
+          title: "Pedidos",
+          headerShown: false,
+          tabBarIcon: ({ color: c, size }) => <Ionicons name="receipt" size={size} color={c} />,
+        }}
+      />
+      <Tabs.Screen
+        name="taller"
+        options={{
+          title: "Taller",
+          tabBarIcon: ({ color: c, size }) => <Ionicons name="construct" size={size} color={c} />,
+        }}
+      />
+      <Tabs.Screen
+        name="inventario"
+        options={{
+          title: "Inventario",
+          tabBarIcon: ({ color: c, size }) => <Ionicons name="cube" size={size} color={c} />,
+        }}
+      />
+      <Tabs.Screen
+        name="perfil"
+        options={{
+          title: "Perfil",
+          tabBarIcon: ({ color: c, size }) => <Ionicons name="person-circle" size={size} color={c} />,
+        }}
+      />
+    </Tabs>
   );
 }

@@ -6,20 +6,41 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0A0F",
     "splash": {
-      "backgroundColor": "#0B2A4A"
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0A0F"
     },
     "android": {
       "package": "cl.llita3d.pedidos",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#0B2A4A"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0A0A0F"
       },
-      "permissions": ["INTERNET"]
+      "permissions": ["INTERNET", "CAMERA", "READ_EXTERNAL_STORAGE", "POST_NOTIFICATIONS"]
     },
-    "plugins": ["expo-router", "expo-secure-store"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Llita3D Pedidos necesita acceso a tus fotos para adjuntar comprobantes de pago.",
+          "cameraPermission": "Llita3D Pedidos necesita la cámara para fotografiar comprobantes de pago."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/adaptive-icon.png",
+          "color": "#2F8AF8"
+        }
+      ]
+    ],
     "extra": {
       "apiUrl": "https://api.llita3d.cl",
       "eas": {
