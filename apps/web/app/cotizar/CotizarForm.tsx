@@ -59,6 +59,26 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
       .catch(() => setIaDisenoDisponible(false));
   }, []);
 
+  // Generador de modelo 3D con Tripo: solo aparece si Jefa configuró
+  // TRIPO_API_KEY. No cotiza precio ni plazo, solo adjunta un modelo 3D de
+  // referencia (desde una imagen o un prompt de texto) a la solicitud.
+  const [tripoDisponible, setTripoDisponible] = useState(false);
+  const [tripoIntentosRestantes, setTripoIntentosRestantes] = useState(3);
+  const [tripoCamino, setTripoCamino] = useState<"imagen" | "texto" | null>(null);
+  const [tripoGenerando, setTripoGenerando] = useState(false);
+  const [tripoError, setTripoError] = useState<string | null>(null);
+  const [promptTripo, setPromptTripo] = useState("");
+
+  useEffect(() => {
+    fetch("/api/cotizar/tripo/estado")
+      .then((res) => res.json())
+      .then((data) => {
+        setTripoDisponible(Boolean(data.disponible));
+        if (typeof data.intentosRestantes === "number") setTripoIntentosRestantes(data.intentosRestantes);
+      })
+      .catch(() => setTripoDisponible(false));
+  }, []);
+
   const [form, setForm] = useState({
     producto: productoInicial,
     cantidad: "",
@@ -71,6 +91,9 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
     telefono: "",
     analisisIA: "",
     imagenIA: "",
+    modeloTripoUrl: "",
+    modeloTripoThumbnailUrl: "",
+    modeloTripoTaskId: "",
   });
 
   function leerArchivoComoDataUrl(archivo: File): Promise<string> {
@@ -130,6 +153,61 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
       setIaDisenoError("No pudimos generar el diseño. Intenta nuevamente.");
     } finally {
       setIaDisenoGenerando(false);
+    }
+  }
+
+  async function generarModeloTripoDesdeImagen(archivo: File) {
+    setTripoError(null);
+    setTripoGenerando(true);
+    try {
+      const imagenBase64 = await leerArchivoComoDataUrl(archivo);
+      const res = await fetch("/api/cotizar/tripo/generar-desde-imagen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imagenBase64 }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setTripoError(data.error ?? "No pudimos generar el modelo 3D.");
+        return;
+      }
+      actualizar("modeloTripoUrl", data.modelUrl);
+      actualizar("modeloTripoThumbnailUrl", data.thumbnailUrl ?? "");
+      actualizar("modeloTripoTaskId", data.taskId);
+      if (typeof data.intentosRestantes === "number") setTripoIntentosRestantes(data.intentosRestantes);
+    } catch {
+      setTripoError("No pudimos generar el modelo 3D. Intenta nuevamente.");
+    } finally {
+      setTripoGenerando(false);
+    }
+  }
+
+  async function generarModeloTripoDesdeTexto() {
+    if (!promptTripo.trim()) {
+      setTripoError("Describe brevemente el modelo 3D que quieres generar.");
+      return;
+    }
+    setTripoError(null);
+    setTripoGenerando(true);
+    try {
+      const res = await fetch("/api/cotizar/tripo/generar-desde-texto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: promptTripo }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setTripoError(data.error ?? "No pudimos generar el modelo 3D.");
+        return;
+      }
+      actualizar("modeloTripoUrl", data.modelUrl);
+      actualizar("modeloTripoThumbnailUrl", data.thumbnailUrl ?? "");
+      actualizar("modeloTripoTaskId", data.taskId);
+      if (typeof data.intentosRestantes === "number") setTripoIntentosRestantes(data.intentosRestantes);
+    } catch {
+      setTripoError("No pudimos generar el modelo 3D. Intenta nuevamente.");
+    } finally {
+      setTripoGenerando(false);
     }
   }
 
@@ -485,6 +563,99 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
                       alt="Diseño generado con IA"
                       className="mt-1 max-h-48 rounded-lg border border-border"
                     />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {tripoDisponible && (
+              <div className="mt-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
+                <p className="text-sm font-medium">Genera un modelo 3D de tu idea (opcional)</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Esto no reemplaza la cotización: solo genera un modelo 3D de referencia que se adjunta a
+                  tu solicitud. Tienes {tripoIntentosRestantes} generación(es) disponibles hoy.
+                </p>
+
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTripoCamino("imagen")}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      tripoCamino === "imagen" ? "bg-primary text-white" : "border border-border"
+                    }`}
+                  >
+                    Subir imagen de referencia
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTripoCamino("texto")}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      tripoCamino === "texto" ? "bg-primary text-white" : "border border-border"
+                    }`}
+                  >
+                    Describirlo en texto
+                  </button>
+                </div>
+
+                {tripoCamino === "imagen" && (
+                  <div className="mt-3">
+                    <label className="block text-xs text-muted-foreground">
+                      Sube una foto o imagen de referencia
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        disabled={tripoGenerando || tripoIntentosRestantes <= 0}
+                        className="mt-1 block w-full text-sm disabled:opacity-60"
+                        onChange={(e) => {
+                          const archivo = e.target.files?.[0];
+                          if (archivo) void generarModeloTripoDesdeImagen(archivo);
+                        }}
+                      />
+                    </label>
+                  </div>
+                )}
+
+                {tripoCamino === "texto" && (
+                  <div className="mt-3 space-y-2">
+                    <textarea
+                      rows={3}
+                      placeholder="Describe el modelo 3D que quieres: forma, estilo, detalles..."
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
+                      value={promptTripo}
+                      onChange={(e) => setPromptTripo(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      disabled={tripoGenerando || tripoIntentosRestantes <= 0}
+                      onClick={() => void generarModeloTripoDesdeTexto()}
+                      className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                    >
+                      {tripoGenerando ? "Generando..." : "Generar modelo 3D"}
+                    </button>
+                  </div>
+                )}
+
+                {tripoGenerando && <p className="mt-2 text-xs text-primary">Generando modelo 3D, puede tardar un minuto...</p>}
+                {tripoError && <p className="mt-2 text-xs text-destructive">{tripoError}</p>}
+                {form.modeloTripoUrl && (
+                  <div className="mt-3">
+                    <p className="text-xs font-semibold text-primary">Modelo 3D generado (adjunto a tu solicitud)</p>
+                    {form.modeloTripoThumbnailUrl && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={form.modeloTripoThumbnailUrl}
+                        alt="Vista previa del modelo 3D generado"
+                        className="mt-1 max-h-48 rounded-lg border border-border"
+                      />
+                    )}
+                    <a
+                      href={form.modeloTripoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-block text-xs font-semibold text-primary underline"
+                    >
+                      Ver modelo 3D
+                    </a>
                   </div>
                 )}
               </div>
