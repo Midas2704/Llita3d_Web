@@ -11,6 +11,7 @@ from app.models.comercial import (  # noqa: F401
     TipoSubmission,
 )
 from app.models.crm import NotaInterna, Oportunidad  # noqa: F401
+from app.models.drops import Drop  # noqa: F401
 from app.models.finanzas import Gasto  # noqa: F401
 from app.models.logistica import Envio  # noqa: F401
 from app.models.marca import ConfiguracionMarca, MedioHero  # noqa: F401

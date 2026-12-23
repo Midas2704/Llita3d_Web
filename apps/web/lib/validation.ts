@@ -359,3 +359,37 @@ export const actualizarMensajeBannerSchema = z.object({
   activo: z.boolean().optional(),
 });
 export type ActualizarMensajeBannerInput = z.infer<typeof actualizarMensajeBannerSchema>;
+
+// Panel Drops (/admin/drops): drop semanal de edición limitada, implementado
+// completo pero desactivado por defecto (ver apps/api .../drops.py).
+export const crearDropSchema = z.object({
+  titulo: z.string().trim().min(2, "Ingresa el título del drop.").max(200),
+  descripcion: z.string().trim().max(2000).optional().or(z.literal("")),
+  fotoUrl: z.string().trim().max(500).nullable().optional(),
+  precio: z.coerce.number({ message: "Ingresa un precio válido." }).min(0, "Ingresa un precio válido."),
+  unidadesDisponibles: z.coerce
+    .number({ message: "Ingresa las unidades disponibles." })
+    .int()
+    .min(0, "Las unidades no pueden ser negativas."),
+  fechaLanzamiento: z.string().trim().min(1, "Ingresa la fecha de lanzamiento."),
+  activo: z.boolean().optional(),
+  productoTiendaId: z.string().trim().nullable().optional(),
+});
+export type CrearDropInput = z.infer<typeof crearDropSchema>;
+
+export const actualizarDropSchema = z.object({
+  titulo: z.string().trim().min(2).max(200).optional(),
+  descripcion: z.string().trim().max(2000).optional().or(z.literal("")),
+  fotoUrl: z.string().trim().max(500).nullable().optional(),
+  precio: z.coerce.number().min(0).optional(),
+  unidadesDisponibles: z.coerce.number().int().min(0).optional(),
+  fechaLanzamiento: z.string().trim().min(1).optional(),
+  activo: z.boolean().optional(),
+  productoTiendaId: z.string().trim().nullable().optional(),
+});
+export type ActualizarDropInput = z.infer<typeof actualizarDropSchema>;
+
+export const comprarDropSchema = z.object({
+  cantidad: z.coerce.number().int().min(1, "La cantidad mínima es 1 unidad.").max(20),
+});
+export type ComprarDropInput = z.infer<typeof comprarDropSchema>;
