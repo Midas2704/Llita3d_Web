@@ -27,6 +27,7 @@ import {
   Radio,
   FileText,
   Info,
+  Trophy,
 } from "lucide-react";
 
 // E03 CRM: "Clientes" y "Oportunidades" son visibles para SUPERADMIN, COMERCIAL y CRM.
@@ -65,6 +66,12 @@ const links = [
   { href: "/admin/finanzas", label: "Finanzas", icon: Wallet, roles: ["SUPERADMIN", "COMERCIAL", "FINANZAS"] },
   { href: "/admin/logistica", label: "Logística", icon: Truck, roles: ["SUPERADMIN", "COMERCIAL", "LOGISTICA"] },
   { href: "/admin/marketing", label: "Marketing", icon: Megaphone, roles: ["SUPERADMIN", "MARKETING"] },
+  {
+    href: "/admin/misiones",
+    label: "Misiones",
+    icon: Trophy,
+    roles: ["SUPERADMIN", "COMERCIAL", "MARKETING"],
+  },
   { href: "/admin/banner", label: "Banner promocional", icon: Radio, roles: ["SUPERADMIN", "MARKETING"] },
   {
     href: "/admin/portafolio",
@@ -100,7 +107,15 @@ const links = [
   },
 ];
 
-export default function AdminNav({ nombre, rol }: { nombre: string; rol: string }) {
+export default function AdminNav({
+  nombre,
+  rol,
+  misionesPendientes = 0,
+}: {
+  nombre: string;
+  rol: string;
+  misionesPendientes?: number;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const visibles = links.filter((l) => l.roles.includes(rol));
@@ -142,6 +157,11 @@ export default function AdminNav({ nombre, rol }: { nombre: string; rol: string 
               >
                 <Icon size={16} aria-hidden />
                 {link.label}
+                {link.href === "/admin/misiones" && misionesPendientes > 0 && (
+                  <span className="ml-auto rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    {misionesPendientes}
+                  </span>
+                )}
               </span>
             </Link>
           );

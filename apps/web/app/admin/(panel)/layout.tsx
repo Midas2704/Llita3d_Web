@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { obtenerSesionStaff } from "@/lib/session";
+import { listarMisionesPendientes } from "@/lib/misiones";
 import AdminNav from "@/components/admin/AdminNav";
 
 // RBAC: SUPERADMIN y COMERCIAL acceden al panel completo (catálogo/pedidos, E02/E06).
@@ -25,10 +26,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/admin/login");
   }
 
+  const misionesPendientes = ["SUPERADMIN", "COMERCIAL", "MARKETING"].includes(sesion.rol)
+    ? (await listarMisionesPendientes()).length
+    : 0;
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       <div className="flex flex-col gap-10 md:flex-row">
-        <AdminNav nombre={sesion.nombre} rol={sesion.rol} />
+        <AdminNav nombre={sesion.nombre} rol={sesion.rol} misionesPendientes={misionesPendientes} />
         <div className="min-w-0 flex-1">{children}</div>
       </div>
     </div>

@@ -48,6 +48,7 @@ from app.services.email import (
     notificar_equipo_pago_confirmado,
 )
 from app.services.mercadopago import MercadoPagoError, crear_preferencia
+from app.services.misiones import verificar_misiones_actividad
 
 router = APIRouter(prefix="/pedidos", tags=["pedidos"])
 
@@ -657,6 +658,8 @@ async def confirmar_pago(
         detalle=f"{pedido.referencia}: pago confirmado.",
         ip=client_ip(request),
     )
+    if pedido.estado in (EstadoPedido.PAGADO, EstadoPedido.PAGADO_COMPLETO):
+        verificar_misiones_actividad(db, pedido.cliente_id)
     db.commit()
 
     enviar_pago_confirmado(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
@@ -731,6 +734,8 @@ async def registrar_pago_manual(
         detalle=f"{pedido.referencia}: pago manual de ${monto:,.0f} registrado.".replace(",", "."),
         ip=client_ip(request),
     )
+    if pedido.estado in (EstadoPedido.PAGADO, EstadoPedido.PAGADO_COMPLETO):
+        verificar_misiones_actividad(db, pedido.cliente_id)
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
