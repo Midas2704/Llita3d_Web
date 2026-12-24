@@ -2,13 +2,14 @@ import re
 import unicodedata
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_cliente, get_current_user, require_roles
+from app.api.deps import get_current_cliente, get_current_cliente_opcional, get_current_user, require_roles
+from app.core.rate_limit import client_ip, preguntas_producto_limiter
 from app.db.base import get_db
-from app.models.catalogo import CategoriaCatalogo, ProductoCatalogo, ProductoTienda
+from app.models.catalogo import CategoriaCatalogo, PreguntaProducto, ProductoCatalogo, ProductoTienda
 from app.models.comercial import Cliente
 from app.models.rbac import RoleName
 from app.schemas.catalogo import (
@@ -17,8 +18,10 @@ from app.schemas.catalogo import (
     ActualizarProductoTiendaRequest,
     CategoriaCatalogoResponse,
     CrearCategoriaCatalogoRequest,
+    CrearPreguntaProductoRequest,
     CrearProductoRequest,
     CrearProductoTiendaRequest,
+    PreguntaProductoResponse,
     ProductoResponse,
     ProductoTiendaResponse,
     ReordenarCategoriasCatalogoRequest,
@@ -178,6 +181,59 @@ def obtener(slug: str, db: Session = Depends(get_db)) -> ProductoResponse:
     if producto is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Producto no encontrado")
     return ProductoResponse.from_model(producto)
+
+
+@router.get("/{slug}/preguntas", response_model=list[PreguntaProductoResponse])
+def listar_preguntas_producto(slug: str, db: Session = Depends(get_db)) -> list[PreguntaProductoResponse]:
+    """Público: preguntas visibles de un producto, respondidas primero
+    (más reciente primero) y luego las pendientes de respuesta."""
+    stmt = (
+        select(PreguntaProducto, Cliente.nombre)
+        .outerjoin(Cliente, Cliente.id == PreguntaProducto.cliente_id)
+        .where(PreguntaProducto.producto_slug == slug)
+        .where(PreguntaProducto.visible.is_(True))
+        .order_by(PreguntaProducto.creado_en.desc())
+    )
+    filas = db.execute(stmt).all()
+    respondidas = [f for f in filas if f[0].respuesta]
+    pendientes = [f for f in filas if not f[0].respuesta]
+    return [
+        PreguntaProductoResponse.from_model(pregunta, nombre_cliente)
+        for pregunta, nombre_cliente in (*respondidas, *pendientes)
+    ]
+
+
+@router.post(
+    "/{slug}/preguntas", response_model=PreguntaProductoResponse, status_code=status.HTTP_201_CREATED
+)
+def crear_pregunta_producto(
+    slug: str,
+    payload: CrearPreguntaProductoRequest,
+    request: Request,
+    cliente: Cliente | None = Depends(get_current_cliente_opcional),
+    db: Session = Depends(get_db),
+) -> PreguntaProductoResponse:
+    """Público, sin login: cualquiera puede preguntar. Si hay un cliente
+    autenticado se guarda su id, si no se usa el nombre que escribió."""
+    producto = db.get(ProductoCatalogo, slug)
+    if producto is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Producto no encontrado")
+
+    if cliente is None and not (payload.nombrePreguntador or "").strip():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Ingresa tu nombre para preguntar.")
+
+    preguntas_producto_limiter.consumir(client_ip(request))
+
+    pregunta = PreguntaProducto(
+        producto_slug=slug,
+        cliente_id=cliente.id if cliente else None,
+        nombre_preguntador=None if cliente else payload.nombrePreguntador.strip(),
+        pregunta=payload.pregunta.strip(),
+    )
+    db.add(pregunta)
+    db.commit()
+    db.refresh(pregunta)
+    return PreguntaProductoResponse.from_model(pregunta, cliente.nombre if cliente else None)
 
 
 @router.post("", response_model=ProductoResponse, status_code=status.HTTP_201_CREATED)

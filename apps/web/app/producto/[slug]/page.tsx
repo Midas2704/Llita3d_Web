@@ -2,7 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerProductoPublico } from "@/lib/catalogo";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
+import { listarPreguntasProducto } from "@/lib/preguntasProducto";
+import { obtenerSesionCliente } from "@/lib/session";
 import ProductoGaleria from "@/components/ProductoGaleria";
+import PreguntasProducto from "@/components/PreguntasProducto";
 import TextoFormateado from "@/components/TextoFormateado";
 import { esFotoReal } from "@/components/ProductoFoto";
 import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo";
@@ -45,6 +48,10 @@ export default async function ProductoPage({ params }: Params) {
 
   const categorias = await listarCategoriasPublicas();
   const categoria = categorias.find((c) => c.slug === producto.categoriaSlug);
+  const [preguntas, sesionCliente] = await Promise.all([
+    listarPreguntasProducto(producto.slug),
+    obtenerSesionCliente(),
+  ]);
 
   const jsonLdProducto = {
     "@context": "https://schema.org",
@@ -169,6 +176,12 @@ export default async function ProductoPage({ params }: Params) {
           )}
         </div>
       </div>
+
+      <PreguntasProducto
+        slug={producto.slug}
+        preguntasIniciales={preguntas}
+        nombreCliente={sesionCliente?.nombre}
+      />
     </div>
   );
 }

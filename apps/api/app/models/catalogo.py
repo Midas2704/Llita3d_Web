@@ -1,6 +1,8 @@
+import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import ARRAY, Boolean, DateTime, Integer, Numeric, String, Text
+from sqlalchemy import ARRAY, Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -8,6 +10,10 @@ from app.db.base import Base
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _uuid() -> uuid.UUID:
+    return uuid.uuid4()
 
 
 class ProductoCatalogo(Base):
@@ -83,3 +89,32 @@ class ProductoTienda(Base):
     # Ocultar sin borrar: igual que en ProductoCatalogo, independiente del estado.
     visible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class PreguntaProducto(Base):
+    """Preguntas y respuestas públicas en la ficha de producto (como el Q&A de
+    Amazon): cualquiera pregunta sin login en /producto/[slug], el equipo
+    responde desde /admin/preguntas y la respuesta queda visible para todos.
+    Pensado para reducir preguntas repetitivas por WhatsApp. Dominio COM."""
+
+    __tablename__ = "preguntas_producto"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    producto_slug: Mapped[str] = mapped_column(
+        String(160), ForeignKey("productos_catalogo.slug"), nullable=False, index=True
+    )
+    cliente_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=True
+    )
+    # Nombre con el que firma la pregunta quien no está autenticado como cliente.
+    nombre_preguntador: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    pregunta: Mapped[str] = mapped_column(Text, nullable=False)
+    respuesta: Mapped[str | None] = mapped_column(Text, nullable=True)
+    respondido_por_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    respondido_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Ocultar sin borrar: una pregunta oculta no aparece en la ficha pública,
+    # pero sigue viéndose en /admin/preguntas.
+    visible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

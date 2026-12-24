@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -27,6 +28,7 @@ import {
   Radio,
   FileText,
   Info,
+  MessageCircleQuestion,
 } from "lucide-react";
 
 // E03 CRM: "Clientes" y "Oportunidades" son visibles para SUPERADMIN, COMERCIAL y CRM.
@@ -47,6 +49,12 @@ const links = [
     label: "Solicitudes",
     icon: Inbox,
     roles: ["SUPERADMIN", "COMERCIAL", "CRM"],
+  },
+  {
+    href: "/admin/preguntas",
+    label: "Preguntas",
+    icon: MessageCircleQuestion,
+    roles: ["SUPERADMIN", "COMERCIAL", "ATENCION_CLIENTE"],
   },
   { href: "/admin/catalogo", label: "Catálogo", icon: Package, roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/tarifas", label: "Tarifario", icon: Tag, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
@@ -104,6 +112,15 @@ export default function AdminNav({ nombre, rol }: { nombre: string; rol: string 
   const pathname = usePathname();
   const router = useRouter();
   const visibles = links.filter((l) => l.roles.includes(rol));
+  const [preguntasPendientes, setPreguntasPendientes] = useState(0);
+
+  useEffect(() => {
+    if (!links.find((l) => l.href === "/admin/preguntas")?.roles.includes(rol)) return;
+    fetch("/api/admin/preguntas/pendientes-count")
+      .then((res) => res.json())
+      .then((data) => setPreguntasPendientes(data.pendientes ?? 0))
+      .catch(() => {});
+  }, [rol]);
 
   async function salir() {
     await fetch("/api/admin/logout", { method: "POST" });
@@ -142,6 +159,11 @@ export default function AdminNav({ nombre, rol }: { nombre: string; rol: string 
               >
                 <Icon size={16} aria-hidden />
                 {link.label}
+                {link.href === "/admin/preguntas" && preguntasPendientes > 0 && (
+                  <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs font-bold leading-none text-white">
+                    {preguntasPendientes}
+                  </span>
+                )}
               </span>
             </Link>
           );
