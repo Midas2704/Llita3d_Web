@@ -76,6 +76,13 @@ export default async function PagoPedidoPage({ params, searchParams }: Params) {
         </div>
       </dl>
 
+      {Boolean(pedido.recargoDinamicoPct) && (
+        <p className="mt-3 rounded-lg bg-surface-elevated p-3 text-sm text-foreground/90">
+          Este total incluye un recargo dinámico de +{pedido.recargoDinamicoPct}%
+          {pedido.recargoDinamicoDetalle ? `: ${pedido.recargoDinamicoDetalle}` : "."}
+        </p>
+      )}
+
       {puedeIniciarPago && pedido.estado === "ENTREGADO" && (
         <p className="mt-4 rounded-lg bg-surface-elevated p-3 text-sm">
           Ya recibiste tu pedido. Ahora toca pagar el saldo restante.

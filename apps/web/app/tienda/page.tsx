@@ -1,6 +1,7 @@
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosTiendaPublico } from "@/lib/tienda";
 import { obtenerSesionCliente } from "@/lib/session";
+import { listarTarifasDinamicasVigentes } from "@/lib/tarifasDinamicas";
 import TiendaGrid from "@/components/tienda/TiendaGrid";
 
 export const dynamic = "force-dynamic";
@@ -13,11 +14,20 @@ export const metadata = {
 };
 
 export default async function TiendaPage() {
-  const [productos, sesion, categorias] = await Promise.all([
+  const [productos, sesion, categorias, tarifasVigentes] = await Promise.all([
     listarProductosTiendaPublico(),
     obtenerSesionCliente(),
     listarCategoriasPublicas(),
+    listarTarifasDinamicasVigentes(),
   ]);
+
+  // De las tarifas vigentes solo nos interesa el recargo festivo que de
+  // verdad aplica a /tienda (hoy, al momento de comprar); el de plazo corto
+  // no aplica porque la compra en tienda es inmediata, sin fecha de entrega
+  // a elegir (ver app.api.v1.tarifas_dinamicas.calcular_recargo).
+  const recargoFestivoTienda = tarifasVigentes.find(
+    (t) => t.tipo === "FECHA_FESTIVA" && t.aplicaATienda,
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -28,6 +38,13 @@ export default async function TiendaPage() {
       <p className="mt-4 max-w-2xl text-muted-foreground">
         Trabajos ya hechos, listos para comprar al instante: sin cotización, con precio y stock fijos.
       </p>
+
+      {recargoFestivoTienda && (
+        <p className="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-medium text-primary">
+          Recargo por {recargoFestivoTienda.nombre.toLowerCase()}: +{recargoFestivoTienda.recargoPct}% sobre
+          el precio mostrado.
+        </p>
+      )}
 
       <TiendaGrid productos={productos} categorias={categorias} sesionActiva={Boolean(sesion)} />
     </div>

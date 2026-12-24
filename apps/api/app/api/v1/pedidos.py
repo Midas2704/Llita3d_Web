@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import Principal, get_current_cliente, get_current_principal, require_roles
 from app.api.v1.configuracion import obtener_configuracion_pagos
+from app.api.v1.tarifas_dinamicas import calcular_recargo
 from app.core.audit import registrar_auditoria
 from app.core.config import settings
 from app.core.rate_limit import client_ip
@@ -134,7 +135,15 @@ def comprar_directo(
     pagar (ver POST /pedidos/{id}/pago)."""
     _requerir_email_verificado(cliente)
     referencia = _generar_referencia_pedido()
-    total = round(payload.precioUnitario * payload.cantidad, 2)
+    total_base = round(payload.precioUnitario * payload.cantidad, 2)
+    recargo_pct, recargo_detalle, _ = calcular_recargo(
+        db,
+        tipo_pedido="tienda",
+        fecha_entrega_deseada=None,
+        cantidad_piezas=payload.cantidad,
+        tipo_producto=payload.productoNombre,
+    )
+    total = round(total_base * (1 + recargo_pct / 100), 2)
     pedido = Pedido(
         referencia=referencia,
         cliente_id=cliente.id,
@@ -144,6 +153,8 @@ def comprar_directo(
         estado=EstadoPedido.COTIZADO,
         origen=OrigenPedido.TIENDA,
         total=total,
+        recargo_dinamico_pct=recargo_pct or None,
+        recargo_dinamico_detalle=recargo_detalle,
     )
     db.add(pedido)
     db.flush()
@@ -152,13 +163,10 @@ def comprar_directo(
             pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO, nota="Compra inmediata desde /tienda."
         )
     )
-    db.add(
-        EventoHistorialPedido(
-            pedido_id=pedido.id,
-            estado=EstadoPedido.COTIZADO,
-            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", "."),
-        )
-    )
+    nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".")
+    if recargo_pct:
+        nota_cotizado += f" (incluye recargo dinámico +{recargo_pct:g}%: {recargo_detalle})"
+    db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
 
@@ -176,7 +184,7 @@ def comprar_carrito(
     asumen un solo producto por pedido."""
     _requerir_email_verificado(cliente)
     items = payload.items
-    total = round(sum(item.precioUnitario * item.cantidad for item in items), 2)
+    total_base = round(sum(item.precioUnitario * item.cantidad for item in items), 2)
     cantidad_total = sum(item.cantidad for item in items)
     if len(items) == 1:
         producto_slug = items[0].productoSlug
@@ -184,6 +192,15 @@ def comprar_carrito(
     else:
         producto_slug = "carrito"
         producto_nombre = f"{items[0].productoNombre} y {len(items) - 1} producto(s) más"
+
+    recargo_pct, recargo_detalle, _ = calcular_recargo(
+        db,
+        tipo_pedido="tienda",
+        fecha_entrega_deseada=None,
+        cantidad_piezas=cantidad_total,
+        tipo_producto=producto_nombre,
+    )
+    total = round(total_base * (1 + recargo_pct / 100), 2)
 
     referencia = _generar_referencia_pedido()
     pedido = Pedido(
@@ -195,6 +212,8 @@ def comprar_carrito(
         estado=EstadoPedido.COTIZADO,
         total=total,
         origen=OrigenPedido.TIENDA,
+        recargo_dinamico_pct=recargo_pct or None,
+        recargo_dinamico_detalle=recargo_detalle,
     )
     db.add(pedido)
     db.flush()
@@ -216,13 +235,10 @@ def comprar_carrito(
             nota="Compra inmediata desde el carrito de /tienda.",
         )
     )
-    db.add(
-        EventoHistorialPedido(
-            pedido_id=pedido.id,
-            estado=EstadoPedido.COTIZADO,
-            nota=f"Precio fijo de tienda: ${total:,.0f}".replace(",", "."),
-        )
-    )
+    nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".")
+    if recargo_pct:
+        nota_cotizado += f" (incluye recargo dinámico +{recargo_pct:g}%: {recargo_detalle})"
+    db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
 

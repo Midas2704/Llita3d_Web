@@ -27,6 +27,7 @@ import {
   Radio,
   FileText,
   Info,
+  TrendingUp,
 } from "lucide-react";
 
 // E03 CRM: "Clientes" y "Oportunidades" son visibles para SUPERADMIN, COMERCIAL y CRM.
@@ -97,6 +98,12 @@ const links = [
     label: "Términos y condiciones",
     icon: FileText,
     roles: ["SUPERADMIN"],
+  },
+  {
+    href: "/admin/configuracion/tarifas-dinamicas",
+    label: "Tarifas dinámicas",
+    icon: TrendingUp,
+    roles: ["SUPERADMIN", "COMERCIAL"],
   },
 ];
 
