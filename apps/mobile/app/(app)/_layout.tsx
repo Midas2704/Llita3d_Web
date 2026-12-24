@@ -3,10 +3,12 @@ import { ActivityIndicator, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../src/context/AuthContext";
 import { usePushNotifications } from "../../src/notifications/usePushNotifications";
-import { color, font } from "../../src/theme/tokens";
+import { font } from "../../src/theme/tokens";
+import { useThemeColors } from "../../src/theme/ThemeContext";
 
 export default function AppLayout() {
   const { usuario, cargando } = useAuth();
+  const color = useThemeColors();
   usePushNotifications(!!usuario);
 
   if (cargando) {

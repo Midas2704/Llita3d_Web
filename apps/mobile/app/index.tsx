@@ -1,10 +1,11 @@
 import { Redirect } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import { useAuth } from "../src/context/AuthContext";
-import { color } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 
 export default function Index() {
   const { usuario, cargando } = useAuth();
+  const color = useThemeColors();
 
   if (cargando) {
     return (

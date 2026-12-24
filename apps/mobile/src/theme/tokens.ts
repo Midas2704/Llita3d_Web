@@ -1,9 +1,34 @@
-// Tokens de diseño de la app de staff. El azul coincide con el --primary de
-// apps/web (hsl(213 94% 58%) ≈ #2F8AF8, el mismo que usa el template de
-// email en apps/api/app/services/email.py). El resto de la paleta es
-// propia de esta app: fondo oscuro para una herramienta de uso prolongado
-// en bodega/taller, no el tema claro de la web pública.
-export const color = {
+// Tokens de diseño de la app de staff. Hay dos paletas ("oscuro" y "pastel"),
+// elegidas en src/theme/ThemeContext.tsx y persistidas por el usuario. El
+// azul de marca (#2F8AF8) se mantiene en ambas para botones/acentos; lo que
+// cambia es el fondo/superficies. "pastelRotation" da varios tonos pastel
+// para que tarjetas consecutivas (pedidos, inventario, etc.) no se vean
+// todas iguales, como pidió Jefa ("muchos colores").
+export type Colors = {
+  primary: string;
+  primaryDark: string;
+  primarySoft: string;
+  bg: string;
+  bgElevated: string;
+  bgCard: string;
+  border: string;
+  text: string;
+  textMuted: string;
+  textFaint: string;
+  success: string;
+  successSoft: string;
+  warning: string;
+  warningSoft: string;
+  danger: string;
+  dangerSoft: string;
+  info: string;
+  infoSoft: string;
+  violet: string;
+  violetSoft: string;
+  pastelRotation: readonly string[];
+};
+
+export const darkColors: Colors = {
   primary: "#2F8AF8",
   primaryDark: "#1D6FE0",
   primarySoft: "rgba(47, 138, 248, 0.14)",
@@ -27,7 +52,42 @@ export const color = {
   infoSoft: "rgba(56, 189, 248, 0.14)",
   violet: "#8B5CF6",
   violetSoft: "rgba(139, 92, 246, 0.14)",
+
+  // En oscuro todas las tarjetas comparten el mismo tono: sin rotación visible.
+  pastelRotation: ["#1B1B26"],
 } as const;
+
+export const pastelColors: Colors = {
+  primary: "#2F8AF8",
+  primaryDark: "#1D6FE0",
+  primarySoft: "#DCEAFC",
+
+  bg: "#FDF5FA",
+  bgElevated: "#F6E9F2",
+  bgCard: "#FBD9E8",
+  border: "#E7C3DA",
+
+  text: "#3A2E3D",
+  textMuted: "#6E5C68",
+  textFaint: "#9A8B96",
+
+  success: "#1F8A5C",
+  successSoft: "#CFF3E0",
+  warning: "#B5790F",
+  warningSoft: "#FBE8C6",
+  danger: "#C23A63",
+  dangerSoft: "#F9D6E1",
+  info: "#1F7FA8",
+  infoSoft: "#CFEBF8",
+  violet: "#7A4FDB",
+  violetSoft: "#E6DBFB",
+
+  // Rosa pastel, celeste, verde menta y morado suave, rotados entre tarjetas.
+  pastelRotation: ["#FBD9E8", "#CFE8F7", "#D3F3E0", "#E3D6F7"],
+} as const;
+
+/** @deprecated usa `useThemeColors()` para que respete el tema elegido. Se mantiene para código que aún no migró. */
+export const color: Colors = darkColors;
 
 export const spacing = {
   xs: 4,

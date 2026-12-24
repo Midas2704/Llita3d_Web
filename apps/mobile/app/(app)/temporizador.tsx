@@ -28,9 +28,12 @@ import {
   type Temporizador,
 } from "../../src/lib/temporizador";
 import type { Pedido } from "../../src/types";
-import { color, font, radius, spacing } from "../../src/theme/tokens";
+import { font, radius, spacing, type Colors } from "../../src/theme/tokens";
+import { useThemeColors } from "../../src/theme/ThemeContext";
 
 export default function TemporizadorScreen() {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   const [activo, setActivo] = useState<Temporizador | null | undefined>(undefined);
   const [ahora, setAhora] = useState(Date.now());
 
@@ -356,7 +359,8 @@ export default function TemporizadorScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function crearEstilos(color: Colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: color.bg },
   centro: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: color.bg },
   titulo: { color: color.text, fontFamily: font.bold, fontSize: 18, marginBottom: spacing.sm },
@@ -436,4 +440,5 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   opcionPedido: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: color.border },
-});
+  });
+}

@@ -6,9 +6,12 @@ import { puedeVerInventario } from "../../src/api/auth";
 import { useAuth } from "../../src/context/AuthContext";
 import { RetryView } from "../../src/components/RetryView";
 import { SkeletonLista } from "../../src/components/Skeleton";
-import { color, font, radius, spacing } from "../../src/theme/tokens";
+import { font, radius, spacing, type Colors } from "../../src/theme/tokens";
+import { useThemeColors } from "../../src/theme/ThemeContext";
 
 export default function InventarioScreen() {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   const { usuario } = useAuth();
   const autorizado = usuario ? puedeVerInventario(usuario.roles) : false;
   const [items, setItems] = useState<ItemInventario[] | null>(null);
@@ -87,7 +90,8 @@ export default function InventarioScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function crearEstilos(color: Colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: color.bg },
   centro: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.sm },
   avisoTitulo: { fontSize: 18, fontFamily: font.semibold, color: color.text },
@@ -109,4 +113,5 @@ const styles = StyleSheet.create({
   detalle: { color: color.textMuted, fontFamily: font.regular, fontSize: 12 },
   gramos: { color: color.textMuted, fontFamily: font.medium, fontSize: 12, marginTop: 4 },
   gramosAlerta: { color: color.danger, fontFamily: font.semibold },
-});
+  });
+}

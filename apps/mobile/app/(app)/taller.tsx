@@ -7,7 +7,8 @@ import { useAuth } from "../../src/context/AuthContext";
 import { RetryView } from "../../src/components/RetryView";
 import { SkeletonLista } from "../../src/components/Skeleton";
 import { formatoFecha } from "../../src/lib/tiempo";
-import { color, font, radius, spacing } from "../../src/theme/tokens";
+import { font, radius, spacing, type Colors } from "../../src/theme/tokens";
+import { useThemeColors } from "../../src/theme/ThemeContext";
 
 const ESTADOS_ACTIVOS = ["EN_COLA", "IMPRIMIENDO"];
 
@@ -19,6 +20,8 @@ const ETIQUETA_ESTADO_TALLER: Record<string, string> = {
 };
 
 export default function TallerScreen() {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   const { usuario } = useAuth();
   const autorizado = usuario ? puedeVerTaller(usuario.roles) : false;
   const [ordenes, setOrdenes] = useState<OrdenTaller[] | null>(null);
@@ -99,7 +102,8 @@ export default function TallerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function crearEstilos(color: Colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: color.bg },
   centro: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.sm },
   avisoTitulo: { fontSize: 18, fontFamily: font.semibold, color: color.text },
@@ -121,4 +125,5 @@ const styles = StyleSheet.create({
   badgeEnCola: { backgroundColor: color.infoSoft },
   badgeImprimiendo: { backgroundColor: color.violetSoft },
   badgeTexto: { color: color.text, fontFamily: font.semibold, fontSize: 12 },
-});
+  });
+}

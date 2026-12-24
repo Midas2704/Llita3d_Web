@@ -16,9 +16,12 @@ import { RetryView } from "../../src/components/RetryView";
 import { SkeletonTarjeta } from "../../src/components/Skeleton";
 import { esHoy } from "../../src/lib/tiempo";
 import type { Pedido } from "../../src/types";
-import { color, font, radius, spacing } from "../../src/theme/tokens";
+import { font, radius, spacing, type Colors } from "../../src/theme/tokens";
+import { useThemeColors } from "../../src/theme/ThemeContext";
 
 export default function DashboardScreen() {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   const { usuario } = useAuth();
   const autorizado = usuario ? puedeGestionarPedidos(usuario.roles) : false;
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
@@ -94,6 +97,7 @@ export default function DashboardScreen() {
       ) : (
         <View style={styles.grid}>
           <TarjetaResumen
+            indice={0}
             icono="sparkles"
             tono={color.primary}
             valor={resumen.nuevosHoy}
@@ -101,6 +105,7 @@ export default function DashboardScreen() {
             onPress={() => router.push("/(app)/pedidos")}
           />
           <TarjetaResumen
+            indice={1}
             icono="document-text"
             tono={color.info}
             valor={resumen.pendientesCotizar}
@@ -108,6 +113,7 @@ export default function DashboardScreen() {
             onPress={() => router.push("/(app)/pedidos")}
           />
           <TarjetaResumen
+            indice={2}
             icono="card"
             tono={color.warning}
             valor={resumen.pagosPorConfirmar}
@@ -116,6 +122,7 @@ export default function DashboardScreen() {
             onPress={() => router.push("/(app)/pedidos")}
           />
           <TarjetaResumen
+            indice={3}
             icono="construct"
             tono={color.violet}
             valor={resumen.enProduccion}
@@ -140,6 +147,7 @@ function TarjetaResumen({
   etiqueta,
   urgente,
   onPress,
+  indice,
 }: {
   icono: keyof typeof Ionicons.glyphMap;
   tono: string;
@@ -147,9 +155,17 @@ function TarjetaResumen({
   etiqueta: string;
   urgente?: boolean;
   onPress: () => void;
+  indice: number;
 }) {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
+  const fondoTarjeta = color.pastelRotation[indice % color.pastelRotation.length];
   return (
-    <TouchableOpacity style={styles.tarjeta} onPress={onPress} activeOpacity={0.8}>
+    <TouchableOpacity
+      style={[styles.tarjeta, { backgroundColor: fondoTarjeta }]}
+      onPress={onPress}
+      activeOpacity={0.8}
+    >
       <View style={[styles.iconoFondo, { backgroundColor: `${tono}22` }]}>
         <Ionicons name={icono} size={20} color={tono} />
       </View>
@@ -160,7 +176,8 @@ function TarjetaResumen({
   );
 }
 
-const styles = StyleSheet.create({
+function crearEstilos(color: Colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: color.bg },
   centro: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.sm },
   saludo: { color: color.text, fontSize: 22, fontFamily: font.bold },
@@ -206,4 +223,5 @@ const styles = StyleSheet.create({
   fabTexto: { color: "#fff", fontFamily: font.semibold, fontSize: 15 },
   avisoTitulo: { color: color.text, fontSize: 18, fontFamily: font.semibold, textAlign: "center" },
   avisoTexto: { color: color.textMuted, textAlign: "center", fontFamily: font.regular },
-});
+  });
+}

@@ -12,9 +12,14 @@ la misma API FastAPI que usa `apps/web` (`apps/api`), vía JWT.
 
 - **Diseño** (`src/theme/tokens.ts`): azul de marca `#2F8AF8` (el mismo
   `--primary` de `apps/web` y de los emails de `apps/api/app/services/email.py`),
-  fondo oscuro `#0A0A0F`, tipografía Inter (`@expo-google-fonts/inter`),
-  ícono y splash con el isotipo real (`apps/web/public/logo-icon.jpg`),
-  transiciones con `react-native-reanimated`.
+  tipografía Inter (`@expo-google-fonts/inter`), ícono y splash con el
+  isotipo real (`apps/web/public/logo-icon.jpg`), transiciones con
+  `react-native-reanimada`.
+- **Selector de tema** (`src/theme/ThemeContext.tsx`, botón en Perfil):
+  alterna entre el tema oscuro (`#0A0A0F`) y un tema pastel (rosa, celeste,
+  verde menta y morado suave, rotados entre tarjetas consecutivas en vez de
+  un solo color plano), persistido en `AsyncStorage`. Las pantallas calculan
+  sus estilos con `useThemeColors()` en vez de tener los colores fijos.
 - **Navegación por tabs** (`app/(app)/_layout.tsx`): Inicio, Pedidos, Taller,
   Inventario, Perfil, con íconos (`@expo/vector-icons`).
 - **Dashboard** (`app/(app)/index.tsx`): resumen del día (pedidos nuevos hoy,

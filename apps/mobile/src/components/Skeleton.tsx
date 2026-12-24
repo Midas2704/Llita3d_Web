@@ -6,9 +6,12 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import { color, radius } from "../theme/tokens";
+import { radius, type Colors } from "../theme/tokens";
+import { useThemeColors } from "../theme/ThemeContext";
 
 function SkeletonBlock({ style }: { style?: object }) {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   const opacidad = useSharedValue(0.4);
 
   useEffect(() => {
@@ -21,6 +24,8 @@ function SkeletonBlock({ style }: { style?: object }) {
 }
 
 export function SkeletonTarjetaPedido() {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   return (
     <View style={styles.tarjeta}>
       <View style={{ flex: 1, gap: 8 }}>
@@ -44,6 +49,8 @@ export function SkeletonLista({ filas = 6 }: { filas?: number }) {
 }
 
 export function SkeletonTarjeta({ alto = 90 }: { alto?: number }) {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   return (
     <View style={[styles.tarjetaSimple, { height: alto }]}>
       <SkeletonBlock style={{ width: "60%", height: 14 }} />
@@ -52,21 +59,23 @@ export function SkeletonTarjeta({ alto = 90 }: { alto?: number }) {
   );
 }
 
-const styles = StyleSheet.create({
-  bloque: { backgroundColor: color.border, borderRadius: radius.sm },
-  tarjeta: {
-    backgroundColor: color.bgCard,
-    borderRadius: radius.md,
-    padding: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-  },
-  tarjetaSimple: {
-    backgroundColor: color.bgCard,
-    borderRadius: radius.md,
-    padding: 14,
-    justifyContent: "center",
-  },
-});
+function crearEstilos(color: Colors) {
+  return StyleSheet.create({
+    bloque: { backgroundColor: color.border, borderRadius: radius.sm },
+    tarjeta: {
+      backgroundColor: color.bgCard,
+      borderRadius: radius.md,
+      padding: 14,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 10,
+    },
+    tarjetaSimple: {
+      backgroundColor: color.bgCard,
+      borderRadius: radius.md,
+      padding: 14,
+      justifyContent: "center",
+    },
+  });
+}

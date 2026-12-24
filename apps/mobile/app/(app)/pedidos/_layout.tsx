@@ -1,7 +1,8 @@
 import { Stack } from "expo-router";
-import { color } from "../../../src/theme/tokens";
+import { useThemeColors } from "../../../src/theme/ThemeContext";
 
 export default function PedidosLayout() {
+  const color = useThemeColors();
   return (
     <Stack
       screenOptions={{

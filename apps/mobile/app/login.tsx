@@ -13,9 +13,12 @@ import {
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useAuth } from "../src/context/AuthContext";
-import { color, font, radius, spacing } from "../src/theme/tokens";
+import { font, radius, spacing, type Colors } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 
 export default function LoginScreen() {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   const { usuario, iniciarSesion } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -89,7 +92,8 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function crearEstilos(color: Colors) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: color.bg,
@@ -141,4 +145,5 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   botonTexto: { color: "#fff", fontFamily: font.semibold, fontSize: 16 },
-});
+  });
+}

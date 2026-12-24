@@ -4,12 +4,15 @@ import { Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { guardarMaquinas, obtenerMaquinas, type Maquina } from "../../src/lib/maquinas";
-import { color, font, radius, spacing } from "../../src/theme/tokens";
+import { font, radius, spacing, type Colors } from "../../src/theme/tokens";
+import { useThemeColors } from "../../src/theme/ThemeContext";
 
 // Config local (AsyncStorage, sin backend) de cuántas unidades caben en un
 // lote/placa de cada impresora. La usa el Temporizador de impresión para
 // calcular cuántos lotes hacen falta.
 export default function MaquinasScreen() {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   const [maquinas, setMaquinas] = useState<Maquina[] | null>(null);
 
   useEffect(() => {
@@ -92,7 +95,8 @@ export default function MaquinasScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function crearEstilos(color: Colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: color.bg },
   ayuda: { color: color.textMuted, fontFamily: font.regular, fontSize: 13, padding: spacing.md, paddingBottom: 0 },
   tarjeta: {
@@ -137,4 +141,5 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   botonAgregarTexto: { color: "#fff", fontFamily: font.semibold },
-});
+  });
+}

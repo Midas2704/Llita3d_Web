@@ -17,9 +17,12 @@ import { listarClientes, type Cliente } from "../../../src/api/clientes";
 import { crearPedido } from "../../../src/api/pedidos";
 import { useDebounce } from "../../../src/hooks/useDebounce";
 import { SkeletonLista } from "../../../src/components/Skeleton";
-import { color, font, radius, spacing } from "../../../src/theme/tokens";
+import { font, radius, spacing, type Colors } from "../../../src/theme/tokens";
+import { useThemeColors } from "../../../src/theme/ThemeContext";
 
 export default function NuevoPedidoScreen() {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   const [clientes, setClientes] = useState<Cliente[] | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const busquedaDebounced = useDebounce(busqueda, 250);
@@ -184,7 +187,8 @@ export default function NuevoPedidoScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function crearEstilos(color: Colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: color.bg },
   etiqueta: { fontSize: 13, fontFamily: font.semibold, color: color.textMuted },
   inputConIcono: {
@@ -240,4 +244,5 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   botonTexto: { color: "#fff", fontFamily: font.semibold },
-});
+  });
+}

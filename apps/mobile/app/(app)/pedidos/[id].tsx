@@ -28,9 +28,12 @@ import { abrirWhatsApp } from "../../../src/lib/whatsapp";
 import { agregarEventoCalendario } from "../../../src/lib/calendario";
 import { formatoCLP, formatoFecha } from "../../../src/lib/tiempo";
 import { ESTADOS_PEDIDO, ETIQUETA_ESTADO, type EstadoPedido, type Pedido } from "../../../src/types";
-import { color, font, radius, spacing } from "../../../src/theme/tokens";
+import { font, radius, spacing, type Colors } from "../../../src/theme/tokens";
+import { useThemeColors } from "../../../src/theme/ThemeContext";
 
 export default function DetallePedidoScreen() {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   const { id } = useLocalSearchParams<{ id: string }>();
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [telefonoCliente, setTelefonoCliente] = useState<string | null>(null);
@@ -440,7 +443,8 @@ export default function DetallePedidoScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function crearEstilos(color: Colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: color.bg },
   encabezado: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   referencia: { fontSize: 20, fontFamily: font.bold, color: color.text },
@@ -514,4 +518,5 @@ const styles = StyleSheet.create({
     color: color.text,
     fontFamily: font.regular,
   },
-});
+  });
+}

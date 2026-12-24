@@ -20,7 +20,8 @@ import { useAuth } from "../../../src/context/AuthContext";
 import { useDebounce } from "../../../src/hooks/useDebounce";
 import { tiempoRelativo, formatoCLP } from "../../../src/lib/tiempo";
 import type { EstadoPedido, Pedido } from "../../../src/types";
-import { color, font, radius, spacing } from "../../../src/theme/tokens";
+import { font, radius, spacing, type Colors } from "../../../src/theme/tokens";
+import { useThemeColors } from "../../../src/theme/ThemeContext";
 
 type Grupo = "TODOS" | "NUEVOS" | "EN_PROCESO" | "LISTOS" | "ENTREGADOS";
 
@@ -47,6 +48,8 @@ const TABS: { clave: Grupo; etiqueta: string }[] = [
 ];
 
 export default function ListaPedidosScreen() {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   const { usuario, cerrarSesion } = useAuth();
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
   const [grupo, setGrupo] = useState<Grupo>("TODOS");
@@ -162,9 +165,15 @@ export default function ListaPedidosScreen() {
           ListEmptyComponent={
             <Text style={styles.vacio}>No hay pedidos{grupo !== "TODOS" ? " en este grupo" : ""}.</Text>
           }
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => (
             <Link href={`/(app)/pedidos/${item.id}`} asChild>
-              <TouchableOpacity style={styles.tarjeta} activeOpacity={0.8}>
+              <TouchableOpacity
+                style={[
+                  styles.tarjeta,
+                  { backgroundColor: color.pastelRotation[index % color.pastelRotation.length] },
+                ]}
+                activeOpacity={0.8}
+              >
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.referencia}>{item.referencia}</Text>
                   <Text style={styles.producto} numberOfLines={1}>
@@ -202,6 +211,8 @@ function FiltroChip({
   onPress: () => void;
   etiqueta: string;
 }) {
+  const color = useThemeColors();
+  const styles = crearEstilos(color);
   return (
     <TouchableOpacity onPress={onPress} style={[styles.chip, activo && styles.chipActivo]}>
       <Text style={[styles.chipTexto, activo && styles.chipTextoActivo]}>{etiqueta}</Text>
@@ -209,7 +220,8 @@ function FiltroChip({
   );
 }
 
-const styles = StyleSheet.create({
+function crearEstilos(color: Colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: color.bg },
   centro: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.sm },
   buscador: {
@@ -276,4 +288,5 @@ const styles = StyleSheet.create({
   avisoTexto: { textAlign: "center", color: color.textMuted, fontFamily: font.regular },
   botonSecundario: { marginTop: 12, paddingHorizontal: 16, paddingVertical: 10 },
   botonSecundarioTexto: { color: color.primary, fontFamily: font.semibold },
-});
+  });
+}

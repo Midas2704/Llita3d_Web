@@ -12,7 +12,7 @@ import {
 } from "@expo-google-fonts/inter";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AuthProvider } from "../src/context/AuthContext";
-import { color } from "../src/theme/tokens";
+import { ThemeProvider, useThemeColors, useTema } from "../src/theme/ThemeContext";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -40,22 +40,35 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <AuthProvider>
-        <StatusBar style="light" backgroundColor={color.bg} />
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: color.bgElevated },
-            headerTintColor: color.text,
-            headerShadowVisible: false,
-            contentStyle: { backgroundColor: color.bg },
-            animation: "fade_from_bottom",
-          }}
-        >
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="login" options={{ headerShown: false }} />
-          <Stack.Screen name="(app)" options={{ headerShown: false }} />
-        </Stack>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <RootStack />
+        </AuthProvider>
+      </ThemeProvider>
     </GestureHandlerRootView>
+  );
+}
+
+function RootStack() {
+  const color = useThemeColors();
+  const { tema } = useTema();
+
+  return (
+    <>
+      <StatusBar style={tema === "pastel" ? "dark" : "light"} backgroundColor={color.bg} />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: color.bgElevated },
+          headerTintColor: color.text,
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: color.bg },
+          animation: "fade_from_bottom",
+        }}
+      >
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="(app)" options={{ headerShown: false }} />
+      </Stack>
+    </>
   );
 }
