@@ -140,6 +140,27 @@ export type ItemPedido = {
   subtotal: number;
 };
 
+export type CategoriaFavorita = {
+  categoriaSlug: string;
+  nombre: string;
+  cantidad: number;
+};
+
+export type DireccionUsada = {
+  // region=null es "Retiro en taller / Sin envío".
+  region: string | null;
+  vecesUsada: number;
+  ultimaVez: string;
+};
+
+export type EstadisticasCliente = {
+  totalGastado: number;
+  numeroPedidos: number;
+  pedidosCompletados: number;
+  categoriasFavoritas: CategoriaFavorita[];
+  direccionesUsadas: DireccionUsada[];
+};
+
 export type Pedido = {
   id: string;
   referencia: string;

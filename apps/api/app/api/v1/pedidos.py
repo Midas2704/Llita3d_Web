@@ -13,6 +13,7 @@ from app.core.audit import registrar_auditoria
 from app.core.config import settings
 from app.core.rate_limit import client_ip
 from app.db.base import get_db
+from app.models.catalogo import CategoriaCatalogo, ProductoCatalogo, ProductoTienda
 from app.models.comercial import (
     METODOS_PAGO_HABILITADOS,
     CalificacionPedido,
@@ -32,9 +33,12 @@ from app.schemas.comercial import (
     ActualizarEnvioPedidoRequest,
     ActualizarEstadoPedidoRequest,
     CalificarPedidoRequest,
+    CategoriaFavoritaResponse,
     CompraCarritoRequest,
     CompraDirectaRequest,
     CrearPedidoRequest,
+    DireccionUsadaResponse,
+    EstadisticasClienteResponse,
     IniciarPagoRequest,
     MercadoPagoPreferenceResponse,
     OpcionesPagoResponse,
@@ -240,6 +244,74 @@ def mias(
     stmt = _query_base(db).where(Pedido.cliente_id == cliente.id).order_by(Pedido.created_at.desc())
     pedidos = db.scalars(stmt).unique().all()
     return [PedidoResponse.from_model(p) for p in pedidos]
+
+
+@router.get("/mias/estadisticas", response_model=EstadisticasClienteResponse)
+def mis_estadisticas(
+    cliente: Cliente = Depends(get_current_cliente), db: Session = Depends(get_db)
+) -> EstadisticasClienteResponse:
+    """Estadísticas del cliente para /mi-cuenta: gasto total, pedidos,
+    categorías favoritas y regiones de envío usadas. Todo derivado de sus
+    pedidos ya existentes (sin tabla nueva): no hay campo "material" a nivel
+    de producto en el catálogo, así que esto no incluye materiales más
+    usados (quedaría pendiente de un cambio de modelo aparte)."""
+    stmt = _query_base(db).where(Pedido.cliente_id == cliente.id).order_by(Pedido.created_at.desc())
+    pedidos = db.scalars(stmt).unique().all()
+
+    slugs = {p.producto_slug for p in pedidos} | {i.producto_slug for p in pedidos for i in p.items}
+    categoria_por_slug: dict[str, str] = {}
+    if slugs:
+        for slug, categoria in db.execute(
+            select(ProductoCatalogo.slug, ProductoCatalogo.categoria_slug).where(
+                ProductoCatalogo.slug.in_(slugs)
+            )
+        ).all():
+            categoria_por_slug[slug] = categoria
+        for slug, categoria in db.execute(
+            select(ProductoTienda.id, ProductoTienda.categoria_slug).where(ProductoTienda.id.in_(slugs))
+        ).all():
+            categoria_por_slug.setdefault(slug, categoria)
+
+    nombre_por_categoria: dict[str, str] = {
+        c.slug: c.nombre for c in db.scalars(select(CategoriaCatalogo)).all()
+    }
+
+    conteo_categorias: dict[str, int] = {}
+    for pedido in pedidos:
+        slugs_pedido = {pedido.producto_slug} | {i.producto_slug for i in pedido.items}
+        for slug in slugs_pedido:
+            categoria = categoria_por_slug.get(slug)
+            if categoria:
+                conteo_categorias[categoria] = conteo_categorias.get(categoria, 0) + pedido.cantidad
+
+    categorias_favoritas = [
+        CategoriaFavoritaResponse(
+            categoriaSlug=slug, nombre=nombre_por_categoria.get(slug, slug), cantidad=cantidad
+        )
+        for slug, cantidad in sorted(conteo_categorias.items(), key=lambda kv: kv[1], reverse=True)[:5]
+    ]
+
+    direcciones: dict[str | None, dict] = {}
+    for pedido in pedidos:
+        info = direcciones.setdefault(pedido.region_envio, {"veces": 0, "ultima": pedido.created_at})
+        info["veces"] += 1
+        if pedido.created_at > info["ultima"]:
+            info["ultima"] = pedido.created_at
+    direcciones_usadas = [
+        DireccionUsadaResponse(region=region, vecesUsada=info["veces"], ultimaVez=info["ultima"])
+        for region, info in sorted(direcciones.items(), key=lambda kv: kv[1]["ultima"], reverse=True)
+    ]
+
+    pagos_confirmados = (p for pedido in pedidos for p in pedido.pagos if p.confirmado_en is not None)
+    total_gastado = round(sum(float(p.monto_saldado) for p in pagos_confirmados), 2)
+
+    return EstadisticasClienteResponse(
+        totalGastado=total_gastado,
+        numeroPedidos=len(pedidos),
+        pedidosCompletados=sum(1 for p in pedidos if p.estado == EstadoPedido.ENTREGADO),
+        categoriasFavoritas=categorias_favoritas,
+        direccionesUsadas=direcciones_usadas,
+    )
 
 
 def _obtener_o_404(db: Session, pedido_id: str) -> Pedido:

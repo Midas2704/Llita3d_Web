@@ -287,3 +287,28 @@ class SubmissionResponse(BaseModel):
     referencia: str
     tipo: TipoSubmission
     recibidoEn: datetime
+
+
+class CategoriaFavoritaResponse(BaseModel):
+    categoriaSlug: str
+    nombre: str
+    cantidad: int
+
+
+class DireccionUsadaResponse(BaseModel):
+    # region=None representa "Retiro en taller / Sin envío".
+    region: str | None
+    vecesUsada: int
+    ultimaVez: datetime
+
+
+class EstadisticasClienteResponse(BaseModel):
+    """Estadísticas de un cliente para /mi-cuenta, derivadas por completo de
+    sus pedidos existentes (sin tabla nueva): gasto total, pedidos, categorías
+    favoritas y regiones de envío usadas (para reutilizar al pagar)."""
+
+    totalGastado: float
+    numeroPedidos: int
+    pedidosCompletados: int
+    categoriasFavoritas: list[CategoriaFavoritaResponse]
+    direccionesUsadas: list[DireccionUsadaResponse]
