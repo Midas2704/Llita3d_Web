@@ -1,4 +1,13 @@
+from datetime import datetime, timezone
+
 from pydantic import BaseModel, Field
+
+DIAS_PRODUCTO_NUEVO = 30
+STOCK_BAJO_UMBRAL = 3
+
+
+def _es_nuevo(creado_en: datetime, ahora: datetime) -> bool:
+    return (ahora - creado_en).days < DIAS_PRODUCTO_NUEVO
 
 
 class CategoriaCatalogoResponse(BaseModel):
@@ -56,9 +65,14 @@ class ProductoResponse(BaseModel):
     imagenes: list[str]
     destacado: bool
     visible: bool
+    esNuevo: bool
+    esPopular: bool
 
     @classmethod
-    def from_model(cls, producto) -> "ProductoResponse":
+    def from_model(
+        cls, producto, *, ahora: datetime | None = None, es_popular: bool = False
+    ) -> "ProductoResponse":
+        ahora = ahora or datetime.now(timezone.utc)
         return cls(
             slug=producto.slug,
             nombre=producto.nombre,
@@ -75,6 +89,8 @@ class ProductoResponse(BaseModel):
             imagenes=producto.imagenes,
             destacado=producto.destacado,
             visible=producto.visible,
+            esNuevo=_es_nuevo(producto.creado_en, ahora),
+            esPopular=es_popular,
         )
 
 
@@ -126,9 +142,15 @@ class ProductoTiendaResponse(BaseModel):
     imagen: str | None
     visible: bool
     creadoEn: str
+    esNuevo: bool
+    esPopular: bool
+    stockBajo: bool
 
     @classmethod
-    def from_model(cls, producto) -> "ProductoTiendaResponse":
+    def from_model(
+        cls, producto, *, ahora: datetime | None = None, es_popular: bool = False
+    ) -> "ProductoTiendaResponse":
+        ahora = ahora or datetime.now(timezone.utc)
         return cls(
             id=producto.id,
             nombre=producto.nombre,
@@ -142,6 +164,9 @@ class ProductoTiendaResponse(BaseModel):
             imagen=producto.imagen,
             visible=producto.visible,
             creadoEn=producto.creado_en.isoformat(),
+            esNuevo=_es_nuevo(producto.creado_en, ahora),
+            esPopular=es_popular,
+            stockBajo=producto.stock <= STOCK_BAJO_UMBRAL,
         )
 
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import PlaceholderImage from "@/components/PlaceholderImage";
+import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
 import ComprarButton from "@/components/tienda/ComprarButton";
 import {
@@ -80,12 +81,20 @@ export default function TiendaGrid({
                 key={p.id}
                 className="overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
               >
-                {p.imagen ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.imagen} alt={p.nombre} className="h-44 w-full bg-background object-contain" />
-                ) : (
-                  <PlaceholderImage seed={p.id} label={p.nombre} className="h-44 w-full" />
-                )}
+                <div className="relative">
+                  {p.imagen ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.imagen} alt={p.nombre} className="h-44 w-full bg-background object-contain" />
+                  ) : (
+                    <PlaceholderImage seed={p.id} label={p.nombre} className="h-44 w-full" />
+                  )}
+                  <ProductoBadges
+                    esNuevo={p.esNuevo}
+                    esPopular={p.esPopular}
+                    stockBajo={p.stockBajo}
+                    agotado={p.estado === "AGOTADO" || p.stock === 0}
+                  />
+                </div>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold">{p.nombre}</p>
