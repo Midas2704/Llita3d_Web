@@ -24,6 +24,7 @@ from app.models.comercial import (
     OrigenPedido,
     PagoPedido,
     Pedido,
+    RetiroAgendado,
     TipoPago,
 )
 from app.models.logistica import TarifaEnvio
@@ -31,6 +32,7 @@ from app.models.rbac import RoleName, User
 from app.schemas.comercial import (
     ActualizarEnvioPedidoRequest,
     ActualizarEstadoPedidoRequest,
+    AgendarRetiroRequest,
     CalificarPedidoRequest,
     CompraCarritoRequest,
     CompraDirectaRequest,
@@ -65,6 +67,7 @@ def _query_base(db: Session):
         joinedload(Pedido.historial),
         joinedload(Pedido.pagos),
         joinedload(Pedido.items),
+        joinedload(Pedido.retiro_agendado),
     )
 
 
@@ -778,6 +781,40 @@ def calificar(
     db.add(
         CalificacionPedido(pedido_id=pedido.id, estrellas=payload.estrellas, comentario=payload.comentario)
     )
+    db.commit()
+    return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
+
+
+@router.post("/{pedido_id}/agendar-retiro", response_model=PedidoResponse)
+def agendar_retiro(
+    pedido_id: str,
+    payload: AgendarRetiroRequest,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> PedidoResponse:
+    """El cliente agenda fecha/hora de retiro en persona de un pedido LISTO.
+    Si ya había una agenda (por ejemplo reagendada por el propio cliente),
+    se reemplaza y vuelve a quedar sin confirmar."""
+    pedido = _obtener_o_404(db, pedido_id)
+    if pedido.cliente_id != cliente.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+    if pedido.estado != EstadoPedido.LISTO:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Solo puedes agendar el retiro de un pedido listo.")
+
+    if pedido.retiro_agendado is not None:
+        pedido.retiro_agendado.fecha_retiro = payload.fechaRetiro
+        pedido.retiro_agendado.hora_retiro = payload.horaRetiro
+        pedido.retiro_agendado.notas_cliente = payload.notasCliente
+        pedido.retiro_agendado.confirmado = False
+    else:
+        db.add(
+            RetiroAgendado(
+                pedido_id=pedido.id,
+                fecha_retiro=payload.fechaRetiro,
+                hora_retiro=payload.horaRetiro,
+                notas_cliente=payload.notasCliente,
+            )
+        )
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 

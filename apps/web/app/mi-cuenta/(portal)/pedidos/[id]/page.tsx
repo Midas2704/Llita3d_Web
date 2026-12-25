@@ -7,6 +7,7 @@ import EstadoBadge from "@/components/EstadoBadge";
 import Timeline from "@/components/Timeline";
 import PagoInfo from "@/components/PagoInfo";
 import CalificarPedido from "@/components/mi-cuenta/CalificarPedido";
+import AgendarRetiro from "@/components/mi-cuenta/AgendarRetiro";
 
 export const dynamic = "force-dynamic";
 
@@ -124,6 +125,8 @@ export default async function DetallePedidoPage({ params }: Params) {
           </dl>
         </div>
       )}
+
+      <AgendarRetiro pedido={pedido} />
 
       <CalificarPedido pedido={pedido} />
 

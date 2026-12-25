@@ -194,3 +194,18 @@ export async function calificarPedido(
     body: { estrellas, comentario: comentario || undefined },
   });
 }
+
+// El cliente agenda fecha/hora de retiro en persona de un pedido LISTO
+// (retiro en taller, ver apps/api .../pedidos.py: POST .../agendar-retiro).
+export async function agendarRetiroPedido(
+  id: string,
+  datos: { fechaRetiro: string; horaRetiro: string; notasCliente?: string },
+): Promise<Pedido> {
+  const token = await obtenerTokenCliente();
+  if (!token) throw new Error("No autenticado.");
+  return apiFetch<Pedido>(`/pedidos/${id}/agendar-retiro`, {
+    method: "POST",
+    token,
+    body: { ...datos, notasCliente: datos.notasCliente || undefined },
+  });
+}
