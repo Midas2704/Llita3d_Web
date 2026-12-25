@@ -103,6 +103,12 @@ export default async function SolicitudesAdminPage() {
                     <dd>{s.fechaRequerida}</dd>
                   </div>
                 )}
+                {typeof s.codigoReferido === "string" && s.codigoReferido && (
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Código de referido</dt>
+                    <dd className="font-mono font-semibold">{s.codigoReferido}</dd>
+                  </div>
+                )}
                 {typeof s.mensaje === "string" && s.mensaje && (
                   <div className="sm:col-span-2">
                     <dt className="text-xs text-muted-foreground">Mensaje</dt>

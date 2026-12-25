@@ -1,4 +1,6 @@
 import enum
+import random
+import string
 import uuid
 from datetime import datetime, timezone
 
@@ -15,6 +17,17 @@ def _uuid() -> uuid.UUID:
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def generar_codigo_referido_aleatorio() -> str:
+    sufijo = "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
+    return f"LLITA-{sufijo}"
+
+
+# % de descuento que gana un cliente nuevo al comprar usando un código de
+# referido válido (ver POST /pedidos/compra-directa y /compra-carrito). Solo
+# se aplica una vez por cliente referido (ver ReferidoDescuento).
+DESCUENTO_REFERIDO_PCT = 0.05
 
 
 class EstadoPedido(str, enum.Enum):
@@ -138,6 +151,15 @@ class Cliente(Base):
     token_verificacion_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     token_verificacion_expira: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    # Programa de referidos (ver ReferidoDescuento). codigo_referido se
+    # genera automáticamente al registrarse (ver clientes.py); referido_por_id
+    # queda fijo la primera vez que este cliente usa un código válido de otro
+    # cliente, aunque el descuento en sí se aplique recién en una compra.
+    codigo_referido: Mapped[str | None] = mapped_column(String(20), unique=True, nullable=True, index=True)
+    referido_por_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=True
+    )
 
     pedidos: Mapped[list["Pedido"]] = relationship(back_populates="cliente")
 
@@ -264,6 +286,27 @@ class CalificacionPedido(Base):
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     pedido: Mapped[Pedido] = relationship(back_populates="calificacion")
+
+
+class ReferidoDescuento(Base):
+    """Un registro por cada vez que se aplica el 5% de descuento por
+    referido (ver DESCUENTO_REFERIDO_PCT): qué cliente lo ganó (referido_id),
+    gracias al código de quién (referidor_id) y en qué pedido. Solo puede
+    haber una fila por referido_id (el descuento se aplica una sola vez, en
+    la primera compra que use un código válido)."""
+
+    __tablename__ = "referidos_descuentos"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    referidor_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=False, index=True
+    )
+    referido_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=False, index=True
+    )
+    pedido_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("pedidos.id"), nullable=False)
+    descuento_pct: Mapped[float] = mapped_column(Numeric(5, 4), nullable=False)
+    aplicado_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class Submission(Base):

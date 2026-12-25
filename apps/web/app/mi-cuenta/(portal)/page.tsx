@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { obtenerSesionCliente } from "@/lib/session";
 import { listarPedidosDeCliente } from "@/lib/pedidos";
+import { obtenerMisReferidos } from "@/lib/clientes";
 import EstadoBadge from "@/components/EstadoBadge";
 import RevealGrid from "@/components/RevealGrid";
+import CodigoReferido from "@/components/mi-cuenta/CodigoReferido";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mi cuenta — Llita.3D" };
@@ -11,6 +13,7 @@ export default async function MiCuentaPage() {
   const sesion = await obtenerSesionCliente();
   const pedidos = sesion ? await listarPedidosDeCliente(sesion.email) : [];
   const activos = pedidos.filter((p) => !["ENTREGADO", "CANCELADO"].includes(p.estado));
+  const misReferidos = sesion ? await obtenerMisReferidos() : undefined;
 
   return (
     <div>
@@ -54,6 +57,8 @@ export default async function MiCuentaPage() {
           Ver todos mis pedidos →
         </Link>
       )}
+
+      {misReferidos && <CodigoReferido datos={misReferidos} />}
     </div>
   );
 }
