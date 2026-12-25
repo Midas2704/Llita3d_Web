@@ -17,11 +17,32 @@ export type Producto = {
   descuentoPct?: number | null;
   descuentoVolumen: string;
   plazoEstimado: string;
+  pesoBaseGramos?: number | null;
   imagenes: string[];
   destacado: boolean;
   visible: boolean;
   esNuevo: boolean;
   esPopular: boolean;
+};
+
+// Opciones del configurador en vivo de la ficha de producto (color/escala/acabado).
+export type ColorConfigurador = {
+  id: string;
+  nombre: string;
+  colorHex: string;
+  material: string;
+};
+
+export type OpcionesConfigurador = {
+  colores: ColorConfigurador[];
+  escalasPct: number[];
+  acabados: string[];
+  pesoBaseGramos: number | null;
+};
+
+export type PrecioEstimadoConfigurador = {
+  precioEstimado: number;
+  tiempoEstimadoHoras: number | null;
 };
 
 export async function listarProductos(): Promise<Producto[]> {
@@ -92,6 +113,30 @@ export async function eliminarProducto(slug: string): Promise<boolean> {
     return true;
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return false;
+    throw error;
+  }
+}
+
+export async function obtenerOpcionesConfigurador(slug: string): Promise<OpcionesConfigurador | undefined> {
+  try {
+    return await apiFetch<OpcionesConfigurador>(`/catalogo/${encodeURIComponent(slug)}/opciones`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return undefined;
+    throw error;
+  }
+}
+
+export async function estimarPrecioConfigurador(
+  slug: string,
+  datos: { colorFilamentoId: string; escalaPct: number; acabado: string },
+): Promise<PrecioEstimadoConfigurador | undefined> {
+  try {
+    return await apiFetch<PrecioEstimadoConfigurador>(
+      `/catalogo/${encodeURIComponent(slug)}/precio-estimado`,
+      { method: "POST", body: datos },
+    );
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 422)) return undefined;
     throw error;
   }
 }

@@ -31,6 +31,7 @@ export default function ProductoForm({
     descuentoPct: producto?.descuentoPct != null ? String(producto.descuentoPct) : "",
     descuentoVolumen: producto?.descuentoVolumen ?? "",
     plazoEstimado: producto?.plazoEstimado ?? "",
+    pesoBaseGramos: producto?.pesoBaseGramos != null ? String(producto.pesoBaseGramos) : "",
   });
   const [imagenes, setImagenes] = useState<string[]>(producto?.imagenes ?? []);
   const [errores, setErrores] = useState<Errores>({});
@@ -67,6 +68,7 @@ export default function ProductoForm({
       precioDesde: Number(form.precioDesde),
       precioOriginal: form.precioOriginal.trim() ? Number(form.precioOriginal) : null,
       descuentoPct: form.descuentoPct.trim() ? Number(form.descuentoPct) : null,
+      pesoBaseGramos: form.pesoBaseGramos.trim() ? Number(form.pesoBaseGramos) : null,
       especificaciones: aLista(form.especificaciones),
       personalizacion: aLista(form.personalizacion),
       colores: aLista(form.colores),
@@ -200,6 +202,22 @@ export default function ProductoForm({
           />
         </label>
       </div>
+
+      <label className="block text-sm font-medium">
+        Peso base de referencia (gramos, al 100% de escala)
+        <input
+          type="number"
+          min={0}
+          placeholder="Ej: 80"
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+          value={form.pesoBaseGramos}
+          onChange={(e) => setForm({ ...form, pesoBaseGramos: e.target.value })}
+        />
+        <span className="mt-1 block text-xs text-muted-foreground">
+          Habilita el precio estimado en vivo de la ficha de producto (color/escala/acabado). Déjalo vacío si
+          no lo sabes: la ficha mostrará el precio desde sin estimación.
+        </span>
+      </label>
 
       <div className="grid grid-cols-2 gap-4 rounded-lg border border-border p-3">
         <label className="block text-sm font-medium">
