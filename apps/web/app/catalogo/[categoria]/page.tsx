@@ -5,6 +5,7 @@ import { listarProductosPorCategoria } from "@/lib/catalogo";
 import { listarFavoritos } from "@/lib/favoritos";
 import { obtenerSesionCliente } from "@/lib/session";
 import ProductoFoto from "@/components/ProductoFoto";
+import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
 import FavoritoButton from "@/components/FavoritoButton";
 
@@ -92,6 +93,7 @@ export default async function CategoriaPage({ params }: Params) {
                   autenticado={autenticado}
                   className="absolute right-2 top-2 rounded-full bg-background/80 p-2 text-primary shadow-sm backdrop-blur transition-transform hover:scale-110"
                 />
+                <ProductoBadges esNuevo={p.esNuevo} esPopular={p.esPopular} />
               </div>
               <div className="flex flex-1 flex-col p-4">
                 <p className="font-semibold leading-snug group-hover:text-primary">{p.nombre}</p>

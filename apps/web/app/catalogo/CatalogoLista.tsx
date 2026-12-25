@@ -6,6 +6,7 @@ import { Search } from "lucide-react";
 import type { Producto } from "@/lib/catalogo";
 import type { CategoriaCatalogo } from "@/lib/catalogoCategoriasTypes";
 import ProductoFoto from "@/components/ProductoFoto";
+import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
 import FavoritoButton from "@/components/FavoritoButton";
 
@@ -103,6 +104,7 @@ export default function CatalogoLista({
                   autenticado={autenticado}
                   className="absolute right-2 top-2 rounded-full bg-background/80 p-2 text-primary shadow-sm backdrop-blur transition-transform hover:scale-110"
                 />
+                <ProductoBadges esNuevo={p.esNuevo} esPopular={p.esPopular} />
               </div>
               <div className="flex flex-1 flex-col p-4">
                 <p className="font-semibold leading-snug group-hover:text-primary">

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import PlaceholderImage from "@/components/PlaceholderImage";
+import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
 import ComprarButton from "@/components/tienda/ComprarButton";
 import FavoritoButton from "@/components/FavoritoButton";
@@ -96,6 +97,12 @@ export default function TiendaGrid({
                     inicial={favoritos.has(p.id)}
                     autenticado={sesionActiva}
                     className="absolute right-2 top-2 rounded-full bg-background/80 p-2 text-primary shadow-sm backdrop-blur transition-transform hover:scale-110"
+                  />
+                  <ProductoBadges
+                    esNuevo={p.esNuevo}
+                    esPopular={p.esPopular}
+                    stockBajo={p.stockBajo}
+                    agotado={p.estado === "AGOTADO" || p.stock === 0}
                   />
                 </div>
                 <div className="p-4">
