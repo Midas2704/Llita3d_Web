@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -162,6 +162,7 @@ class Pedido(Base):
     total: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
     region_envio: Mapped[str | None] = mapped_column(String(80), nullable=True)
     costo_envio: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    etiquetas: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     cliente: Mapped[Cliente] = relationship(back_populates="pedidos")

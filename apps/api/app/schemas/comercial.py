@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.models.comercial import EstadoPedido, MetodoPago, OrigenPedido, TipoPago, TipoSubmission
 
@@ -143,6 +143,7 @@ class PedidoResponse(BaseModel):
     total: float | None
     regionEnvio: str | None = None
     costoEnvio: float | None = None
+    etiquetas: list[str] = []
     creadoEn: datetime
     historial: list[EventoHistorialResponse]
     pagos: list[PagoResponse]
@@ -183,6 +184,7 @@ class PedidoResponse(BaseModel):
             total=float(pedido.total) if pedido.total is not None else None,
             regionEnvio=pedido.region_envio,
             costoEnvio=float(pedido.costo_envio) if pedido.costo_envio is not None else None,
+            etiquetas=list(pedido.etiquetas or []),
             creadoEn=pedido.created_at,
             historial=[EventoHistorialResponse.from_model(e) for e in pedido.historial],
             pagos=[PagoResponse.from_model(p) for p in pagos],
@@ -209,6 +211,26 @@ class ActualizarEstadoPedidoRequest(BaseModel):
     estado: EstadoPedido
     nota: str | None = Field(default=None, max_length=500)
     total: float | None = Field(default=None, ge=0)
+
+
+class ActualizarEtiquetasPedidoRequest(BaseModel):
+    etiquetas: list[str] = Field(default_factory=list, max_length=20)
+
+    @field_validator("etiquetas")
+    @classmethod
+    def _limpiar_etiquetas(cls, valor: list[str]) -> list[str]:
+        limpias: list[str] = []
+        vistas: set[str] = set()
+        for etiqueta in valor:
+            texto = etiqueta.strip()
+            if not texto or len(texto) > 40:
+                continue
+            clave = texto.lower()
+            if clave in vistas:
+                continue
+            vistas.add(clave)
+            limpias.append(texto)
+        return limpias
 
 
 class IniciarPagoRequest(BaseModel):

@@ -212,6 +212,12 @@ export const iniciarPagoSchema = z.object({
 });
 export type IniciarPagoInput = z.infer<typeof iniciarPagoSchema>;
 
+// Etiquetas libres (evento/club/campaña) para agrupar pedidos.
+export const actualizarEtiquetasPedidoSchema = z.object({
+  etiquetas: z.array(z.string().trim().min(1).max(40)).max(20),
+});
+export type ActualizarEtiquetasPedidoInput = z.infer<typeof actualizarEtiquetasPedidoSchema>;
+
 // Checkout del cliente: elegir región de envío (o retiro en taller) antes de pagar.
 export const actualizarEnvioPedidoSchema = z.object({
   regionEnvio: z.string().trim().max(80).nullable().optional(),
