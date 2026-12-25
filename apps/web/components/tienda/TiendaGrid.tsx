@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
+import CalculadoraEnvio from "@/components/CalculadoraEnvio";
 import ComprarButton from "@/components/tienda/ComprarButton";
 import {
   DISPONIBILIDADES,
@@ -12,6 +13,7 @@ import {
   type ProductoTienda,
 } from "@/lib/estadosTienda";
 import type { CategoriaCatalogo as Categoria } from "@/lib/catalogoCategoriasTypes";
+import type { TarifaEnvio } from "@/lib/tarifasEnvio";
 
 const COLORES_DISPONIBILIDAD: Record<ReturnType<typeof disponibilidadTienda>, string> = {
   INMEDIATA: "bg-success/15 text-success",
@@ -30,6 +32,22 @@ export default function TiendaGrid({
 }) {
   const [categoria, setCategoria] = useState<string>("todas");
   const [disponibilidad, setDisponibilidad] = useState<string>("todas");
+  const [tarifasEnvio, setTarifasEnvio] = useState<TarifaEnvio[]>([]);
+
+  useEffect(() => {
+    let cancelado = false;
+    fetch("/api/envios/tarifas-activas")
+      .then((res) => res.json())
+      .then((data: { tarifas: TarifaEnvio[] }) => {
+        if (!cancelado) setTarifasEnvio(data.tarifas ?? []);
+      })
+      .catch(() => {
+        if (!cancelado) setTarifasEnvio([]);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, []);
 
   const filtrados = productos.filter(
     (p) =>
@@ -123,6 +141,7 @@ export default function TiendaGrid({
                       {p.stock <= 3 ? `Últimas ${p.stock} unidades` : `${p.stock} disponibles`}
                     </p>
                   )}
+                  <CalculadoraEnvio tarifas={tarifasEnvio} className="mt-3" />
                   <ComprarButton producto={p} sesionActiva={sesionActiva} />
                 </div>
               </div>
