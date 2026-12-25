@@ -368,3 +368,49 @@ export const actualizarMensajeBannerSchema = z.object({
   activo: z.boolean().optional(),
 });
 export type ActualizarMensajeBannerInput = z.infer<typeof actualizarMensajeBannerSchema>;
+
+// Centro de control (/admin/configuracion): valores operativos y de
+// contenido sin panel propio hasta ahora.
+const maquinaImpresionSchema = z.object({
+  nombre: z.string().trim().min(1, "Ingresa el nombre de la máquina.").max(120),
+  descripcion: z.string().trim().min(1, "Ingresa una descripción.").max(500),
+});
+
+const caracteristicaImpresionSchema = z.object({
+  label: z.string().trim().min(1, "Ingresa una etiqueta.").max(80),
+  valor: z.string().trim().min(1, "Ingresa un valor.").max(120),
+});
+
+const materialImpresionSchema = z.object({
+  nombre: z.string().trim().min(1, "Ingresa el nombre del material.").max(40),
+  texto: z.string().trim().min(1, "Ingresa una descripción.").max(400),
+});
+
+export const configuracionGlobalSchema = z.object({
+  emailContactoPublico: z.string().trim().email("Ingresa un correo válido.").max(200).optional(),
+  horarioAtencion: z.string().trim().min(1, "Ingresa el horario de atención.").max(300).optional(),
+  zonaCobertura: z.string().trim().min(1, "Ingresa la zona de cobertura.").max(300).optional(),
+  tiempoRespuestaCotizacion: z.string().trim().min(1, "Ingresa el tiempo de respuesta.").max(300).optional(),
+  limiteIntentosIaCotizador: z.coerce.number().int().min(0).max(50).optional(),
+  limiteIntentosIaDiseno: z.coerce.number().int().min(0).max(50).optional(),
+  umbralStockBajoDefectoGramos: z.coerce.number().int().min(0).max(100000).optional(),
+  impresion3dMaquinas: z.array(maquinaImpresionSchema).max(10).optional(),
+  impresion3dCaracteristicas: z.array(caracteristicaImpresionSchema).max(20).optional(),
+  impresion3dMateriales: z.array(materialImpresionSchema).max(20).optional(),
+  impresion3dNotaAbsAsa: z.string().trim().min(1, "Ingresa el texto de la nota.").max(1000).optional(),
+});
+export type ConfiguracionGlobalInput = z.infer<typeof configuracionGlobalSchema>;
+
+// FAQ (/admin/configuracion/faq): preguntas frecuentes del home.
+export const crearPreguntaFaqSchema = z.object({
+  pregunta: z.string().trim().min(2, "Ingresa la pregunta.").max(300),
+  respuesta: z.string().trim().min(2, "Ingresa la respuesta.").max(2000),
+});
+export type CrearPreguntaFaqInput = z.infer<typeof crearPreguntaFaqSchema>;
+
+export const actualizarPreguntaFaqSchema = z.object({
+  pregunta: z.string().trim().min(2).max(300).optional(),
+  respuesta: z.string().trim().min(2).max(2000).optional(),
+  activa: z.boolean().optional(),
+});
+export type ActualizarPreguntaFaqInput = z.infer<typeof actualizarPreguntaFaqSchema>;

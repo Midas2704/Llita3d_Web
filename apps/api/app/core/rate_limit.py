@@ -73,13 +73,18 @@ class LimitadorGeneracionesIA:
         self._usos[ip] = vigentes
         return vigentes
 
-    def restantes(self, ip: str) -> int:
+    def restantes(self, ip: str, maximo: int | None = None) -> int:
+        """`maximo` permite usar un cupo configurado en caliente (ver
+        ConfiguracionGlobal.limite_intentos_ia_diseno) en vez del valor fijo
+        con el que se instanció el limitador."""
+        tope = self._max if maximo is None else maximo
         with self._lock:
-            return max(0, self._max - len(self._purgar(ip)))
+            return max(0, tope - len(self._purgar(ip)))
 
-    def consumir(self, ip: str) -> None:
+    def consumir(self, ip: str, maximo: int | None = None) -> None:
+        tope = self._max if maximo is None else maximo
         with self._lock:
-            if len(self._purgar(ip)) >= self._max:
+            if len(self._purgar(ip)) >= tope:
                 raise HTTPException(
                     status.HTTP_429_TOO_MANY_REQUESTS,
                     "Ya usaste tus generaciones de diseño con IA disponibles por hoy.",
