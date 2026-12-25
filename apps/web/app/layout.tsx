@@ -8,6 +8,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import BannerPromocional from "@/components/BannerPromocional";
 import CookieBanner from "@/components/CookieBanner";
 import { CartProvider } from "@/components/carrito/CartContext";
+import { obtenerSesionCliente } from "@/lib/session";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { obtenerConfiguracionMarca, hexAHslTriple, urlImagenMarca } from "@/lib/marca";
 import type { ConfiguracionMarca } from "@/lib/marca";
@@ -106,9 +107,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [marca, mensajesBanner] = await Promise.all([
+  const [marca, mensajesBanner, sesionCliente] = await Promise.all([
     obtenerMarcaConFallback(),
     obtenerMensajesBannerConFallback(),
+    obtenerSesionCliente(),
   ]);
   const urlLogoIcon = marca.urlLogoIcon ? urlImagenMarca(marca.urlLogoIcon) : null;
 
@@ -126,7 +128,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       style={variablesTema}
     >
       <body className="site-background flex min-h-full flex-col font-sans text-foreground">
-        <CartProvider>
+        <CartProvider sesionClienteActiva={sesionCliente !== null}>
           <BannerPromocional mensajes={mensajesBanner} />
           <LogoWatermark />
           <Header nombreNegocio={marca.nombreNegocio} urlLogoIcon={urlLogoIcon} />

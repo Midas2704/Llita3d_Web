@@ -236,6 +236,18 @@ export const comprarCarritoSchema = z.object({
 });
 export type ComprarCarritoInput = z.infer<typeof comprarCarritoSchema>;
 
+// Carrito guardado en servidor por cliente logueado (sincronización entre
+// dispositivos, ver CartContext.tsx), distinto del checkout (comprarCarritoSchema).
+export const guardarCarritoSchema = z.object({
+  items: z.array(
+    z.object({
+      productoId: z.string().trim().min(1),
+      cantidad: z.coerce.number().int().min(1),
+    }),
+  ),
+});
+export type GuardarCarritoInput = z.infer<typeof guardarCarritoSchema>;
+
 // Gestión de productos de /admin/tienda.
 export const productoTiendaSchema = z.object({
   nombre: z.string().trim().min(2, "Ingresa el nombre del producto.").max(120),
