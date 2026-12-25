@@ -1,16 +1,17 @@
 import re
 import unicodedata
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_cliente, get_current_user, require_roles
 from app.api.v1.calculadora import _asegurar_configuracion
 from app.db.base import get_db
 from app.models.catalogo import CategoriaCatalogo, ProductoCatalogo, ProductoTienda
-from app.models.comercial import Cliente
+from app.models.comercial import Cliente, ItemPedido, Pedido
 from app.models.produccion import ItemInventario
 from app.models.rbac import RoleName
 from app.schemas.catalogo import (
@@ -56,10 +57,47 @@ def _precio_con_descuento(precio_base: int, precio_original: int | None, descuen
     return precio_base
 
 
+LIMITE_POPULARES = 3
+
+
+def _top_populares(db: Session, slugs_validos: set[str], limite: int = LIMITE_POPULARES) -> set[str]:
+    """Top N slugs/ids más pedidos, contando tanto pedidos de un solo producto
+    (Pedido.producto_slug) como ítems de carritos con varios productos
+    (ItemPedido, que solo existen para pedidos de carrito). Un pedido de
+    carrito de un solo producto ya queda identificado por su producto_slug
+    real (no "carrito"), así que se excluye de ItemPedido para no contar dos
+    veces esa misma compra."""
+    conteo: dict[str, int] = {}
+    stmt_pedidos = (
+        select(Pedido.producto_slug, func.sum(Pedido.cantidad))
+        .where(Pedido.producto_slug != "carrito")
+        .group_by(Pedido.producto_slug)
+    )
+    for slug, cantidad in db.execute(stmt_pedidos):
+        conteo[slug] = conteo.get(slug, 0) + int(cantidad or 0)
+
+    stmt_items = (
+        select(ItemPedido.producto_slug, func.sum(ItemPedido.cantidad))
+        .join(Pedido, ItemPedido.pedido_id == Pedido.id)
+        .where(Pedido.producto_slug == "carrito")
+        .group_by(ItemPedido.producto_slug)
+    )
+    for slug, cantidad in db.execute(stmt_items):
+        conteo[slug] = conteo.get(slug, 0) + int(cantidad or 0)
+
+    candidatos = [
+        (slug, cantidad) for slug, cantidad in conteo.items() if slug in slugs_validos and cantidad > 0
+    ]
+    candidatos.sort(key=lambda par: par[1], reverse=True)
+    return {slug for slug, _ in candidatos[:limite]}
+
+
 @router.get("", response_model=list[ProductoResponse])
 def listar(db: Session = Depends(get_db)) -> list[ProductoResponse]:
     productos = db.scalars(select(ProductoCatalogo).order_by(ProductoCatalogo.creado_en)).all()
-    return [ProductoResponse.from_model(p) for p in productos]
+    ahora = datetime.now(timezone.utc)
+    populares = _top_populares(db, {p.slug for p in productos})
+    return [ProductoResponse.from_model(p, ahora=ahora, es_popular=p.slug in populares) for p in productos]
 
 
 # --- Categorías del catálogo (/admin/catalogo/categorias) ---
@@ -363,7 +401,11 @@ def eliminar(slug: str, _user=Depends(get_current_user), db: Session = Depends(g
 @router_tienda.get("", response_model=list[ProductoTiendaResponse])
 def listar_tienda(db: Session = Depends(get_db)) -> list[ProductoTiendaResponse]:
     productos = db.scalars(select(ProductoTienda).order_by(ProductoTienda.creado_en.desc())).all()
-    return [ProductoTiendaResponse.from_model(p) for p in productos]
+    ahora = datetime.now(timezone.utc)
+    populares = _top_populares(db, {p.id for p in productos})
+    return [
+        ProductoTiendaResponse.from_model(p, ahora=ahora, es_popular=p.id in populares) for p in productos
+    ]
 
 
 @router_tienda.get("/{producto_id}", response_model=ProductoTiendaResponse)

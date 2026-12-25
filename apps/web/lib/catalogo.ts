@@ -21,6 +21,8 @@ export type Producto = {
   imagenes: string[];
   destacado: boolean;
   visible: boolean;
+  esNuevo: boolean;
+  esPopular: boolean;
 };
 
 // Opciones del configurador en vivo de la ficha de producto (color/escala/acabado).
@@ -74,7 +76,7 @@ export async function listarProductosPorCategoria(categoriaSlug: string): Promis
 }
 
 export async function crearProducto(
-  datos: Omit<Producto, "slug" | "destacado" | "visible"> & {
+  datos: Omit<Producto, "slug" | "destacado" | "visible" | "esNuevo" | "esPopular"> & {
     slug?: string;
     destacado?: boolean;
     visible?: boolean;
@@ -87,7 +89,7 @@ export async function crearProducto(
 
 export async function actualizarProducto(
   slug: string,
-  datos: Partial<Omit<Producto, "slug">>,
+  datos: Partial<Omit<Producto, "slug" | "esNuevo" | "esPopular">>,
 ): Promise<Producto | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;
