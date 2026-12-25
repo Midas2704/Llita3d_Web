@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { urlImagenPortafolio, type TrabajoPortafolio } from "@/lib/portafolioCliente";
+import { esTrabajoGrande } from "@/lib/portafolioGrid";
 
 export default function FiltroPortafolio({ trabajos }: { trabajos: TrabajoPortafolio[] }) {
   const categorias = Array.from(new Set(trabajos.map((t) => t.categoria))).sort();
@@ -41,28 +42,38 @@ export default function FiltroPortafolio({ trabajos }: { trabajos: TrabajoPortaf
         ))}
       </div>
 
-      <motion.div layout className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <motion.div
+        layout
+        className="mt-10 grid auto-rows-[220px] grid-cols-1 gap-4 sm:auto-rows-[200px] sm:grid-cols-2 lg:grid-cols-3"
+      >
         <AnimatePresence mode="popLayout">
-          {visibles.map((t) => (
+          {visibles.map((t, i) => (
             <motion.div
               key={t.id}
               layout
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              whileHover={{ y: -4 }}
               transition={{ duration: 0.2 }}
-              className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-shadow hover:border-primary/40 hover:shadow-lg"
+              className={`group relative overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-shadow hover:border-primary/40 hover:shadow-lg ${
+                esTrabajoGrande(i) ? "row-span-2" : ""
+              }`}
             >
-              <Link href={`/portafolio/${t.id}`} className="group block">
+              <Link href={`/portafolio/${t.id}`} className="block h-full cursor-pointer">
                 <img
                   src={urlImagenPortafolio(t.imagenUrl)}
                   alt={t.titulo}
-                  className="h-44 w-full bg-background object-contain"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full bg-background object-contain transition-transform duration-500 group-hover:scale-105"
                 />
-                <div className="p-4">
-                  <p className="font-semibold group-hover:text-primary">{t.titulo}</p>
-                  <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">{t.categoria}</p>
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/0 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-3 p-4 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                  <p className="font-semibold text-white">{t.titulo}</p>
+                  <p className="mt-1 text-xs uppercase tracking-wide text-white/80">{t.categoria}</p>
                 </div>
               </Link>
             </motion.div>

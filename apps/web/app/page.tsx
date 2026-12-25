@@ -13,6 +13,7 @@ import PorQueElegirnos from "@/components/PorQueElegirnos";
 import Resenas from "@/components/Resenas";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { SITE_URL } from "@/lib/seo";
+import { claseMosaico } from "@/lib/portafolioMosaico";
 
 export const dynamic = "force-dynamic";
 
@@ -151,29 +152,47 @@ export default async function Home() {
             Ver portafolio completo
           </Link>
         </div>
-        <RevealGrid className="mt-6 grid gap-6 sm:grid-cols-3">
-          {recientes.map((t) => (
-            <Link
-              key={t.id}
-              href={`/portafolio/${t.id}`}
-              className="group overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
+        {recientes.length === 0 ? (
+          <p className="mt-6 text-sm text-muted-foreground">Pronto compartiremos trabajos recientes aquí.</p>
+        ) : (
+          <>
+            <RevealGrid
+              className="mt-6 grid grid-cols-1 gap-4 sm:auto-rows-[180px] sm:grid-cols-3"
+              itemClassName={claseMosaico}
             >
-              <img
-                src={urlImagenPortafolio(t.imagenUrl)}
-                alt={t.titulo}
-                loading="lazy"
-                decoding="async"
-                className="h-40 w-full bg-background object-contain transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="p-4">
-                <p className="font-semibold group-hover:text-primary">{t.titulo}</p>
-              </div>
-            </Link>
-          ))}
-          {recientes.length === 0 && (
-            <p className="text-sm text-muted-foreground">Pronto compartiremos trabajos recientes aquí.</p>
-          )}
-        </RevealGrid>
+              {recientes.map((t) => (
+                <Link
+                  key={t.id}
+                  href={`/portafolio/${t.id}`}
+                  className="group relative block h-full min-h-[11rem] overflow-hidden rounded-xl border border-border bg-surface transition-colors duration-300 hover:border-primary/40"
+                >
+                  <img
+                    src={urlImagenPortafolio(t.imagenUrl)}
+                    alt={t.titulo}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full bg-background object-contain transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/0 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-2 p-4 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                    <p className="font-semibold text-white">{t.titulo}</p>
+                  </div>
+                </Link>
+              ))}
+            </RevealGrid>
+            <div className="mt-8 text-center">
+              <Link
+                href="/portafolio"
+                className="inline-flex items-center justify-center rounded-full border border-primary/30 px-6 py-2.5 text-sm font-semibold text-primary transition-colors hover:border-primary hover:bg-primary/10"
+              >
+                Ver todo el portafolio
+              </Link>
+            </div>
+          </>
+        )}
       </section>
 
       <PorQueElegirnos />

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { obtenerProductoPublico } from "@/lib/catalogo";
+import { listarProductosPorCategoria, obtenerProductoPublico } from "@/lib/catalogo";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import ProductoGaleria from "@/components/ProductoGaleria";
 import TextoFormateado from "@/components/TextoFormateado";
+import ProcesoFabricacion from "@/components/ProcesoFabricacion";
+import TambienTePuedeInteresar from "@/components/TambienTePuedeInteresar";
 import { esFotoReal } from "@/components/ProductoFoto";
 import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo";
 import type { Metadata } from "next";
@@ -45,6 +47,9 @@ export default async function ProductoPage({ params }: Params) {
 
   const categorias = await listarCategoriasPublicas();
   const categoria = categorias.find((c) => c.slug === producto.categoriaSlug);
+  const relacionados = (await listarProductosPorCategoria(producto.categoriaSlug))
+    .filter((p) => p.slug !== producto.slug)
+    .slice(0, 4);
 
   const jsonLdProducto = {
     "@context": "https://schema.org",
@@ -116,13 +121,21 @@ export default async function ProductoPage({ params }: Params) {
             </p>
 
             {/* RF-WEB-FIC-007: botón para cotizar */}
-            <Link
-              href={`/cotizar?producto=${producto.slug}`}
-              className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover sm:w-auto"
-            >
-              Cotizar este producto
-            </Link>
+            <div className="relative mt-4 inline-flex w-full sm:w-auto">
+              <span
+                aria-hidden
+                className="absolute -inset-1 animate-pulse rounded-full bg-gradient-to-r from-primary to-accent opacity-40 blur-md"
+              />
+              <Link
+                href={`/cotizar?producto=${producto.slug}`}
+                className="relative inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-primary to-accent px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-primary/30 transition-transform hover:scale-[1.02] sm:w-auto"
+              >
+                Cotizar este producto
+              </Link>
+            </div>
           </div>
+
+          <ProcesoFabricacion />
 
           {/* RF-WEB-FIC-002: descripción y especificaciones */}
           <TextoFormateado texto={producto.descripcion} className="mt-6 text-muted-foreground" />
@@ -169,6 +182,8 @@ export default async function ProductoPage({ params }: Params) {
           )}
         </div>
       </div>
+
+      <TambienTePuedeInteresar productos={relacionados} categoriaNombre={categoria?.nombre} />
     </div>
   );
 }
