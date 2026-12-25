@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "Llita3D Pedidos",
+    "slug": "llita3d-pedidos",
+    "scheme": "llita3dpedidos",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0A0F",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0A0F"
+    },
+    "android": {
+      "package": "cl.llita3d.pedidos",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0A0A0F"
+      },
+      "permissions": [
+        "INTERNET",
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "POST_NOTIFICATIONS",
+        "READ_CALENDAR",
+        "WRITE_CALENDAR"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Llita3D Pedidos necesita acceso a tus fotos para adjuntar comprobantes de pago.",
+          "cameraPermission": "Llita3D Pedidos necesita la cámara para fotografiar comprobantes de pago."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/adaptive-icon.png",
+          "color": "#2F8AF8"
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Llita3D Pedidos necesita acceso a tu calendario para agendar cambios de placa y entregas."
+        }
+      ]
+    ],
+    "extra": {
+      "apiUrl": "https://api.llita3d.cl",
+      "eas": {
+        "projectId": "REEMPLAZAR_CON_EAS_PROJECT_ID"
+      }
+    }
+  }
+}

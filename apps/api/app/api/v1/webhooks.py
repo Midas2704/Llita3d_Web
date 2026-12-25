@@ -11,6 +11,7 @@ from app.models.audit import AuditLog
 from app.models.comercial import EstadoPedido, EventoHistorialPedido, PagoPedido
 from app.services.email import enviar_pago_confirmado, notificar_equipo_pago_confirmado
 from app.services.mercadopago import MercadoPagoError, obtener_pago, verificar_firma_webhook
+from app.services.push import notificar_pago_confirmado
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
@@ -79,5 +80,6 @@ async def webhook_mercadopago(request: Request, db: Session = Depends(get_db)) -
     cliente = pago.pedido.cliente
     enviar_pago_confirmado(cliente.email, cliente.nombre, pago.pedido.referencia)
     notificar_equipo_pago_confirmado(pago.pedido.referencia, cliente.nombre, pago.pedido.total)
+    notificar_pago_confirmado(db, pago.pedido.referencia, pago.pedido_id)
 
     return {"recibido": True}
