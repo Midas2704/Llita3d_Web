@@ -27,6 +27,11 @@ export const cotizacionSchema = z.object({
   // (caminos "crear desde cero" / "ya tengo imagen"), solo si Jefa configuró
   // OPENAI_API_KEY y el cliente generó un diseño antes de enviar.
   imagenIA: z.string().trim().max(3_000_000).optional().or(z.literal("")),
+  // Modelo 3D generado con Tripo (imagen de referencia o prompt de texto),
+  // solo si Jefa configuró TRIPO_API_KEY y el cliente lo generó antes de enviar.
+  modeloTripoUrl: z.string().trim().max(2000).optional().or(z.literal("")),
+  modeloTripoThumbnailUrl: z.string().trim().max(2000).optional().or(z.literal("")),
+  modeloTripoTaskId: z.string().trim().max(120).optional().or(z.literal("")),
 });
 
 export type CotizacionInput = z.infer<typeof cotizacionSchema>;

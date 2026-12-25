@@ -38,6 +38,9 @@ export default async function SolicitudesAdminPage() {
           const telefono = typeof s.telefono === "string" ? s.telefono : "";
           const analisisIA = typeof s.analisisIA === "string" ? s.analisisIA : "";
           const imagenIA = typeof s.imagenIA === "string" ? s.imagenIA : "";
+          const modeloTripoUrl = typeof s.modeloTripoUrl === "string" ? s.modeloTripoUrl : "";
+          const modeloTripoThumbnailUrl =
+            typeof s.modeloTripoThumbnailUrl === "string" ? s.modeloTripoThumbnailUrl : "";
           return (
             <div key={s.referencia} className="rounded-xl border border-border bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -134,6 +137,30 @@ export default async function SolicitudesAdminPage() {
                     alt="Diseño generado con IA"
                     className="mt-2 max-h-64 rounded-lg border border-border"
                   />
+                </div>
+              )}
+
+              {modeloTripoUrl && (
+                <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
+                  <p className="text-xs font-semibold text-primary">
+                    Modelo 3D generado con Tripo (referencia, el cliente ya adelantó parte del trabajo)
+                  </p>
+                  {modeloTripoThumbnailUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={modeloTripoThumbnailUrl}
+                      alt="Vista previa del modelo 3D generado con Tripo"
+                      className="mt-2 max-h-64 rounded-lg border border-border"
+                    />
+                  )}
+                  <a
+                    href={modeloTripoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-block text-xs font-semibold text-primary underline"
+                  >
+                    Ver/descargar el modelo 3D
+                  </a>
                 </div>
               )}
             </div>

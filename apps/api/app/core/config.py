@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     ai_prompt_crear_diseno: str = ""
     ai_prompt_transformar_imagen: str = ""
 
+    # --- Generador de modelo 3D con Tripo (cotizador) ---
+    # Vacío = la sección de Tripo no aparece en /cotizar. Jefa paga los
+    # créditos de generación con su propia cuenta de Tripo (tripo3d.com).
+    tripo_api_key: str = ""
+
     # --- Emails transaccionales (Resend) ---
     # Vacío = los emails solo se loguean en consola, no se bloquea ningún
     # flujo (registro, cotización, pago, etc) por falta de credenciales.
@@ -59,6 +64,10 @@ class Settings(BaseSettings):
     @property
     def ia_diseno_habilitada(self) -> bool:
         return bool(self.openai_api_key)
+
+    @property
+    def tripo_habilitada(self) -> bool:
+        return bool(self.tripo_api_key)
 
 
 settings = Settings()

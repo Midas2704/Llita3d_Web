@@ -98,3 +98,7 @@ ia_diseno_limiter = LimitadorGeneracionesIA()
 # limitar cuántas veces un cliente puede pedir que se reenvíe el email de
 # verificación (evita spamear su propia casilla si hace clic muchas veces).
 reenvio_verificacion_limiter = LimitadorGeneracionesIA(max_generaciones=3, ventana=timedelta(hours=1))
+
+# Mismo mecanismo de cupo por IP, para el generador de modelos 3D con Tripo
+# del cotizador (3 generaciones/día por IP, igual que ia_diseno_limiter).
+tripo_limiter = LimitadorGeneracionesIA(max_generaciones=3, ventana=timedelta(days=1))

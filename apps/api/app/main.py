@@ -24,6 +24,7 @@ from app.api.v1 import (
     submissions,
     taller,
     tarifas,
+    tripo,
     webhooks,
 )
 from app.core.config import settings
@@ -62,6 +63,7 @@ app.include_router(marketing.router, prefix="/api/v1")
 app.include_router(configuracion.router, prefix="/api/v1")
 app.include_router(tarifas.router, prefix="/api/v1")
 app.include_router(ia_diseno.router, prefix="/api/v1")
+app.include_router(tripo.router, prefix="/api/v1")
 app.include_router(marca.router, prefix="/api/v1")
 app.include_router(nosotros.router, prefix="/api/v1")
 
