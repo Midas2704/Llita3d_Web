@@ -90,6 +90,19 @@ export default function Hero({
               Ver catálogo
             </Link>
           </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            className={hayImagen ? "mt-4" : "mt-4 text-center"}
+          >
+            <Link
+              href="/cotizar-rapido"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              ¿Tienes una idea rápida? Cotiza en 30 segundos
+            </Link>
+          </motion.div>
         </div>
 
         {hayImagen && (

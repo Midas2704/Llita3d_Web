@@ -38,6 +38,9 @@ export default async function SolicitudesAdminPage() {
           const telefono = typeof s.telefono === "string" ? s.telefono : "";
           const analisisIA = typeof s.analisisIA === "string" ? s.analisisIA : "";
           const imagenIA = typeof s.imagenIA === "string" ? s.imagenIA : "";
+          const esExpress = s.canal === "EXPRESS";
+          const foto = typeof s.foto === "string" ? s.foto : "";
+          const descripcionExpress = typeof s.descripcion === "string" ? s.descripcion : "";
           return (
             <div key={s.referencia} className="rounded-xl border border-border bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -45,6 +48,11 @@ export default async function SolicitudesAdminPage() {
                   <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
                     {s.tipo === "SOLICITUD_COTIZACION" ? "Cotización" : "Contacto"}
                   </span>
+                  {esExpress && (
+                    <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">
+                      Express
+                    </span>
+                  )}
                   <span className="font-mono text-sm font-semibold">{s.referencia}</span>
                 </div>
                 <span className="text-xs text-muted-foreground">{formatearFecha(s.recibidoEn)}</span>
@@ -114,7 +122,24 @@ export default async function SolicitudesAdminPage() {
                     <dd>{s.observaciones}</dd>
                   </div>
                 )}
+                {descripcionExpress && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs text-muted-foreground">Qué necesita</dt>
+                    <dd>{descripcionExpress}</dd>
+                  </div>
+                )}
               </dl>
+
+              {foto && (
+                <div className="mt-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={foto}
+                    alt="Foto adjunta por el cliente"
+                    className="max-h-64 rounded-lg border border-border"
+                  />
+                </div>
+              )}
 
               {analisisIA && (
                 <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
