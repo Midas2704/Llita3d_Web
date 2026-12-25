@@ -5,6 +5,7 @@ import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
 import ProductoFoto from "@/components/ProductoFoto";
+import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
 import Faq from "@/components/Faq";
@@ -91,12 +92,15 @@ export default async function Home() {
               href={`/producto/${p.slug}`}
               className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
             >
-              <ProductoFoto
-                imagenes={p.imagenes}
-                seed={p.slug}
-                label={p.nombre}
-                className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105"
-              />
+              <div className="relative">
+                <ProductoFoto
+                  imagenes={p.imagenes}
+                  seed={p.slug}
+                  label={p.nombre}
+                  className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105"
+                />
+                <ProductoBadges esNuevo={p.esNuevo} esPopular={p.esPopular} />
+              </div>
               <div className="flex flex-1 flex-col p-4">
                 <p className="font-semibold leading-snug group-hover:text-primary">{p.nombre}</p>
                 <div className="mt-auto pt-2">

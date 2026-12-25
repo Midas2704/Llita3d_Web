@@ -95,6 +95,8 @@ export default function CatalogoLista({
               precioOriginal={p.precioOriginal}
               descuentoPct={p.descuentoPct}
               grande={esCardGrande(i)}
+              esNuevo={p.esNuevo}
+              esPopular={p.esPopular}
             />
           ))}
         </RevealGrid>

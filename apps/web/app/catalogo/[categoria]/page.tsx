@@ -77,6 +77,8 @@ export default async function CategoriaPage({ params }: Params) {
               precioOriginal={p.precioOriginal}
               descuentoPct={p.descuentoPct}
               grande={esCardGrande(i)}
+              esNuevo={p.esNuevo}
+              esPopular={p.esPopular}
             />
           ))}
         </RevealGrid>

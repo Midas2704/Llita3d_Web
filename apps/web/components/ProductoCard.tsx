@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import ProductoFoto from "./ProductoFoto";
+import ProductoBadges from "./ProductoBadges";
 import { useTilt } from "@/hooks/useTilt";
 import { colorBadgeCategoria } from "@/lib/catalogoGrid";
 
@@ -21,6 +22,8 @@ export default function ProductoCard({
   precioOriginal,
   descuentoPct,
   grande = false,
+  esNuevo,
+  esPopular,
 }: {
   slug: string;
   nombre: string;
@@ -32,6 +35,8 @@ export default function ProductoCard({
   precioOriginal?: number | null;
   descuentoPct?: number | null;
   grande?: boolean;
+  esNuevo?: boolean;
+  esPopular?: boolean;
 }) {
   const { ref, estilo, manejarMovimiento, manejarSalida } = useTilt<HTMLAnchorElement>();
 
@@ -54,11 +59,13 @@ export default function ProductoCard({
 
         {categoriaNombre && categoriaSlug && (
           <span
-            className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold backdrop-blur-sm ${colorBadgeCategoria(categoriaSlug)}`}
+            className={`absolute right-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold backdrop-blur-sm ${colorBadgeCategoria(categoriaSlug)}`}
           >
             {categoriaNombre}
           </span>
         )}
+
+        <ProductoBadges esNuevo={esNuevo} esPopular={esPopular} />
 
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover:bg-black/45 group-hover:opacity-100">
           <span className="translate-y-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-foreground opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
