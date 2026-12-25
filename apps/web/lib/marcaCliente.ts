@@ -32,6 +32,10 @@ export type MedioHero = {
 const API_PUBLIC_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export function urlImagenMarca(imagenUrl: string): string {
+  // Las imágenes subidas desde /admin quedan en la API ("/uploads/marca/...")
+  // y necesitan el host de la API. Un asset propio de apps/web/public (p. ej.
+  // el GIF por defecto del Hero) ya es servido por Next.js: se deja tal cual.
+  if (!imagenUrl.startsWith("/uploads/")) return imagenUrl;
   return new URL(imagenUrl, API_PUBLIC_URL).toString();
 }
 

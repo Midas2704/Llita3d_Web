@@ -57,6 +57,8 @@ export default function NosotrosAdminPanel({
     const formData = new FormData(formulario);
     const visibleInput = formulario.elements.namedItem("visible") as HTMLInputElement | null;
     formData.set("visible", String(visibleInput?.checked ?? true));
+    const fotoInput = formulario.elements.namedItem("foto") as HTMLInputElement | null;
+    if (!fotoInput?.files?.length) formData.delete("foto");
     setCreando(true);
     setEstadoCrear({ tipo: "idle" });
     try {
@@ -269,7 +271,7 @@ export default function NosotrosAdminPanel({
               <img
                 src={urlFotoMiembro(miembro.fotoUrl)}
                 alt={miembro.nombre}
-                className="h-32 w-full rounded-lg object-cover sm:w-32"
+                className="h-32 w-full rounded-lg bg-background object-contain sm:w-32"
               />
             ) : (
               <div className="flex h-32 w-full items-center justify-center rounded-lg bg-surface text-xs text-muted-foreground sm:w-32">

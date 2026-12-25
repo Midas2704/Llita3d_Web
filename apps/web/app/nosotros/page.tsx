@@ -85,7 +85,7 @@ export default async function NosotrosPage() {
                   <img
                     src={urlFotoMiembro(miembro.fotoUrl)}
                     alt={miembro.nombre}
-                    className="h-48 w-full object-cover"
+                    className="h-48 w-full bg-background object-contain"
                   />
                 ) : (
                   <div className="flex h-48 w-full items-center justify-center bg-primary/5 text-primary">

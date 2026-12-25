@@ -6,6 +6,7 @@ import ProductoGaleria from "@/components/ProductoGaleria";
 import TextoFormateado from "@/components/TextoFormateado";
 import { esFotoReal } from "@/components/ProductoFoto";
 import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo";
+import Configurador from "@/components/Configurador";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -126,6 +127,9 @@ export default async function ProductoPage({ params }: Params) {
 
           {/* RF-WEB-FIC-002: descripción y especificaciones */}
           <TextoFormateado texto={producto.descripcion} className="mt-6 text-muted-foreground" />
+
+          {/* Configurador en vivo: color + escala + acabado, con precio estimado en tiempo real */}
+          <Configurador slug={producto.slug} nombreProducto={producto.nombre} />
 
           {producto.especificaciones.length > 0 && (
             <div className="mt-6">

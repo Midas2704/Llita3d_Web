@@ -3,8 +3,8 @@ fuera de la plataforma (WhatsApp, transferencia directa) por cualquier
 monto, y debe adjuntar un comprobante para constatarlo. También se exige
 comprobante para confirmar un pago iniciado online desde el checkout.
 
-Revision ID: 0027
-Revises: 0026
+Revision ID: 0031
+Revises: 0030
 Create Date: 2026-12-20
 
 """
@@ -14,8 +14,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0030"
-down_revision: Union[str, None] = "0029"
+revision: str = "0031"
+down_revision: Union[str, None] = "0030"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

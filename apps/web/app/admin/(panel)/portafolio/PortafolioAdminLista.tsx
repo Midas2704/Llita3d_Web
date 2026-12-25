@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Images, Trash2, Upload } from "lucide-react";
 import { urlImagenPortafolio, type TrabajoPortafolio } from "@/lib/portafolioCliente";
+import type { CategoriaCatalogo } from "@/lib/catalogoCategoriasTypes";
 
 type Estado = { tipo: "idle" } | { tipo: "error"; mensaje: string };
 
@@ -12,8 +13,10 @@ const CATEGORIA_PENDIENTE = "Sin categoría";
 
 export default function PortafolioAdminLista({
   trabajosIniciales,
+  categoriasCatalogo,
 }: {
   trabajosIniciales: TrabajoPortafolio[];
+  categoriasCatalogo: CategoriaCatalogo[];
 }) {
   const router = useRouter();
   const [trabajos, setTrabajos] = useState(trabajosIniciales);
@@ -23,7 +26,9 @@ export default function PortafolioAdminLista({
   const [subiendoLote, setSubiendoLote] = useState<{ total: number; hechos: number } | null>(null);
   const [erroresLote, setErroresLote] = useState<string[]>([]);
 
-  const categoriasExistentes = Array.from(new Set(trabajos.map((t) => t.categoria))).sort();
+  const nombresCategorias = Array.from(
+    new Set([...categoriasCatalogo.map((c) => c.nombre), CATEGORIA_PENDIENTE]),
+  );
 
   async function subirLote(e: React.ChangeEvent<HTMLInputElement>) {
     const archivos = Array.from(e.target.files ?? []);
@@ -212,19 +217,21 @@ export default function PortafolioAdminLista({
         </label>
         <label className="text-sm">
           Categoría
-          <input
+          <select
             name="categoria"
             required
-            maxLength={80}
-            list="categorias-portafolio"
-            placeholder="Ej: deportivo, corporativo..."
+            defaultValue=""
             className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-          />
-          <datalist id="categorias-portafolio">
-            {categoriasExistentes.map((c) => (
-              <option key={c} value={c} />
+          >
+            <option value="" disabled>
+              Elegir categoría...
+            </option>
+            {categoriasCatalogo.map((c) => (
+              <option key={c.slug} value={c.nombre}>
+                {c.nombre}
+              </option>
             ))}
-          </datalist>
+          </select>
         </label>
         <label className="text-sm sm:col-span-2">
           Descripción
@@ -275,7 +282,7 @@ export default function PortafolioAdminLista({
             <img
               src={urlImagenPortafolio(trabajo.imagenUrl)}
               alt={trabajo.titulo}
-              className="h-32 w-full rounded-lg object-cover sm:w-32"
+              className="h-32 w-full rounded-lg bg-background object-contain sm:w-32"
             />
             <div className="flex-1">
               {trabajo.titulo === TITULO_PENDIENTE && (
@@ -297,16 +304,25 @@ export default function PortafolioAdminLista({
                   {trabajo.categoria}
                 </span>
               </div>
-              <input
-                defaultValue={trabajo.categoria}
-                onBlur={(e) => {
-                  if (e.target.value.trim() && e.target.value !== trabajo.categoria) {
-                    actualizar(trabajo.id, { categoria: e.target.value.trim() });
+              <select
+                value={trabajo.categoria}
+                onChange={(e) => {
+                  if (e.target.value !== trabajo.categoria) {
+                    actualizar(trabajo.id, { categoria: e.target.value });
                   }
                 }}
                 className="mt-1 w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-xs text-muted-foreground hover:border-border focus:border-border focus:outline-none"
                 aria-label="Categoría"
-              />
+              >
+                {!nombresCategorias.includes(trabajo.categoria) && (
+                  <option value={trabajo.categoria}>{trabajo.categoria}</option>
+                )}
+                {nombresCategorias.map((nombre) => (
+                  <option key={nombre} value={nombre}>
+                    {nombre}
+                  </option>
+                ))}
+              </select>
               <textarea
                 defaultValue={trabajo.descripcion}
                 rows={2}

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, type Variants } from "framer-motion";
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 
 // Envuelve un grid de tarjetas (server-rendered) y anima su entrada en cascada
 // cuando aparece en el viewport, para que el catálogo/portafolio se sienta más
@@ -23,7 +23,15 @@ export default function RevealGrid({
   children: ReactNode;
   className?: string;
 }) {
-  const hijos = Array.isArray(children) ? children : [children];
+  // Children.toArray (no Array.isArray) porque el llamador suele pasar más de
+  // una expresión entre llaves (el .map() de las tarjetas + un estado vacío
+  // condicional al lado); eso hace que "children" sea un array de 2 elementos
+  // donde el primero es a su vez el array de tarjetas completo. Con
+  // Array.isArray, ese array anidado se envolvía entero en una sola celda del
+  // grid (todas las tarjetas apiladas en una columna, el resto vacías).
+  // Children.toArray aplana cualquier anidamiento/fragmento y descarta los
+  // hijos falsy (el `&&` del estado vacío cuando no aplica).
+  const hijos = Children.toArray(children);
   return (
     <motion.div
       className={className}

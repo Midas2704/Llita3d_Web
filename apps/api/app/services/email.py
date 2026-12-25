@@ -189,6 +189,21 @@ def enviar_envio_en_camino(
     _enviar(email, f"Tu pedido {referencia} va en camino", html)
 
 
+def enviar_mockup_listo(email: str, nombre: str, referencia: str) -> None:
+    html = _plantilla(
+        "Tu mockup está listo",
+        [
+            f"Hola {nombre}, preparamos un mockup/preview del diseño para tu solicitud "
+            f"<strong>{referencia}</strong>.",
+            "Revísalo y dinos si lo apruebas o si prefieres pedir cambios antes de empezar la "
+            "producción.",
+        ],
+        cta_texto="Ver mi mockup",
+        cta_url=f"{settings.public_web_url}/cotizar/mockup/{referencia}",
+    )
+    _enviar(email, f"Tu mockup está listo — {referencia}", html)
+
+
 def enviar_reset_password(email: str, token_url: str) -> None:
     """Listo para el flujo de recuperar contraseña (otro hilo lo conecta al
     endpoint que genera el token)."""
@@ -202,6 +217,19 @@ def enviar_reset_password(email: str, token_url: str) -> None:
         cta_url=token_url,
     )
     _enviar(email, "Restablece tu contraseña — Llita.3D", html)
+
+
+def enviar_verificacion_email(email: str, nombre: str, token_url: str) -> None:
+    html = _plantilla(
+        f"Confirma tu correo, {nombre}",
+        [
+            "Falta un paso para activar tu cuenta en Llita.3D: confirma que este correo es tuyo.",
+            "El link vence en 1 hora. Si no creaste esta cuenta, ignora este correo.",
+        ],
+        cta_texto="Verificar mi correo",
+        cta_url=token_url,
+    )
+    _enviar(email, "Verifica tu correo — Llita.3D", html)
 
 
 # --- Notificaciones al equipo (dueña/admin) ---
@@ -232,3 +260,20 @@ def notificar_equipo_pago_confirmado(referencia: str, nombre_cliente: str, total
         cta_url=f"{settings.public_web_url}/admin/pedidos",
     )
     _notificar_equipo(f"Pago confirmado — pedido {referencia}", html)
+
+
+def notificar_equipo_respuesta_mockup(referencia: str, aprobado: bool, comentario: str | None) -> None:
+    if aprobado:
+        parrafos = [f"El cliente aprobó el mockup de la solicitud <strong>{referencia}</strong>."]
+    else:
+        parrafos = [
+            f"El cliente pidió cambios al mockup de la solicitud <strong>{referencia}</strong>.",
+            f"Comentario: {comentario or '—'}",
+        ]
+    html = _plantilla(
+        "Aprobó el mockup" if aprobado else "Pidió cambios al mockup",
+        parrafos,
+        cta_texto="Ver en el panel",
+        cta_url=f"{settings.public_web_url}/admin/solicitudes",
+    )
+    _notificar_equipo(f"Mockup {'aprobado' if aprobado else 'con cambios'} — {referencia}", html)

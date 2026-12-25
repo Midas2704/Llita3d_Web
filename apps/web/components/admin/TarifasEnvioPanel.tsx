@@ -62,13 +62,13 @@ export default function TarifasEnvioPanel({ tarifasIniciales }: { tarifasInicial
     <div className="mt-6">
       <form onSubmit={crear} className="flex flex-wrap items-end gap-3 rounded-xl border border-border p-4">
         <label className="text-sm font-medium">
-          Región
+          Región o comuna
           <input
             required
             className="mt-1 block w-48 rounded-lg border border-border bg-surface px-3 py-2 outline-none focus:border-primary"
             value={region}
             onChange={(e) => setRegion(e.target.value)}
-            placeholder="Ej: Metropolitana"
+            placeholder="Ej: Metropolitana o Providencia"
           />
         </label>
         <label className="text-sm font-medium">
@@ -96,7 +96,7 @@ export default function TarifasEnvioPanel({ tarifasIniciales }: { tarifasInicial
         <table className="w-full text-sm">
           <thead className="bg-surface text-left text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
-              <th className="px-4 py-3">Región</th>
+              <th className="px-4 py-3">Región / comuna</th>
               <th className="px-4 py-3">Precio</th>
               <th className="px-4 py-3">Activa</th>
               <th className="px-4 py-3" />

@@ -58,7 +58,7 @@ export default function FiltroPortafolio({ trabajos }: { trabajos: TrabajoPortaf
                 <img
                   src={urlImagenPortafolio(t.imagenUrl)}
                   alt={t.titulo}
-                  className="h-44 w-full object-cover"
+                  className="h-44 w-full bg-background object-contain"
                 />
                 <div className="p-4">
                   <p className="font-semibold group-hover:text-primary">{t.titulo}</p>

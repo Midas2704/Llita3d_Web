@@ -73,13 +73,18 @@ class LimitadorGeneracionesIA:
         self._usos[ip] = vigentes
         return vigentes
 
-    def restantes(self, ip: str) -> int:
+    def restantes(self, ip: str, maximo: int | None = None) -> int:
+        """`maximo` permite usar un cupo configurado en caliente (ver
+        ConfiguracionGlobal.limite_intentos_ia_diseno) en vez del valor fijo
+        con el que se instanció el limitador."""
+        tope = self._max if maximo is None else maximo
         with self._lock:
-            return max(0, self._max - len(self._purgar(ip)))
+            return max(0, tope - len(self._purgar(ip)))
 
-    def consumir(self, ip: str) -> None:
+    def consumir(self, ip: str, maximo: int | None = None) -> None:
+        tope = self._max if maximo is None else maximo
         with self._lock:
-            if len(self._purgar(ip)) >= self._max:
+            if len(self._purgar(ip)) >= tope:
                 raise HTTPException(
                     status.HTTP_429_TOO_MANY_REQUESTS,
                     "Ya usaste tus generaciones de diseño con IA disponibles por hoy.",
@@ -98,3 +103,7 @@ ia_diseno_limiter = LimitadorGeneracionesIA()
 # limitar cuántas veces se puede pedir un link de recuperación de
 # contraseña (evita que alguien spamee de emails a una casilla ajena).
 recuperacion_password_limiter = LimitadorGeneracionesIA(max_generaciones=5, ventana=timedelta(hours=1))
+
+# limitar cuántas veces un cliente puede pedir que se reenvíe el email de
+# verificación (evita spamear su propia casilla si hace clic muchas veces).
+reenvio_verificacion_limiter = LimitadorGeneracionesIA(max_generaciones=3, ventana=timedelta(hours=1))

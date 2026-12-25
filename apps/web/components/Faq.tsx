@@ -2,43 +2,12 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import type { PreguntaFrecuente } from "@/lib/faq";
 
-// Preguntas frecuentes pensadas para quien cotiza/compra por primera vez.
-const preguntas = [
-  {
-    pregunta: "¿Cómo pido una cotización?",
-    respuesta:
-      "Completa el formulario en \"Cotizar\" con lo que necesitas (producto, cantidad, colores). Te contactamos para confirmar precio y plazo; la solicitud en sí no tiene costo.",
-  },
-  {
-    pregunta: "¿Cuánto demora la fabricación?",
-    respuesta:
-      "Depende del producto y la cantidad. Cada ficha de producto muestra un plazo estimado referencial; el plazo definitivo se confirma junto con la cotización.",
-  },
-  {
-    pregunta: "¿Qué métodos de pago aceptan?",
-    respuesta:
-      "Por ahora el pago se confirma por transferencia bancaria una vez aprobada la cotización. Estamos evaluando sumar otros medios de pago.",
-  },
-  {
-    pregunta: "¿Puedo pedir un diseño personalizado?",
-    respuesta:
-      "Sí. Puedes subir tu logo o referencia al cotizar, o describir la idea en observaciones y la afinamos contigo antes de producir.",
-  },
-  {
-    pregunta: "¿En qué materiales imprimen?",
-    respuesta:
-      "Trabajamos principalmente en PLA y PETG, y TPU para piezas flexibles. Revisa la ficha técnica de materiales para tolerancias y tamaño máximo de impresión.",
-  },
-  {
-    pregunta: "¿Hacen envíos?",
-    respuesta:
-      "Sí, coordinamos despacho una vez pagado el pedido. El estado de envío queda disponible en tu cuenta dentro de \"Mis pedidos\".",
-  },
-];
-
-export default function Faq() {
+export default function Faq({ preguntas }: { preguntas: PreguntaFrecuente[] }) {
   const [abierta, setAbierta] = useState<number | null>(0);
+
+  if (preguntas.length === 0) return null;
 
   return (
     <section id="faq" className="mx-auto max-w-4xl px-4 py-16">
@@ -51,7 +20,7 @@ export default function Faq() {
         {preguntas.map((item, i) => {
           const abiertaActual = abierta === i;
           return (
-            <div key={item.pregunta}>
+            <div key={item.id}>
               <button
                 type="button"
                 onClick={() => setAbierta(abiertaActual ? null : i)}

@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -7,7 +9,12 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_cliente, require_roles
 from app.core.config import settings
-from app.core.rate_limit import client_ip, login_limiter, recuperacion_password_limiter
+from app.core.rate_limit import (
+    client_ip,
+    login_limiter,
+    recuperacion_password_limiter,
+    reenvio_verificacion_limiter,
+)
 from app.core.security import (
     create_access_token,
     generar_token_recuperacion,
@@ -16,23 +23,43 @@ from app.core.security import (
     verify_password,
 )
 from app.db.base import get_db
-from app.models.comercial import Cliente, TokenRecuperacionPassword
+from app.models.comercial import (
+    Cliente,
+    Pedido,
+    ReferidoDescuento,
+    TokenRecuperacionPassword,
+    generar_codigo_referido_aleatorio,
+)
 from app.models.rbac import RoleName
 from app.schemas.comercial import (
     ActualizarPerfilClienteRequest,
     ClienteConTokenResponse,
     ClienteResponse,
     LoginClienteRequest,
+    MisReferidosResponse,
     NuevaPasswordRequest,
     RecuperarPasswordRequest,
     RecuperarPasswordResponse,
+    ReenviarVerificacionResponse,
+    ReferidoResponse,
     RegistroClienteRequest,
+    VerificarEmailResponse,
 )
-from app.services.email import enviar_bienvenida, enviar_reset_password
+from app.services.email import enviar_bienvenida, enviar_reset_password, enviar_verificacion_email
 
 TTL_TOKEN_RECUPERACION = timedelta(hours=1)
 
 router = APIRouter(prefix="/clientes", tags=["clientes"])
+
+TTL_TOKEN_VERIFICACION = timedelta(hours=1)
+
+
+def _generar_codigo_referido_unico(db: Session) -> str:
+    for _ in range(10):
+        codigo = generar_codigo_referido_aleatorio()
+        if db.scalar(select(Cliente).where(Cliente.codigo_referido == codigo)) is None:
+            return codigo
+    raise RuntimeError("No se pudo generar un código de referido único.")
 
 
 def _token_para(cliente: Cliente) -> str:
@@ -43,24 +70,56 @@ def _token_para(cliente: Cliente) -> str:
     )
 
 
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _emitir_token_verificacion(cliente: Cliente) -> str:
+    """Genera un token de verificación nuevo para `cliente`, lo guarda
+    (hasheado) con vigencia de 1 hora, y devuelve el token en texto plano
+    para incluirlo en el link del email."""
+    token = secrets.token_urlsafe(32)
+    cliente.token_verificacion_hash = _hash_token(token)
+    cliente.token_verificacion_expira = datetime.now(timezone.utc) + TTL_TOKEN_VERIFICACION
+    return token
+
+
+def _enviar_email_verificacion(cliente: Cliente, token: str) -> None:
+    link = f"{settings.public_web_url.rstrip('/')}/mi-cuenta/verificar-email?token={token}"
+    enviar_verificacion_email(cliente.email, cliente.nombre, link)
+
+
 @router.post("/registro", response_model=ClienteConTokenResponse, status_code=status.HTTP_201_CREATED)
 def registro(payload: RegistroClienteRequest, db: Session = Depends(get_db)) -> ClienteConTokenResponse:
     existente = db.scalar(select(Cliente).where(Cliente.email == payload.email))
     if existente is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ya existe una cuenta con ese correo.")
 
+    referidor = None
+    codigo_referido_input = (payload.codigoReferido or "").strip().upper()
+    if codigo_referido_input:
+        referidor = db.scalar(select(Cliente).where(Cliente.codigo_referido == codigo_referido_input))
+        if referidor is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "El código de referido no es válido.")
+
     cliente = Cliente(
         nombre=payload.nombre,
         email=payload.email,
         hashed_password=hash_password(payload.password),
         telefono=payload.telefono,
+        codigo_referido=_generar_codigo_referido_unico(db),
+        referido_por_id=referidor.id if referidor is not None else None,
     )
+    token_verificacion = _emitir_token_verificacion(cliente)
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
     enviar_bienvenida(cliente.email, cliente.nombre)
+    _enviar_email_verificacion(cliente, token_verificacion)
     return ClienteConTokenResponse(
-        cliente=ClienteResponse.from_model(cliente), access_token=_token_para(cliente)
+        cliente=ClienteResponse.from_model(cliente),
+        access_token=_token_para(cliente),
+        tokenVerificacion=token_verificacion if not settings.resend_api_key else None,
     )
 
 
@@ -156,6 +215,87 @@ def actualizar_perfil(
     db.commit()
     db.refresh(cliente)
     return ClienteResponse.from_model(cliente)
+
+
+@router.get("/me/referidos", response_model=MisReferidosResponse)
+def mis_referidos(
+    cliente: Cliente = Depends(get_current_cliente), db: Session = Depends(get_db)
+) -> MisReferidosResponse:
+    """Clientes que se registraron usando mi código, y en cuántos de ellos
+    ya se aplicó el 5% de descuento por referido (su primera compra)."""
+    referidos_db = db.scalars(
+        select(Cliente).where(Cliente.referido_por_id == cliente.id).order_by(Cliente.created_at.desc())
+    ).all()
+    descuentos = {
+        d.referido_id: d
+        for d in db.scalars(select(ReferidoDescuento).where(ReferidoDescuento.referidor_id == cliente.id))
+    }
+    pedidos_por_id = {
+        p.id: p.referencia
+        for p in db.scalars(
+            select(Pedido).where(Pedido.id.in_([d.pedido_id for d in descuentos.values()]))
+        )
+    }
+    referidos = [
+        ReferidoResponse(
+            nombre=r.nombre,
+            email=r.email,
+            creadoEn=r.created_at,
+            descuentoAplicado=r.id in descuentos,
+            pedidoReferencia=pedidos_por_id.get(descuentos[r.id].pedido_id) if r.id in descuentos else None,
+        )
+        for r in referidos_db
+    ]
+    return MisReferidosResponse(
+        codigoReferido=cliente.codigo_referido,
+        referidos=referidos,
+        descuentosAplicados=len(descuentos),
+    )
+
+
+@router.get("/verificar-email", response_model=VerificarEmailResponse)
+def verificar_email(token: str, db: Session = Depends(get_db)) -> VerificarEmailResponse:
+    cliente = db.scalar(select(Cliente).where(Cliente.token_verificacion_hash == _hash_token(token)))
+    if cliente is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "El link de verificación no es válido.")
+    if cliente.email_verificado:
+        return VerificarEmailResponse(mensaje="Tu correo ya estaba verificado.")
+    expira = cliente.token_verificacion_expira
+    if expira is None or expira < datetime.now(timezone.utc):
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, "El link de verificación venció. Pide uno nuevo desde tu cuenta."
+        )
+
+    cliente.email_verificado = True
+    cliente.token_verificacion_hash = None
+    cliente.token_verificacion_expira = None
+    db.add(cliente)
+    db.commit()
+    return VerificarEmailResponse(mensaje="¡Tu correo quedó verificado!")
+
+
+@router.post("/reenviar-verificacion", response_model=ReenviarVerificacionResponse)
+def reenviar_verificacion(
+    request: Request,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> ReenviarVerificacionResponse:
+    if cliente.email_verificado:
+        return ReenviarVerificacionResponse(mensaje="Tu correo ya está verificado.")
+
+    reenvio_verificacion_limiter.consumir(client_ip(request))
+    token = _emitir_token_verificacion(cliente)
+    db.add(cliente)
+    db.commit()
+    _enviar_email_verificacion(cliente, token)
+
+    # Sin RESEND_API_KEY configurada el email solo se loguea: se devuelve el
+    # token para poder probar el flujo completo sin depender de correo real
+    # (mismo patrón que recuperar contraseña).
+    token_prueba = token if not settings.resend_api_key else None
+    return ReenviarVerificacionResponse(
+        mensaje="Te reenviamos el correo de verificación.", token=token_prueba
+    )
 
 
 @router.get(
