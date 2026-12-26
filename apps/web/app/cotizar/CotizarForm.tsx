@@ -71,6 +71,7 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
     telefono: "",
     analisisIA: "",
     imagenIA: "",
+    codigoReferido: "",
   });
 
   function leerArchivoComoDataUrl(archivo: File): Promise<string> {
@@ -582,6 +583,17 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
                 transferencia.
               </span>
               {campoError("telefono") && <p className="mt-1 text-sm text-destructive">{campoError("telefono")}</p>}
+            </label>
+
+            <label className="mt-4 block text-sm font-medium">
+              ¿Tienes un código de referido? (opcional)
+              <input
+                type="text"
+                placeholder="Ej: LLITA-AB12C3"
+                className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 uppercase outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+                value={form.codigoReferido}
+                onChange={(e) => actualizar("codigoReferido", e.target.value.toUpperCase())}
+              />
             </label>
 
             <div className="mt-6 flex gap-3">

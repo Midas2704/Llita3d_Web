@@ -11,6 +11,7 @@ export type Producto = {
   descuentoPct?: number | null;
   descuentoVolumen: string;
   plazoEstimado: string;
+  pesoBaseGramos?: number | null;
   imagenes: string[]; // ids de placeholder
   destacado?: boolean;
   visible?: boolean;

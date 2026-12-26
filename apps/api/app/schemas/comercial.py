@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.models.comercial import EstadoPedido, MetodoPago, OrigenPedido, TipoPago, TipoSubmission
 
@@ -10,6 +10,10 @@ class RegistroClienteRequest(BaseModel):
     email: EmailStr
     telefono: str = Field(min_length=6, max_length=30)
     password: str = Field(min_length=6, max_length=100)
+    # Código de otro cliente (ver programa de referidos). Si es válido, queda
+    # guardado como referido_por_id; el 5% de descuento se aplica recién en
+    # la primera compra (ver CompraDirectaRequest/CompraCarritoRequest).
+    codigoReferido: str | None = Field(default=None, max_length=20)
 
 
 class LoginClienteRequest(BaseModel):
@@ -31,6 +35,7 @@ class ClienteResponse(BaseModel):
     direccion: str
     emailVerificado: bool
     creadoEn: datetime
+    codigoReferido: str | None = None
 
     @classmethod
     def from_model(cls, cliente) -> "ClienteResponse":
@@ -42,7 +47,22 @@ class ClienteResponse(BaseModel):
             direccion=cliente.direccion,
             emailVerificado=cliente.email_verificado,
             creadoEn=cliente.created_at,
+            codigoReferido=cliente.codigo_referido,
         )
+
+
+class ReferidoResponse(BaseModel):
+    nombre: str
+    email: str
+    creadoEn: datetime
+    descuentoAplicado: bool
+    pedidoReferencia: str | None = None
+
+
+class MisReferidosResponse(BaseModel):
+    codigoReferido: str | None
+    referidos: list[ReferidoResponse]
+    descuentosAplicados: int
 
 
 class ReenviarVerificacionResponse(BaseModel):
@@ -158,6 +178,7 @@ class PedidoResponse(BaseModel):
     total: float | None
     regionEnvio: str | None = None
     costoEnvio: float | None = None
+    etiquetas: list[str] = []
     creadoEn: datetime
     historial: list[EventoHistorialResponse]
     pagos: list[PagoResponse]
@@ -208,6 +229,7 @@ class PedidoResponse(BaseModel):
             total=float(pedido.total) if pedido.total is not None else None,
             regionEnvio=pedido.region_envio,
             costoEnvio=float(pedido.costo_envio) if pedido.costo_envio is not None else None,
+            etiquetas=list(pedido.etiquetas or []),
             creadoEn=pedido.created_at,
             historial=[EventoHistorialResponse.from_model(e) for e in pedido.historial],
             pagos=[PagoResponse.from_model(p) for p in pagos],
@@ -237,6 +259,26 @@ class ActualizarEstadoPedidoRequest(BaseModel):
     total: float | None = Field(default=None, ge=0)
 
 
+class ActualizarEtiquetasPedidoRequest(BaseModel):
+    etiquetas: list[str] = Field(default_factory=list, max_length=20)
+
+    @field_validator("etiquetas")
+    @classmethod
+    def _limpiar_etiquetas(cls, valor: list[str]) -> list[str]:
+        limpias: list[str] = []
+        vistas: set[str] = set()
+        for etiqueta in valor:
+            texto = etiqueta.strip()
+            if not texto or len(texto) > 40:
+                continue
+            clave = texto.lower()
+            if clave in vistas:
+                continue
+            vistas.add(clave)
+            limpias.append(texto)
+        return limpias
+
+
 class IniciarPagoRequest(BaseModel):
     metodo: MetodoPago
 
@@ -256,6 +298,10 @@ class CompraDirectaRequest(BaseModel):
     productoNombre: str = Field(min_length=1, max_length=200)
     cantidad: int = Field(ge=1)
     precioUnitario: float = Field(gt=0)
+    # Código de referido (opcional, ver programa de referidos). Si no se
+    # envía pero el cliente ya tiene un referidor asignado desde el registro
+    # y todavía no ha usado su descuento, se aplica igual.
+    codigoReferido: str | None = Field(default=None, max_length=20)
 
 
 class ItemCarritoRequest(BaseModel):
@@ -267,6 +313,7 @@ class ItemCarritoRequest(BaseModel):
 
 class CompraCarritoRequest(BaseModel):
     items: list[ItemCarritoRequest] = Field(min_length=1)
+    codigoReferido: str | None = Field(default=None, max_length=20)
 
 
 class OpcionPagoResponse(BaseModel):
@@ -330,3 +377,15 @@ class SubmissionResponse(BaseModel):
     referencia: str
     tipo: TipoSubmission
     recibidoEn: datetime
+
+
+class MockupPublicoResponse(BaseModel):
+    referencia: str
+    mockupUrl: str
+    mockupEstado: str
+    mockupComentario: str | None = None
+    productoNombre: str | None = None
+
+
+class RechazarMockupRequest(BaseModel):
+    comentario: str = Field(min_length=3, max_length=500)
