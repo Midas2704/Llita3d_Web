@@ -284,6 +284,7 @@ class PedidoResponse(BaseModel):
     total: float | None
     regionEnvio: str | None = None
     costoEnvio: float | None = None
+    prioridad: int = 0
     etiquetas: list[str] = []
     creadoEn: datetime
     historial: list[EventoHistorialResponse]
@@ -336,6 +337,7 @@ class PedidoResponse(BaseModel):
             total=float(pedido.total) if pedido.total is not None else None,
             regionEnvio=pedido.region_envio,
             costoEnvio=float(pedido.costo_envio) if pedido.costo_envio is not None else None,
+            prioridad=pedido.prioridad,
             etiquetas=list(pedido.etiquetas or []),
             creadoEn=pedido.created_at,
             historial=[EventoHistorialResponse.from_model(e) for e in pedido.historial],
@@ -404,6 +406,11 @@ class ActualizarEstadoPedidoRequest(BaseModel):
     total: float | None = Field(default=None, ge=0)
 
 
+class ActualizarPrioridadPedidoRequest(BaseModel):
+    # 0=normal, 1=urgente, 2=crítico.
+    prioridad: int = Field(ge=0, le=2)
+
+
 class ActualizarEtiquetasPedidoRequest(BaseModel):
     etiquetas: list[str] = Field(default_factory=list, max_length=20)
 
@@ -443,6 +450,9 @@ class CompraDirectaRequest(BaseModel):
     productoNombre: str = Field(min_length=1, max_length=200)
     cantidad: int = Field(ge=1)
     precioUnitario: float = Field(gt=0)
+    # Puntos del programa de fidelización que el cliente quiere canjear como
+    # descuento en esta compra (ver app.api.v1.puntos.canjear_puntos).
+    puntosACanjear: int = Field(default=0, ge=0)
     # Código de referido (opcional, ver programa de referidos). Si no se
     # envía pero el cliente ya tiene un referidor asignado desde el registro
     # y todavía no ha usado su descuento, se aplica igual.
@@ -458,6 +468,7 @@ class ItemCarritoRequest(BaseModel):
 
 class CompraCarritoRequest(BaseModel):
     items: list[ItemCarritoRequest] = Field(min_length=1)
+    puntosACanjear: int = Field(default=0, ge=0)
     codigoReferido: str | None = Field(default=None, max_length=20)
 
 
