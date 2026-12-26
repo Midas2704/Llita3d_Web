@@ -443,6 +443,9 @@ class CompraDirectaRequest(BaseModel):
     productoNombre: str = Field(min_length=1, max_length=200)
     cantidad: int = Field(ge=1)
     precioUnitario: float = Field(gt=0)
+    # Puntos del programa de fidelización que el cliente quiere canjear como
+    # descuento en esta compra (ver app.api.v1.puntos.canjear_puntos).
+    puntosACanjear: int = Field(default=0, ge=0)
     # Código de referido (opcional, ver programa de referidos). Si no se
     # envía pero el cliente ya tiene un referidor asignado desde el registro
     # y todavía no ha usado su descuento, se aplica igual.
@@ -458,6 +461,7 @@ class ItemCarritoRequest(BaseModel):
 
 class CompraCarritoRequest(BaseModel):
     items: list[ItemCarritoRequest] = Field(min_length=1)
+    puntosACanjear: int = Field(default=0, ge=0)
     codigoReferido: str | None = Field(default=None, max_length=20)
 
 
