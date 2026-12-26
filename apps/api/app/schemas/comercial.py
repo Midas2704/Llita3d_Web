@@ -284,6 +284,7 @@ class PedidoResponse(BaseModel):
     total: float | None
     regionEnvio: str | None = None
     costoEnvio: float | None = None
+    prioridad: int = 0
     etiquetas: list[str] = []
     creadoEn: datetime
     historial: list[EventoHistorialResponse]
@@ -336,6 +337,7 @@ class PedidoResponse(BaseModel):
             total=float(pedido.total) if pedido.total is not None else None,
             regionEnvio=pedido.region_envio,
             costoEnvio=float(pedido.costo_envio) if pedido.costo_envio is not None else None,
+            prioridad=pedido.prioridad,
             etiquetas=list(pedido.etiquetas or []),
             creadoEn=pedido.created_at,
             historial=[EventoHistorialResponse.from_model(e) for e in pedido.historial],
@@ -402,6 +404,11 @@ class ActualizarEstadoPedidoRequest(BaseModel):
     estado: EstadoPedido
     nota: str | None = Field(default=None, max_length=500)
     total: float | None = Field(default=None, ge=0)
+
+
+class ActualizarPrioridadPedidoRequest(BaseModel):
+    # 0=normal, 1=urgente, 2=crítico.
+    prioridad: int = Field(ge=0, le=2)
 
 
 class ActualizarEtiquetasPedidoRequest(BaseModel):

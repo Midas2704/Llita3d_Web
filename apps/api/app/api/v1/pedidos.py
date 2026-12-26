@@ -37,6 +37,7 @@ from app.schemas.comercial import (
     ActualizarEnvioPedidoRequest,
     ActualizarEstadoPedidoRequest,
     ActualizarEtiquetasPedidoRequest,
+    ActualizarPrioridadPedidoRequest,
     CalificarPedidoRequest,
     CompraCarritoRequest,
     CompraDirectaRequest,
@@ -117,6 +118,7 @@ def _query_base(db: Session):
 def listar(
     cliente_email: str | None = Query(default=None),
     etiqueta: str | None = Query(default=None),
+    orden_por: str = Query(default="fecha_desc", pattern="^(fecha_desc|fecha_asc|prioridad_desc)$"),
     db: Session = Depends(get_db),
 ) -> list[PedidoResponse]:
     stmt = _query_base(db)
@@ -124,8 +126,31 @@ def listar(
         stmt = stmt.join(Cliente).where(Cliente.email.ilike(cliente_email))
     if etiqueta:
         stmt = stmt.where(Pedido.etiquetas.any(etiqueta))
-    pedidos = db.scalars(stmt.order_by(Pedido.created_at.desc())).unique().all()
+    if orden_por == "fecha_asc":
+        stmt = stmt.order_by(Pedido.created_at.asc())
+    elif orden_por == "prioridad_desc":
+        # Más urgentes primero; entre pedidos con la misma prioridad, el que
+        # entra antes en la fila (fecha más próxima/antigua primero).
+        stmt = stmt.order_by(Pedido.prioridad.desc(), Pedido.created_at.asc())
+    else:
+        stmt = stmt.order_by(Pedido.created_at.desc())
+    pedidos = db.scalars(stmt).unique().all()
     return [PedidoResponse.from_model(p) for p in pedidos]
+
+
+@router.patch(
+    "/{pedido_id}/prioridad",
+    response_model=PedidoResponse,
+    dependencies=[Depends(require_roles(RoleName.SUPERADMIN, RoleName.COMERCIAL, RoleName.PRODUCCION))],
+)
+def actualizar_prioridad(
+    pedido_id: str, payload: ActualizarPrioridadPedidoRequest, db: Session = Depends(get_db)
+) -> PedidoResponse:
+    pedido = _obtener_o_404(db, pedido_id)
+    pedido.prioridad = payload.prioridad
+    db.add(pedido)
+    db.commit()
+    return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 
 @router.post(

@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { ClipboardList } from "lucide-react";
+import Link from "next/link";
 import { listarPedidos } from "@/lib/pedidos";
-import EstadoBadge from "@/components/EstadoBadge";
 import EtiquetaChip from "@/components/EtiquetaChip";
-import RevealGrid from "@/components/RevealGrid";
 import EmptyState from "@/components/EmptyState";
+import PedidosAdminLista from "./PedidosAdminLista";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pedidos — Panel admin — Llita.3D" };
@@ -52,39 +51,16 @@ export default async function PedidosAdminPage({
         </div>
       )}
 
-      {pedidos.length === 0 && (
+      {pedidos.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
           title="Todavía no hay pedidos"
           description="Cuando un cliente cotice y confirme un pedido, aparecerá aquí."
           className="mt-6"
         />
+      ) : (
+        <PedidosAdminLista pedidosIniciales={pedidos} />
       )}
-
-      <RevealGrid className="mt-6 grid gap-4">
-        {pedidos.map((p) => (
-          <Link
-            key={p.id}
-            href={`/admin/pedidos/${p.id}`}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/20"
-          >
-            <div>
-              <p className="font-semibold">{p.productoNombre}</p>
-              <p className="text-xs text-muted-foreground">
-                {p.referencia} · {p.clienteEmail} · {p.cantidad} unidades
-              </p>
-              {(p.etiquetas ?? []).length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {p.etiquetas!.map((etiqueta) => (
-                    <EtiquetaChip key={etiqueta} etiqueta={etiqueta} />
-                  ))}
-                </div>
-              )}
-            </div>
-            <EstadoBadge estado={p.estado} />
-          </Link>
-        ))}
-      </RevealGrid>
     </div>
   );
 }
