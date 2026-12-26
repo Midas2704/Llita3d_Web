@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import CotizarForm from "./CotizarForm";
 import { listarProductosPublico } from "@/lib/catalogo";
 import { obtenerCondicionesPagoPublicas } from "@/lib/condicionesPago";
+import { obtenerConfiguracionGlobal } from "@/lib/configuracionGlobal";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +15,10 @@ export const metadata = {
 };
 
 export default async function CotizarPage() {
-  const [productos, condiciones] = await Promise.all([
+  const [productos, condiciones, config] = await Promise.all([
     listarProductosPublico(),
     obtenerCondicionesPagoPublicas(),
+    obtenerConfiguracionGlobal(),
   ]);
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
@@ -25,8 +27,7 @@ export default async function CotizarPage() {
       </span>
       <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Pide tu cotización</h1>
       <p className="mt-4 text-muted-foreground">
-        Cuéntanos qué necesitas. Te confirmaremos la recepción de inmediato y te enviaremos
-        la cotización formal a la brevedad.
+        Cuéntanos qué necesitas. Te confirmaremos la recepción de inmediato. {config.tiempoRespuestaCotizacion}
       </p>
 
       {condiciones && (

@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { ZoomIn } from "lucide-react";
+import Lightbox from "@/components/Lightbox";
 import PlaceholderImage from "@/components/PlaceholderImage";
+import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
 import ComprarButton from "@/components/tienda/ComprarButton";
 import {
@@ -31,6 +34,7 @@ export default function TiendaGrid({
 }) {
   const [categoria, setCategoria] = useState<string>("todas");
   const [disponibilidad, setDisponibilidad] = useState<string>("todas");
+  const [fotoAmpliada, setFotoAmpliada] = useState<{ src: string; alt: string } | null>(null);
 
   const filtrados = productos.filter(
     (p) =>
@@ -82,12 +86,30 @@ export default function TiendaGrid({
                 key={p.id}
                 className="overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
               >
-                {p.imagen ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.imagen} alt={p.nombre} className="h-44 w-full bg-background object-contain" />
-                ) : (
-                  <PlaceholderImage seed={p.id} label={p.nombre} className="h-44 w-full" />
-                )}
+                <div className="relative">
+                  {p.imagen ? (
+                    <button
+                      type="button"
+                      aria-label={`Ampliar foto de ${p.nombre}`}
+                      onClick={() => setFotoAmpliada({ src: p.imagen as string, alt: p.nombre })}
+                      className="group/foto relative block h-44 w-full cursor-pointer"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.imagen} alt={p.nombre} className="h-44 w-full bg-background object-contain" />
+                      <span className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface/90 text-foreground opacity-0 shadow transition-opacity group-hover/foto:opacity-100">
+                        <ZoomIn size={16} aria-hidden />
+                      </span>
+                    </button>
+                  ) : (
+                    <PlaceholderImage seed={p.id} label={p.nombre} className="h-44 w-full" />
+                  )}
+                  <ProductoBadges
+                    esNuevo={p.esNuevo}
+                    esPopular={p.esPopular}
+                    stockBajo={p.stockBajo}
+                    agotado={p.estado === "AGOTADO" || p.stock === 0}
+                  />
+                </div>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold">{p.nombre}</p>
@@ -129,6 +151,10 @@ export default function TiendaGrid({
             );
           })}
         </RevealGrid>
+      )}
+
+      {fotoAmpliada && (
+        <Lightbox src={fotoAmpliada.src} alt={fotoAmpliada.alt} onClose={() => setFotoAmpliada(null)} />
       )}
     </div>
   );

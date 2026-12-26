@@ -31,6 +31,21 @@ export type Cliente = {
   descuentoEfectivoPct: number;
   nombreOrganizacion: string;
   tierHistorial: EventoHistorialTier[];
+  codigoReferido: string | null;
+};
+
+export type Referido = {
+  nombre: string;
+  email: string;
+  creadoEn: string;
+  descuentoAplicado: boolean;
+  pedidoReferencia: string | null;
+};
+
+export type MisReferidos = {
+  codigoReferido: string | null;
+  referidos: Referido[];
+  descuentosAplicados: number;
 };
 
 export async function listarTiers(): Promise<TierCliente[]> {
@@ -118,6 +133,7 @@ export async function registrarCliente(datos: {
   email: string;
   password: string;
   telefono: string;
+  codigoReferido?: string;
 }): Promise<Cliente> {
   const { cliente, access_token } = await apiFetch<{ cliente: Cliente; access_token: string }>(
     "/clientes/registro",
@@ -125,6 +141,19 @@ export async function registrarCliente(datos: {
   );
   await crearSesionCliente(access_token);
   return cliente;
+}
+
+// Clientes que se registraron usando el código del cliente con sesión
+// activa, y cuántos de ellos ya tienen el 5% de descuento aplicado (su
+// primera compra, ver /mi-cuenta).
+export async function obtenerMisReferidos(): Promise<MisReferidos | undefined> {
+  const token = await obtenerTokenCliente();
+  if (!token) return undefined;
+  try {
+    return await apiFetch<MisReferidos>("/clientes/me/referidos", { token });
+  } catch {
+    return undefined;
+  }
 }
 
 export async function loginCliente(email: string, password: string): Promise<Cliente> {
