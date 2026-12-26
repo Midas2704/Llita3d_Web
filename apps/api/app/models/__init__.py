@@ -8,6 +8,7 @@ from app.models.comercial import (  # noqa: F401
     MetodoPago,
     PagoPedido,
     Pedido,
+    PushSubscription,
     Submission,
     TipoSubmission,
 )
