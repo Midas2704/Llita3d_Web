@@ -22,6 +22,7 @@ const SERVICIOS = [
 
 const EMPRESA = [
   { href: "/portafolio", label: "Portafolio" },
+  { href: "/galeria", label: "Galería de clientes" },
   { href: "/impresion-3d", label: "Impresión 3D" },
   { href: "/envios", label: "Cobertura de envíos" },
   { href: "/nosotros", label: "Nosotros" },

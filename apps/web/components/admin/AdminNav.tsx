@@ -27,6 +27,7 @@ import {
   Tag,
   Radio,
   Info,
+  Images,
   CalendarDays,
   Calendar,
   Award,
@@ -97,6 +98,12 @@ const links = [
     href: "/admin/portafolio",
     label: "Portafolio",
     icon: Image,
+    roles: ["SUPERADMIN", "COMERCIAL", "MARKETING"],
+  },
+  {
+    href: "/admin/ugc",
+    label: "Galería de clientes",
+    icon: Images,
     roles: ["SUPERADMIN", "COMERCIAL", "MARKETING"],
   },
   {
