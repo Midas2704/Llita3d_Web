@@ -61,6 +61,7 @@ from app.services.email import (
 )
 from app.services.fidelizacion import acreditar_sello_pedido
 from app.services.mercadopago import MercadoPagoError, crear_preferencia
+from app.services.misiones import verificar_misiones_actividad
 from app.services.whatsapp import (
     enviar_whatsapp_cotizacion_lista,
     enviar_whatsapp_en_produccion,
@@ -1022,6 +1023,8 @@ async def confirmar_pago(
         detalle=f"{pedido.referencia}: pago confirmado.",
         ip=client_ip(request),
     )
+    if pedido.estado in (EstadoPedido.PAGADO, EstadoPedido.PAGADO_COMPLETO):
+        verificar_misiones_actividad(db, pedido.cliente_id)
     db.commit()
 
     enviar_pago_confirmado(
@@ -1103,6 +1106,8 @@ async def registrar_pago_manual(
         detalle=f"{pedido.referencia}: pago manual de ${monto:,.0f} registrado.".replace(",", "."),
         ip=client_ip(request),
     )
+    if pedido.estado in (EstadoPedido.PAGADO, EstadoPedido.PAGADO_COMPLETO):
+        verificar_misiones_actividad(db, pedido.cliente_id)
     db.commit()
     enviar_push_cliente(
         db, pedido.cliente_id, "Pago registrado", f"Pedido {pedido.referencia}: registramos tu pago."

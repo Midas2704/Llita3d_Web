@@ -17,6 +17,7 @@ import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
 import Faq from "@/components/Faq";
+import GanaRecompensas from "@/components/GanaRecompensas";
 import PorQueElegirnos from "@/components/PorQueElegirnos";
 import Resenas from "@/components/Resenas";
 import GaleriaClientesStrip from "@/components/GaleriaClientesStrip";
@@ -248,6 +249,8 @@ export default async function Home() {
       <PorQueElegirnos />
 
       <Resenas resenas={resenas} resumen={calificaciones} />
+
+      <GanaRecompensas />
 
       <GaleriaClientesStrip fotos={fotosGaleria} />
 
