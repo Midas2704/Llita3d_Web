@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosTiendaPublico } from "@/lib/tienda";
 import { obtenerSesionCliente } from "@/lib/session";
 import { listarTarifasDinamicasVigentes } from "@/lib/tarifasDinamicas";
+import { buscarClientePorEmail } from "@/lib/clientes";
 import TiendaGrid from "@/components/tienda/TiendaGrid";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +22,7 @@ export default async function TiendaPage() {
     listarCategoriasPublicas(),
     listarTarifasDinamicasVigentes(),
   ]);
+  const cliente = sesion ? await buscarClientePorEmail(sesion.email) : undefined;
 
   // De las tarifas vigentes solo nos interesa el recargo festivo que de
   // verdad aplica a /tienda (hoy, al momento de comprar); el de plazo corto
@@ -36,7 +39,12 @@ export default async function TiendaPage() {
       </span>
       <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Compra inmediata</h1>
       <p className="mt-4 max-w-2xl text-muted-foreground">
-        Trabajos ya hechos, listos para comprar al instante: sin cotización, con precio y stock fijos.
+        Trabajos ya hechos, listos para comprar al instante: sin cotización, con precio y stock fijos. ¿Buscas
+        varios productos juntos a mejor precio?{" "}
+        <Link href="/bundles" className="text-primary hover:underline">
+          Mira los packs
+        </Link>
+        .
       </p>
 
       {recargoFestivoTienda && (
@@ -46,7 +54,12 @@ export default async function TiendaPage() {
         </p>
       )}
 
-      <TiendaGrid productos={productos} categorias={categorias} sesionActiva={Boolean(sesion)} />
+      <TiendaGrid
+        productos={productos}
+        categorias={categorias}
+        sesionActiva={Boolean(sesion)}
+        descuentoClubPct={cliente?.descuentoEfectivoPct ?? 0}
+      />
     </div>
   );
 }
