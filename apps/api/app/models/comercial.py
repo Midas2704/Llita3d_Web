@@ -2,11 +2,12 @@ import enum
 import random
 import string
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
@@ -206,6 +207,11 @@ class Cliente(Base):
     token_verificacion_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     token_verificacion_expira: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # Cacheado (ver app.models.puntos.MovimientoPuntos, siempre recalculable
+    # sumando el historial): saldo actual de puntos del programa de
+    # fidelización, para el ranking de /admin/puntos y para validar canjes
+    # en el checkout sin tener que sumar todo el historial cada vez.
+    puntos_saldo: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # Tier de club/fidelización (NULL = "Normal", sin descuento). Asignado a
     # mano por SUPERADMIN/CRM desde la ficha del cliente.
     tier_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -230,6 +236,9 @@ class Cliente(Base):
     )
 
     pedidos: Mapped[list["Pedido"]] = relationship(back_populates="cliente")
+    tarjeta_fidelizacion: Mapped["TarjetaFidelizacion | None"] = relationship(  # noqa: F821
+        back_populates="cliente", uselist=False
+    )
     push_subscriptions: Mapped[list["PushSubscription"]] = relationship(
         back_populates="cliente", cascade="all, delete-orphan"
     )
@@ -340,6 +349,16 @@ class Pedido(Base):
     total: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
     region_envio: Mapped[str | None] = mapped_column(String(80), nullable=True)
     costo_envio: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    # Tarifas dinámicas (ver app.models.tarifas.TarifaDinamica): fecha que el
+    # cliente pidió para la entrega (si la indicó) y el recargo que terminó
+    # aplicándose sobre `total` por plazo corto/carga de la semana/fecha
+    # festiva, con su detalle en texto para mostrarlo en el checkout.
+    fecha_entrega_deseada: Mapped[date | None] = mapped_column(Date, nullable=True)
+    recargo_dinamico_pct: Mapped[float | None] = mapped_column(Numeric(5, 2), nullable=True)
+    recargo_dinamico_detalle: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # 0=normal, 1=urgente, 2=crítico. Manual, para desempatar entre pedidos
+    # con la misma fecha cuando uno es más complejo/urgente que otro.
+    prioridad: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     etiquetas: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
@@ -472,6 +491,28 @@ class CalificacionPedido(Base):
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     pedido: Mapped[Pedido] = relationship(back_populates="calificacion")
+
+
+class FotoCliente(Base):
+    """Foto subida por un cliente desde /mi-cuenta mostrando su pieza en
+    contexto (galería UGC, /galeria). Requiere aprobación de Jefa
+    (`visible=False` por defecto) antes de aparecer en la web pública."""
+
+    __tablename__ = "fotos_clientes"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    cliente_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=False, index=True
+    )
+    pedido_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("pedidos.id"), nullable=True
+    )
+    foto_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    descripcion: Mapped[str] = mapped_column(String(280), default="")
+    visible: Mapped[bool] = mapped_column(default=False, nullable=False)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    cliente: Mapped[Cliente] = relationship()
 
 
 class ReferidoDescuento(Base):

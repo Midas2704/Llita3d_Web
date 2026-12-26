@@ -27,6 +27,13 @@ import {
   Tag,
   Radio,
   Info,
+  Trophy,
+  TrendingUp,
+  Sparkles,
+  Images,
+  CalendarDays,
+  Calendar,
+  Award,
   MessageCircleQuestion,
   Crown,
   Palette,
@@ -61,10 +68,18 @@ const links = [
   { href: "/admin/catalogo", label: "Catálogo", icon: Package, roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/tarifas", label: "Tarifario", icon: Tag, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
   { href: "/admin/tienda", label: "Tienda", icon: Store, roles: ["SUPERADMIN", "COMERCIAL"] },
+  { href: "/admin/drops", label: "Drop semanal", icon: Sparkles, roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/bundles", label: "Packs", icon: Gift, roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/pedidos", label: "Pedidos", icon: ClipboardList, roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/clientes", label: "Clientes", icon: Users, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
+  {
+    href: "/admin/fidelizacion",
+    label: "Fidelización",
+    icon: Gift,
+    roles: ["SUPERADMIN", "COMERCIAL"],
+  },
   { href: "/admin/oportunidades", label: "Oportunidades", icon: Target, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
+  { href: "/admin/puntos", label: "Puntos", icon: Award, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
   { href: "/admin/taller", label: "Taller", icon: Wrench, roles: ["SUPERADMIN", "PRODUCCION"] },
   { href: "/admin/inventario", label: "Inventario", icon: Boxes, roles: ["SUPERADMIN", "PRODUCCION", "INVENTARIO"] },
   {
@@ -76,7 +91,19 @@ const links = [
   { href: "/admin/finanzas", label: "Finanzas", icon: Wallet, roles: ["SUPERADMIN", "COMERCIAL", "FINANZAS"] },
   { href: "/admin/logistica", label: "Logística", icon: Truck, roles: ["SUPERADMIN", "COMERCIAL", "LOGISTICA"] },
   { href: "/admin/marketing", label: "Marketing", icon: Megaphone, roles: ["SUPERADMIN", "MARKETING"] },
+  {
+    href: "/admin/misiones",
+    label: "Misiones",
+    icon: Trophy,
+    roles: ["SUPERADMIN", "COMERCIAL", "MARKETING"],
+  },
   { href: "/admin/banner", label: "Banner promocional", icon: Radio, roles: ["SUPERADMIN", "MARKETING"] },
+  {
+    href: "/admin/marketing/calendario-rrss",
+    label: "Calendario RRSS",
+    icon: CalendarDays,
+    roles: ["SUPERADMIN", "MARKETING"],
+  },
   {
     href: "/admin/portafolio",
     label: "Portafolio",
@@ -84,9 +111,21 @@ const links = [
     roles: ["SUPERADMIN", "COMERCIAL", "MARKETING"],
   },
   {
+    href: "/admin/ugc",
+    label: "Galería de clientes",
+    icon: Images,
+    roles: ["SUPERADMIN", "COMERCIAL", "MARKETING"],
+  },
+  {
     href: "/admin/nosotros",
     label: "Nosotros",
     icon: Info,
+    roles: ["SUPERADMIN", "MARKETING"],
+  },
+  {
+    href: "/admin/eventos",
+    label: "Eventos",
+    icon: Calendar,
     roles: ["SUPERADMIN", "MARKETING"],
   },
   { href: "/admin/reportes", label: "Reportes", icon: BarChart3, roles: ["SUPERADMIN", "MARKETING"] },
@@ -96,6 +135,12 @@ const links = [
     label: "Configuración",
     icon: Settings,
     roles: ["SUPERADMIN"],
+  },
+  {
+    href: "/admin/configuracion/tarifas-dinamicas",
+    label: "Tarifas dinámicas",
+    icon: TrendingUp,
+    roles: ["SUPERADMIN", "COMERCIAL"],
   },
   {
     href: "/admin/configuracion/marca",
@@ -117,7 +162,15 @@ const links = [
   },
 ];
 
-export default function AdminNav({ nombre, rol }: { nombre: string; rol: string }) {
+export default function AdminNav({
+  nombre,
+  rol,
+  misionesPendientes = 0,
+}: {
+  nombre: string;
+  rol: string;
+  misionesPendientes?: number;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const visibles = links.filter((l) => l.roles.includes(rol));
@@ -168,6 +221,11 @@ export default function AdminNav({ nombre, rol }: { nombre: string; rol: string 
               >
                 <Icon size={16} aria-hidden />
                 {link.label}
+                {link.href === "/admin/misiones" && misionesPendientes > 0 && (
+                  <span className="ml-auto rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    {misionesPendientes}
+                  </span>
+                )}
                 {link.href === "/admin/preguntas" && preguntasPendientes > 0 && (
                   <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs font-bold leading-none text-white">
                     {preguntasPendientes}

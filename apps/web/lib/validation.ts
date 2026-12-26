@@ -183,6 +183,47 @@ export const ajustarStockInventarioSchema = z.object({
 });
 export type AjustarStockInventarioInput = z.infer<typeof ajustarStockInventarioSchema>;
 
+// Prioridad manual de pedidos (0=normal, 1=urgente, 2=crítico).
+export const actualizarPrioridadPedidoSchema = z.object({
+  prioridad: z.coerce.number().int().min(0).max(2),
+});
+export type ActualizarPrioridadPedidoInput = z.infer<typeof actualizarPrioridadPedidoSchema>;
+
+// Stock de figuras/piezas físicas (/admin/inventario/figuras).
+export const crearStockFiguraSchema = z.object({
+  nombre: z.string().trim().min(2, "Ingresa el nombre de la figura.").max(120),
+  descripcion: z.string().trim().max(500).optional().or(z.literal("")),
+  categoria: z.string().trim().max(80).optional().or(z.literal("")),
+  material: z.string().trim().max(20).optional().or(z.literal("")),
+  color: z.string().trim().max(60).optional().or(z.literal("")),
+  cantidadDisponible: z.coerce.number().int().min(0).optional(),
+  cantidadEnProceso: z.coerce.number().int().min(0).optional(),
+  cantidadDanada: z.coerce.number().int().min(0).optional(),
+  costoUnitario: z.coerce.number().min(0).optional(),
+  notas: z.string().trim().max(1000).optional().or(z.literal("")),
+});
+export type CrearStockFiguraInput = z.infer<typeof crearStockFiguraSchema>;
+
+export const actualizarStockFiguraSchema = z.object({
+  nombre: z.string().trim().min(2).max(120).optional(),
+  descripcion: z.string().trim().max(500).optional(),
+  categoria: z.string().trim().max(80).optional(),
+  material: z.string().trim().max(20).optional(),
+  color: z.string().trim().max(60).optional(),
+  costoUnitario: z.coerce.number().min(0).nullable().optional(),
+  notas: z.string().trim().max(1000).optional(),
+  activo: z.boolean().optional(),
+});
+export type ActualizarStockFiguraInput = z.infer<typeof actualizarStockFiguraSchema>;
+
+export const registrarMovimientoStockFiguraSchema = z.object({
+  tipo: z.enum(["ENTRADA", "SALIDA", "AJUSTE", "DANO"]),
+  cantidad: z.coerce.number({ message: "Ingresa una cantidad válida." }).int().gt(0),
+  motivo: z.string().trim().max(300).optional().or(z.literal("")),
+  pedidoId: z.string().trim().optional().or(z.literal("")),
+});
+export type RegistrarMovimientoStockFiguraInput = z.infer<typeof registrarMovimientoStockFiguraSchema>;
+
 // Panel Calculadora de precio (/admin/calculadora).
 export const actualizarConfiguracionCalculadoraSchema = z.object({
   materiales: z
@@ -266,8 +307,18 @@ export const comprarCarritoSchema = z.object({
       }),
     )
     .min(1, "El carrito está vacío."),
+  // Puntos del programa de fidelización (/mi-cuenta/puntos) a canjear como
+  // descuento en esta compra. Ver app.api.v1.puntos en apps/api.
+  puntosACanjear: z.coerce.number().int().min(0).optional(),
 });
 export type ComprarCarritoInput = z.infer<typeof comprarCarritoSchema>;
+
+export const actualizarConfiguracionPuntosSchema = z.object({
+  clpPorPunto: z.coerce.number({ message: "Ingresa un valor válido." }).positive(),
+  valorPuntoClp: z.coerce.number({ message: "Ingresa un valor válido." }).positive(),
+  activo: z.boolean(),
+});
+export type ActualizarConfiguracionPuntosInput = z.infer<typeof actualizarConfiguracionPuntosSchema>;
 
 // Gestión de productos de /admin/tienda.
 export const productoTiendaSchema = z.object({
@@ -439,6 +490,69 @@ export const agregarFavoritoSchema = z.object({
   itemId: z.string().trim().min(1).max(160),
 });
 export type AgregarFavoritoInput = z.infer<typeof agregarFavoritoSchema>;
+
+// Panel Drops (/admin/drops): drop semanal de edición limitada, implementado
+// completo pero desactivado por defecto (ver apps/api .../drops.py).
+export const crearDropSchema = z.object({
+  titulo: z.string().trim().min(2, "Ingresa el título del drop.").max(200),
+  descripcion: z.string().trim().max(2000).optional().or(z.literal("")),
+  fotoUrl: z.string().trim().max(500).nullable().optional(),
+  precio: z.coerce.number({ message: "Ingresa un precio válido." }).min(0, "Ingresa un precio válido."),
+  unidadesDisponibles: z.coerce
+    .number({ message: "Ingresa las unidades disponibles." })
+    .int()
+    .min(0, "Las unidades no pueden ser negativas."),
+  fechaLanzamiento: z.string().trim().min(1, "Ingresa la fecha de lanzamiento."),
+  activo: z.boolean().optional(),
+  productoTiendaId: z.string().trim().nullable().optional(),
+});
+export type CrearDropInput = z.infer<typeof crearDropSchema>;
+
+export const actualizarDropSchema = z.object({
+  titulo: z.string().trim().min(2).max(200).optional(),
+  descripcion: z.string().trim().max(2000).optional().or(z.literal("")),
+  fotoUrl: z.string().trim().max(500).nullable().optional(),
+  precio: z.coerce.number().min(0).optional(),
+  unidadesDisponibles: z.coerce.number().int().min(0).optional(),
+  fechaLanzamiento: z.string().trim().min(1).optional(),
+  activo: z.boolean().optional(),
+  productoTiendaId: z.string().trim().nullable().optional(),
+});
+export type ActualizarDropInput = z.infer<typeof actualizarDropSchema>;
+
+export const comprarDropSchema = z.object({
+  cantidad: z.coerce.number().int().min(1, "La cantidad mínima es 1 unidad.").max(20),
+});
+export type ComprarDropInput = z.infer<typeof comprarDropSchema>;
+
+// Tarjeta de fidelización (/admin/fidelizacion): config del programa de sellos.
+export const TIPOS_RECOMPENSA_FIDELIZACION = [
+  "DESCUENTO_10PCT",
+  "DESCUENTO_20PCT",
+  "ENVIO_GRATIS",
+  "MATERIAL_PREMIUM",
+  "PERSONALIZADO",
+] as const;
+
+export const configFidelizacionSchema = z.object({
+  activa: z.boolean(),
+  sellosParaRecompensa: z.coerce.number().int().min(1).max(100),
+  tipoRecompensa: z.enum(TIPOS_RECOMPENSA_FIDELIZACION),
+  descripcionRecompensa: z.string().trim().min(1, "Describe la recompensa.").max(500),
+  mostrarProgresoPublico: z.boolean(),
+});
+export type ConfigFidelizacionInput = z.infer<typeof configFidelizacionSchema>;
+
+export const ajustarSellosFidelizacionSchema = z.object({
+  delta: z.coerce.number().int().min(-1000).max(1000),
+  nota: z.string().trim().min(1, "Explica el motivo del ajuste.").max(300),
+});
+export type AjustarSellosFidelizacionInput = z.infer<typeof ajustarSellosFidelizacionSchema>;
+
+export const canjearRecompensaFidelizacionSchema = z.object({
+  numeroRecompensa: z.coerce.number().int().min(1),
+});
+export type CanjearRecompensaFidelizacionInput = z.infer<typeof canjearRecompensaFidelizacionSchema>;
 
 // Q&A de productos (/producto/[slug]): cualquiera pregunta sin login.
 export const crearPreguntaProductoSchema = z.object({
