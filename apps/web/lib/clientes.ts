@@ -1,6 +1,23 @@
 import { apiFetch } from "./apiClient";
 import { crearSesionCliente, obtenerTokenCliente, obtenerTokenStaff } from "./session";
 
+export type TierCliente = {
+  id: string;
+  nombre: string;
+  descuentoPorcentaje: number;
+  descripcion: string;
+  colorBadge: string;
+  activo: boolean;
+  orden: number;
+};
+
+export type EventoHistorialTier = {
+  fecha: string;
+  tierNombre: string | null;
+  descuentoPersonalizadoPct: number | null;
+  actor: string;
+};
+
 export type Cliente = {
   id: string;
   nombre: string;
@@ -9,6 +26,11 @@ export type Cliente = {
   direccion: string;
   emailVerificado: boolean;
   creadoEn: string;
+  tier: TierCliente | null;
+  descuentoPersonalizadoPct: number | null;
+  descuentoEfectivoPct: number;
+  nombreOrganizacion: string;
+  tierHistorial: EventoHistorialTier[];
   codigoReferido: string | null;
 };
 
@@ -25,6 +47,57 @@ export type MisReferidos = {
   referidos: Referido[];
   descuentosAplicados: number;
 };
+
+export async function listarTiers(): Promise<TierCliente[]> {
+  return apiFetch<TierCliente[]>("/tiers");
+}
+
+export async function listarTiersAdmin(): Promise<TierCliente[]> {
+  const token = await obtenerTokenStaff();
+  if (!token) return [];
+  try {
+    return await apiFetch<TierCliente[]>("/admin/tiers", { token });
+  } catch {
+    return [];
+  }
+}
+
+export async function crearTier(datos: {
+  nombre: string;
+  descuentoPorcentaje: number;
+  descripcion: string;
+  colorBadge: string;
+  activo: boolean;
+  orden: number;
+}): Promise<TierCliente> {
+  const token = await obtenerTokenStaff();
+  if (!token) throw new Error("No hay sesión de staff activa.");
+  return apiFetch<TierCliente>("/admin/tiers", { method: "POST", token, body: datos });
+}
+
+export async function actualizarTier(
+  id: string,
+  datos: { nombre: string; descuentoPorcentaje: number; descripcion: string; colorBadge: string; activo: boolean; orden: number },
+): Promise<TierCliente> {
+  const token = await obtenerTokenStaff();
+  if (!token) throw new Error("No hay sesión de staff activa.");
+  return apiFetch<TierCliente>(`/admin/tiers/${id}`, { method: "PUT", token, body: datos });
+}
+
+export async function eliminarTier(id: string): Promise<void> {
+  const token = await obtenerTokenStaff();
+  if (!token) throw new Error("No hay sesión de staff activa.");
+  await apiFetch<void>(`/admin/tiers/${id}`, { method: "DELETE", token });
+}
+
+export async function asignarTierCliente(
+  clienteId: string,
+  datos: { tierId: string | null; descuentoPersonalizadoPct: number | null; nombreOrganizacion: string },
+): Promise<Cliente> {
+  const token = await obtenerTokenStaff();
+  if (!token) throw new Error("No hay sesión de staff activa.");
+  return apiFetch<Cliente>(`/admin/clientes/${clienteId}/tier`, { method: "PUT", token, body: datos });
+}
 
 export async function listarClientes(): Promise<Cliente[]> {
   const token = await obtenerTokenStaff();

@@ -134,6 +134,24 @@ class TipoSubmission(str, enum.Enum):
     CONTACTO = "CONTACTO"
 
 
+class TierCliente(Base):
+    """Nivel de club/fidelización de cliente (Normal/Club/VIP), dominio CLI.
+    El % de descuento se aplica automáticamente en /tienda y el cotizador
+    cuando el cliente autenticado no tiene un descuento_personalizado_pct
+    propio (ver Cliente.descuento_efectivo_pct)."""
+
+    __tablename__ = "tiers_cliente"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    nombre: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    descuento_porcentaje: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    descripcion: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    color_badge: Mapped[str] = mapped_column(String(7), default="#2563EB", nullable=False)
+    activo: Mapped[bool] = mapped_column(default=True, nullable=False)
+    orden: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class Cliente(Base):
     """Cuentas de clientes del portal (/mi-cuenta), dominio CLI. Separadas de
     `User` (staff/RBAC, dominio ADM): un cliente nunca tiene roles internos."""
@@ -151,6 +169,19 @@ class Cliente(Base):
     token_verificacion_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     token_verificacion_expira: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # Tier de club/fidelización (NULL = "Normal", sin descuento). Asignado a
+    # mano por SUPERADMIN/CRM desde la ficha del cliente.
+    tier_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tiers_cliente.id"), nullable=True, index=True
+    )
+    # Descuento negociado aparte (ej. un club deportivo con precio especial
+    # para Jefa): si está definido, manda sobre el % del tier. Ver
+    # Cliente.descuento_efectivo_pct.
+    descuento_personalizado_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    nombre_organizacion: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    # Historial de cambios de tier/descuento, mismo patrón JSONB que
+    # Oportunidad.historial (sin tabla hija, por simplicidad).
+    tier_historial: Mapped[list[dict]] = mapped_column(JSONB, nullable=False, default=list)
 
     # Programa de referidos (ver ReferidoDescuento). codigo_referido se
     # genera automáticamente al registrarse (ver clientes.py); referido_por_id
@@ -162,6 +193,18 @@ class Cliente(Base):
     )
 
     pedidos: Mapped[list["Pedido"]] = relationship(back_populates="cliente")
+    tier: Mapped["TierCliente | None"] = relationship()
+
+    @property
+    def descuento_efectivo_pct(self) -> int:
+        """% de descuento que aplica a este cliente en /tienda y el
+        cotizador: el personalizado si está definido, si no el del tier
+        (0 si no tiene tier, es decir, Normal)."""
+        if self.descuento_personalizado_pct is not None:
+            return self.descuento_personalizado_pct
+        if self.tier is not None:
+            return self.tier.descuento_porcentaje
+        return 0
 
 
 class TokenRecuperacionPassword(Base):
