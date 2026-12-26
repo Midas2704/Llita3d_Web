@@ -233,3 +233,101 @@ def test_descuento_por_producto_en_tienda() -> None:
     )
     assert actualizado.status_code == 200, actualizado.text
     assert actualizado.json()["precio"] == 1000
+
+
+def test_badge_producto_nuevo_en_catalogo_y_tienda() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+
+    nuevo_catalogo = client.post(
+        "/api/v1/catalogo",
+        headers=headers,
+        json={"nombre": "Producto recién publicado", "categoriaSlug": "pruebas", "precioDesde": 1000},
+    )
+    assert nuevo_catalogo.status_code == 201, nuevo_catalogo.text
+    assert nuevo_catalogo.json()["esNuevo"] is True
+    slug = nuevo_catalogo.json()["slug"]
+    publico = next(p for p in client.get("/api/v1/catalogo").json() if p["slug"] == slug)
+    assert publico["esNuevo"] is True
+    client.delete(f"/api/v1/catalogo/{slug}", headers=headers)
+
+    nuevo_tienda = client.post(
+        "/api/v1/tienda",
+        headers=headers,
+        json={"nombre": "Llavero recién publicado", "categoriaSlug": "llaveros", "precio": 1000, "stock": 10},
+    )
+    assert nuevo_tienda.status_code == 201, nuevo_tienda.text
+    assert nuevo_tienda.json()["esNuevo"] is True
+    producto_id = nuevo_tienda.json()["id"]
+    publico_tienda = next(p for p in client.get("/api/v1/tienda").json() if p["id"] == producto_id)
+    assert publico_tienda["esNuevo"] is True
+    client.delete(f"/api/v1/tienda/{producto_id}", headers=headers)
+
+
+def test_badge_stock_bajo_y_agotado_en_tienda() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+
+    bajo = client.post(
+        "/api/v1/tienda",
+        headers=headers,
+        json={"nombre": "Llavero con poco stock", "categoriaSlug": "llaveros", "precio": 1000, "stock": 3},
+    )
+    assert bajo.status_code == 201, bajo.text
+    assert bajo.json()["stockBajo"] is True
+
+    alto = client.post(
+        "/api/v1/tienda",
+        headers=headers,
+        json={"nombre": "Llavero con stock normal", "categoriaSlug": "llaveros", "precio": 1000, "stock": 20},
+    )
+    assert alto.status_code == 201, alto.text
+    assert alto.json()["stockBajo"] is False
+
+    agotado = client.post(
+        "/api/v1/tienda",
+        headers=headers,
+        json={
+            "nombre": "Llavero agotado",
+            "categoriaSlug": "llaveros",
+            "precio": 1000,
+            "stock": 0,
+            "estado": "AGOTADO",
+        },
+    )
+    assert agotado.status_code == 201, agotado.text
+    assert agotado.json()["stockBajo"] is True
+    assert agotado.json()["estado"] == "AGOTADO"
+
+    for producto_id in (bajo.json()["id"], alto.json()["id"], agotado.json()["id"]):
+        client.delete(f"/api/v1/tienda/{producto_id}", headers=headers)
+
+
+def test_badge_popular_calculado_desde_pedidos() -> None:
+    headers = {"Authorization": f"Bearer {_admin_token()}"}
+
+    creado = client.post(
+        "/api/v1/catalogo",
+        headers=headers,
+        json={"nombre": "Producto muy pedido", "categoriaSlug": "pruebas", "precioDesde": 1000},
+    )
+    assert creado.status_code == 201, creado.text
+    slug = creado.json()["slug"]
+    assert creado.json()["esPopular"] is False
+
+    email = "comprador.popular@example.com"
+    _registrar_cliente(email)
+    pedido = client.post(
+        "/api/v1/pedidos",
+        headers=headers,
+        json={
+            "clienteEmail": email,
+            "productoSlug": slug,
+            "productoNombre": "Producto muy pedido",
+            "cantidad": 500,
+        },
+    )
+    assert pedido.status_code == 201, pedido.text
+
+    publico = next(p for p in client.get("/api/v1/catalogo").json() if p["slug"] == slug)
+    assert publico["esPopular"] is True
+
+    client.delete(f"/api/v1/catalogo/{slug}", headers=headers)

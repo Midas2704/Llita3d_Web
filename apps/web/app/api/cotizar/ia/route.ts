@@ -5,6 +5,7 @@ import {
   iaCotizadorDisponible,
   intentosRestantes,
 } from "@/lib/iaCotizador";
+import { obtenerConfiguracionGlobal } from "@/lib/configuracionGlobal";
 
 const TIPOS_PERMITIDOS = ["image/png", "image/jpeg", "image/webp"];
 const TAMANO_MAXIMO_BYTES = 8 * 1024 * 1024;
@@ -15,9 +16,10 @@ function obtenerIp(request: Request): string {
 
 export async function GET(request: Request) {
   const disponible = iaCotizadorDisponible();
+  const config = await obtenerConfiguracionGlobal();
   return NextResponse.json({
     disponible,
-    intentosRestantes: disponible ? intentosRestantes(obtenerIp(request)) : 0,
+    intentosRestantes: disponible ? intentosRestantes(obtenerIp(request), config.limiteIntentosIaCotizador) : 0,
   });
 }
 
@@ -41,9 +43,10 @@ export async function POST(request: Request) {
   }
 
   const ip = obtenerIp(request);
+  const config = await obtenerConfiguracionGlobal();
   try {
-    const resultado = await analizarImagenConIA(ip, imagen);
-    return NextResponse.json({ resultado, intentosRestantes: intentosRestantes(ip) });
+    const resultado = await analizarImagenConIA(ip, imagen, config.limiteIntentosIaCotizador);
+    return NextResponse.json({ resultado, intentosRestantes: intentosRestantes(ip, config.limiteIntentosIaCotizador) });
   } catch (error) {
     if (error instanceof LimiteIntentosError) {
       return NextResponse.json({ error: error.message }, { status: 429 });
