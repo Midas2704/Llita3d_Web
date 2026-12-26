@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.v1 import (
     admin,
     auth,
+    bundles,
     calculadora,
     calificaciones,
     catalogo,
@@ -53,6 +54,7 @@ app.include_router(portafolio.router, prefix="/api/v1")
 app.include_router(webhooks.router, prefix="/api/v1")
 app.include_router(catalogo.router, prefix="/api/v1")
 app.include_router(catalogo.router_tienda, prefix="/api/v1")
+app.include_router(bundles.router, prefix="/api/v1")
 app.include_router(crm.router, prefix="/api/v1")
 app.include_router(taller.router, prefix="/api/v1")
 app.include_router(taller.router_inventario, prefix="/api/v1")
