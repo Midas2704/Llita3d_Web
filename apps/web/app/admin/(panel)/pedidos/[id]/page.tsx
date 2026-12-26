@@ -11,6 +11,7 @@ import CuotasPedido from "@/components/CuotasPedido";
 import CambiarEstadoForm from "@/components/admin/CambiarEstadoForm";
 import ConfirmarPagoForm from "@/components/admin/ConfirmarPagoForm";
 import RegistrarPagoManualForm from "@/components/admin/RegistrarPagoManualForm";
+import CopiarLinkTracking from "@/components/admin/CopiarLinkTracking";
 import EditorEtiquetas from "@/components/admin/EditorEtiquetas";
 
 export const dynamic = "force-dynamic";
@@ -39,9 +40,12 @@ export default async function PedidoAdminPage({ params }: Params) {
             {pedido.referencia} · {pedido.clienteEmail}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <PrioridadBadge prioridad={pedido.prioridad} />
-          <EstadoBadge estado={pedido.estado} />
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex items-center gap-2">
+            <PrioridadBadge prioridad={pedido.prioridad} />
+            <EstadoBadge estado={pedido.estado} />
+          </div>
+          <CopiarLinkTracking tokenTracking={pedido.tokenTracking} />
         </div>
       </div>
 

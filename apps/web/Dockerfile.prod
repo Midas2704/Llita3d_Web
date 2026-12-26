@@ -15,6 +15,12 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 # navegador en build time. Vacío = Google Analytics no se carga.
 ARG NEXT_PUBLIC_GA_MEASUREMENT_ID
 ENV NEXT_PUBLIC_GA_MEASUREMENT_ID=${NEXT_PUBLIC_GA_MEASUREMENT_ID}
+# Mismo motivo: la VAPID public key (no es secreta, a diferencia de
+# VAPID_PRIVATE_KEY) se inyecta en el bundle del navegador en build time,
+# para que el botón "Activar notificaciones" pueda suscribirse al push.
+# Vacío = ese botón no aparece.
+ARG NEXT_PUBLIC_VAPID_PUBLIC_KEY
+ENV NEXT_PUBLIC_VAPID_PUBLIC_KEY=${NEXT_PUBLIC_VAPID_PUBLIC_KEY}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

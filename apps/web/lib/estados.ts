@@ -157,6 +157,7 @@ export type Cuota = {
 export type Pedido = {
   id: string;
   referencia: string;
+  tokenTracking: string;
   clienteEmail: string;
   productoSlug: string;
   productoNombre: string;
@@ -177,4 +178,22 @@ export type Pedido = {
   calificacion?: Calificacion | null;
   items?: ItemPedido[];
   cuotas?: Cuota[];
+};
+
+// Vista pública (sin login) de un pedido por su tokenTracking: ver
+// GET /pedidos/track/{token} y /pedido/[token].
+export type EnvioTracking = {
+  transportista: string | null;
+  tracking: string | null;
+  estado: string;
+};
+
+export type PedidoTracking = {
+  referencia: string;
+  productoNombre: string;
+  cantidad: number;
+  estado: EstadoPedido;
+  creadoEn: string;
+  historial: EventoHistorial[];
+  envio?: EnvioTracking | null;
 };
