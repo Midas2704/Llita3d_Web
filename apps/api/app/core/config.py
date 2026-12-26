@@ -60,6 +60,12 @@ class Settings(BaseSettings):
     def push_habilitado(self) -> bool:
         return bool(self.vapid_private_key and self.vapid_public_key)
 
+    # --- Notificaciones por WhatsApp (Meta WhatsApp Business Cloud API) ---
+    # Vacío = las notificaciones solo se loguean en consola, no se bloquea
+    # ningún flujo por falta de credenciales (mismo patrón que Resend).
+    whatsapp_token: str = ""
+    whatsapp_phone_number_id: str = ""
+
     @property
     def cors_allow_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_allow_origins.split(",") if origin.strip()]

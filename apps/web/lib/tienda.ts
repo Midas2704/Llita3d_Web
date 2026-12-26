@@ -34,7 +34,10 @@ export async function obtenerProductoTienda(id: string): Promise<ProductoTienda 
 }
 
 export async function crearProductoTienda(
-  datos: Omit<ProductoTienda, "id" | "creadoEn" | "visible"> & { visible?: boolean },
+  datos: Omit<
+    ProductoTienda,
+    "id" | "creadoEn" | "visible" | "esNuevo" | "esPopular" | "stockBajo"
+  > & { visible?: boolean },
 ): Promise<ProductoTienda | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;
@@ -43,7 +46,7 @@ export async function crearProductoTienda(
 
 export async function actualizarProductoTienda(
   id: string,
-  datos: Partial<Omit<ProductoTienda, "id" | "creadoEn">>,
+  datos: Partial<Omit<ProductoTienda, "id" | "creadoEn" | "esNuevo" | "esPopular" | "stockBajo">>,
 ): Promise<ProductoTienda | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;

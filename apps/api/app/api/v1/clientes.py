@@ -12,16 +12,24 @@ from app.core.config import settings
 from app.core.rate_limit import client_ip, login_limiter, reenvio_verificacion_limiter
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.base import get_db
-from app.models.comercial import Cliente, PushSubscription
+from app.models.comercial import (
+    Cliente,
+    Pedido,
+    PushSubscription,
+    ReferidoDescuento,
+    generar_codigo_referido_aleatorio,
+)
 from app.models.rbac import RoleName
 from app.schemas.comercial import (
     ActualizarPerfilClienteRequest,
     ClienteConTokenResponse,
     ClienteResponse,
     LoginClienteRequest,
+    MisReferidosResponse,
     PushSubscriptionDeleteRequest,
     PushSubscriptionRequest,
     ReenviarVerificacionResponse,
+    ReferidoResponse,
     RegistroClienteRequest,
     VerificarEmailResponse,
 )
@@ -30,6 +38,14 @@ from app.services.email import enviar_bienvenida, enviar_verificacion_email
 router = APIRouter(prefix="/clientes", tags=["clientes"])
 
 TTL_TOKEN_VERIFICACION = timedelta(hours=1)
+
+
+def _generar_codigo_referido_unico(db: Session) -> str:
+    for _ in range(10):
+        codigo = generar_codigo_referido_aleatorio()
+        if db.scalar(select(Cliente).where(Cliente.codigo_referido == codigo)) is None:
+            return codigo
+    raise RuntimeError("No se pudo generar un código de referido único.")
 
 
 def _token_para(cliente: Cliente) -> str:
@@ -65,11 +81,20 @@ def registro(payload: RegistroClienteRequest, db: Session = Depends(get_db)) -> 
     if existente is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ya existe una cuenta con ese correo.")
 
+    referidor = None
+    codigo_referido_input = (payload.codigoReferido or "").strip().upper()
+    if codigo_referido_input:
+        referidor = db.scalar(select(Cliente).where(Cliente.codigo_referido == codigo_referido_input))
+        if referidor is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "El código de referido no es válido.")
+
     cliente = Cliente(
         nombre=payload.nombre,
         email=payload.email,
         hashed_password=hash_password(payload.password),
         telefono=payload.telefono,
+        codigo_referido=_generar_codigo_referido_unico(db),
+        referido_por_id=referidor.id if referidor is not None else None,
     )
     token_verificacion = _emitir_token_verificacion(cliente)
     db.add(cliente)
@@ -170,6 +195,42 @@ def eliminar_push_subscription(
         existente.activo = False
         db.add(existente)
         db.commit()
+
+
+@router.get("/me/referidos", response_model=MisReferidosResponse)
+def mis_referidos(
+    cliente: Cliente = Depends(get_current_cliente), db: Session = Depends(get_db)
+) -> MisReferidosResponse:
+    """Clientes que se registraron usando mi código, y en cuántos de ellos
+    ya se aplicó el 5% de descuento por referido (su primera compra)."""
+    referidos_db = db.scalars(
+        select(Cliente).where(Cliente.referido_por_id == cliente.id).order_by(Cliente.created_at.desc())
+    ).all()
+    descuentos = {
+        d.referido_id: d
+        for d in db.scalars(select(ReferidoDescuento).where(ReferidoDescuento.referidor_id == cliente.id))
+    }
+    pedidos_por_id = {
+        p.id: p.referencia
+        for p in db.scalars(
+            select(Pedido).where(Pedido.id.in_([d.pedido_id for d in descuentos.values()]))
+        )
+    }
+    referidos = [
+        ReferidoResponse(
+            nombre=r.nombre,
+            email=r.email,
+            creadoEn=r.created_at,
+            descuentoAplicado=r.id in descuentos,
+            pedidoReferencia=pedidos_por_id.get(descuentos[r.id].pedido_id) if r.id in descuentos else None,
+        )
+        for r in referidos_db
+    ]
+    return MisReferidosResponse(
+        codigoReferido=cliente.codigo_referido,
+        referidos=referidos,
+        descuentosAplicados=len(descuentos),
+    )
 
 
 @router.get("/verificar-email", response_model=VerificarEmailResponse)
