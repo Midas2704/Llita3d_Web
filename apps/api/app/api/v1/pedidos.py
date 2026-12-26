@@ -31,7 +31,7 @@ from app.models.comercial import (
     ReferidoDescuento,
     TipoPago,
 )
-from app.models.logistica import TarifaEnvio
+from app.models.logistica import Envio, TarifaEnvio
 from app.models.rbac import RoleName, User
 from app.schemas.comercial import (
     ActualizarEnvioPedidoRequest,
@@ -48,6 +48,7 @@ from app.schemas.comercial import (
     OpcionesPagoResponse,
     OpcionPagoResponse,
     PedidoResponse,
+    PedidoTrackingResponse,
 )
 from app.services.email import (
     enviar_cotizacion_lista,
@@ -348,6 +349,21 @@ def mias(
     return [PedidoResponse.from_model(p) for p in pedidos]
 
 
+@router.get("/track/{token}", response_model=PedidoTrackingResponse)
+def rastrear(token: str, db: Session = Depends(get_db)) -> PedidoTrackingResponse:
+    """Público, sin login: para el link que el cliente recibe por WhatsApp
+    o email. Solo expone estado/historial/envío, nunca email ni montos."""
+    try:
+        token_uuid = uuid.UUID(token)
+    except ValueError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+    pedido = db.scalar(_query_base(db).where(Pedido.token_tracking == token_uuid))
+    if pedido is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+    envio = db.scalar(select(Envio).where(Envio.pedido_id == pedido.id))
+    return PedidoTrackingResponse.from_model(pedido, envio)
+
+
 def _obtener_o_404(db: Session, pedido_id: str) -> Pedido:
     try:
         pid = uuid.UUID(pedido_id)
@@ -403,7 +419,11 @@ def actualizar_estado(
 
     if payload.estado == EstadoPedido.COTIZADO and pedido.total is not None:
         enviar_cotizacion_lista(
-            pedido.cliente.email, pedido.cliente.nombre, pedido.referencia, float(pedido.total)
+            pedido.cliente.email,
+            pedido.cliente.nombre,
+            pedido.referencia,
+            float(pedido.total),
+            str(pedido.token_tracking),
         )
         enviar_whatsapp_cotizacion_lista(
             pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia, float(pedido.total)
@@ -411,7 +431,9 @@ def actualizar_estado(
     elif payload.estado == EstadoPedido.EN_PRODUCCION:
         enviar_whatsapp_en_produccion(pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia)
     elif payload.estado == EstadoPedido.LISTO:
-        enviar_pedido_listo(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
+        enviar_pedido_listo(
+            pedido.cliente.email, pedido.cliente.nombre, pedido.referencia, str(pedido.token_tracking)
+        )
         enviar_whatsapp_pedido_listo(pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia)
     _notificar_cambio_estado_push(db, pedido)
 
@@ -925,7 +947,9 @@ async def confirmar_pago(
     )
     db.commit()
 
-    enviar_pago_confirmado(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
+    enviar_pago_confirmado(
+        pedido.cliente.email, pedido.cliente.nombre, pedido.referencia, str(pedido.token_tracking)
+    )
     enviar_whatsapp_pago_confirmado(pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia)
     notificar_equipo_pago_confirmado(pedido.referencia, pedido.cliente.nombre, pedido.total)
     enviar_push_cliente(
