@@ -3,6 +3,7 @@ import { Layers, Palette, Printer, Ruler, Thermometer } from "lucide-react";
 import RevealGrid from "@/components/RevealGrid";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import SelectorMaterial from "@/components/impresion-3d/SelectorMaterial";
+import { obtenerConfiguracionGlobal } from "@/lib/configuracionGlobal";
 
 export const metadata = {
   title: "Impresión 3D",
@@ -11,46 +12,17 @@ export const metadata = {
   alternates: { canonical: "/impresion-3d" },
 };
 
-const maquinas = [
-  {
-    nombre: "Bambu Lab A1 #1",
-    descripcion:
-      "Impresora FDM de alta velocidad con sistema AMS para cambio automático de hasta 4 filamentos, ideal para piezas multicolor.",
-  },
-  {
-    nombre: "Bambu Lab A1 #2",
-    descripcion:
-      "Segunda unidad idéntica, nos permite correr dos trabajos en paralelo y reducir los tiempos de entrega en pedidos grandes.",
-  },
-];
+// Los íconos son cosméticos (no se guardan en la base de datos, solo el
+// texto): se asignan por posición a la lista de características que viene
+// de /admin/configuracion.
+const ICONOS_CARACTERISTICAS = [Ruler, Layers, Printer, Thermometer, Palette];
 
-const caracteristicas = [
-  { icon: Ruler, label: "Volumen máx.", valor: "256 × 256 × 256 mm" },
-  { icon: Layers, label: "Multicolor", valor: "Hasta 4 filamentos (AMS)" },
-  { icon: Printer, label: "Tolerancia referencial", valor: "± 0.2 mm" },
-  { icon: Thermometer, label: "Tecnología", valor: "FDM (filamento fundido)" },
-  { icon: Palette, label: "Colores", valor: "Múltiples por filamento" },
-];
+export default async function Impresion3DPage() {
+  const config = await obtenerConfiguracionGlobal();
+  const maquinas = config.impresion3dMaquinas;
+  const caracteristicas = config.impresion3dCaracteristicas;
+  const materiales = config.impresion3dMateriales;
 
-const materiales = [
-  {
-    nombre: "PLA",
-    seed: "material-pla",
-    texto: "El más usado. Buen detalle y acabado, ideal para piezas decorativas de interior.",
-  },
-  {
-    nombre: "PETG",
-    seed: "material-petg",
-    texto: "Más resistente y tolerante a la humedad y el sol. Buena opción para piezas funcionales o de exterior.",
-  },
-  {
-    nombre: "TPU",
-    seed: "material-tpu",
-    texto: "Flexible y resistente a la abrasión. Perfecto para piezas que necesitan doblarse o amortiguar impactos.",
-  },
-];
-
-export default function Impresion3DPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
@@ -76,13 +48,16 @@ export default function Impresion3DPage() {
         </RevealGrid>
 
         <RevealGrid className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {caracteristicas.map(({ icon: Icon, label, valor }) => (
-            <div key={label} className="rounded-xl border border-border bg-surface p-4 text-center">
-              <Icon size={20} className="mx-auto text-primary" aria-hidden />
-              <p className="mt-2 text-xs text-muted-foreground">{label}</p>
-              <p className="text-sm font-semibold">{valor}</p>
-            </div>
-          ))}
+          {caracteristicas.map(({ label, valor }, i) => {
+            const Icon = ICONOS_CARACTERISTICAS[i % ICONOS_CARACTERISTICAS.length];
+            return (
+              <div key={label} className="rounded-xl border border-border bg-surface p-4 text-center">
+                <Icon size={20} className="mx-auto text-primary" aria-hidden />
+                <p className="mt-2 text-xs text-muted-foreground">{label}</p>
+                <p className="text-sm font-semibold">{valor}</p>
+              </div>
+            );
+          })}
         </RevealGrid>
       </section>
 
@@ -91,7 +66,7 @@ export default function Impresion3DPage() {
         <RevealGrid className="mt-6 grid gap-6 sm:grid-cols-3">
           {materiales.map((m) => (
             <div key={m.nombre} className="overflow-hidden rounded-xl border border-border bg-surface">
-              <PlaceholderImage seed={m.seed} label={m.nombre} className="h-32 w-full" />
+              <PlaceholderImage seed={`material-${m.nombre}`} label={m.nombre} className="h-32 w-full" />
               <div className="p-5">
                 <p className="font-semibold">{m.nombre}</p>
                 <p className="mt-2 text-sm text-muted-foreground">{m.texto}</p>
@@ -111,10 +86,9 @@ export default function Impresion3DPage() {
         </div>
       </section>
 
-      <p className="mt-10 text-xs text-muted-foreground/80">
-        No trabajamos con ABS/ASA de forma estándar: nuestras impresoras no tienen cámara cerrada,
-        lo que afecta la calidad de esos materiales.
-      </p>
+      {config.impresion3dNotaAbsAsa && (
+        <p className="mt-10 text-xs text-muted-foreground/80">{config.impresion3dNotaAbsAsa}</p>
+      )}
 
       <div className="mt-6 rounded-xl border border-primary/30 bg-primary/5 p-6 text-center">
         <p className="font-semibold">¿Ya sabes qué necesitas?</p>

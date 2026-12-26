@@ -29,6 +29,9 @@ export type ProductoTienda = {
   imagen: string | null;
   visible: boolean;
   creadoEn: string;
+  esNuevo: boolean;
+  esPopular: boolean;
+  stockBajo: boolean;
 };
 
 // Disponibilidad vista por el cliente en /tienda: distingue lo que hay

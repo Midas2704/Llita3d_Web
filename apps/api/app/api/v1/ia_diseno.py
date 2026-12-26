@@ -2,10 +2,13 @@
 opcionales ("crear desde cero" y "ya tengo imagen") que ayudan a adelantar
 parte del diseño antes de enviar la solicitud. No cotizan precio ni plazo.
 """
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy.orm import Session
 
+from app.api.v1.configuracion import obtener_configuracion_global
 from app.core.config import settings
 from app.core.rate_limit import client_ip, ia_diseno_limiter
+from app.db.base import get_db
 from app.schemas.ia_diseno import (
     CrearDisenoIARequest,
     DisenoIAResponse,
@@ -37,17 +40,18 @@ def _validar_imagen(data_url: str) -> None:
 
 
 @router.get("/estado", response_model=EstadoIADisenoResponse)
-def estado(request: Request) -> EstadoIADisenoResponse:
+def estado(request: Request, db: Session = Depends(get_db)) -> EstadoIADisenoResponse:
     disponible = settings.ia_diseno_habilitada
     ip = client_ip(request)
+    maximo = obtener_configuracion_global(db).limite_intentos_ia_diseno
     return EstadoIADisenoResponse(
         disponible=disponible,
-        intentosRestantes=ia_diseno_limiter.restantes(ip) if disponible else 0,
+        intentosRestantes=ia_diseno_limiter.restantes(ip, maximo) if disponible else 0,
     )
 
 
 @router.post("/crear", response_model=DisenoIAResponse)
-def crear(payload: CrearDisenoIARequest, request: Request) -> DisenoIAResponse:
+def crear(payload: CrearDisenoIARequest, request: Request, db: Session = Depends(get_db)) -> DisenoIAResponse:
     if not settings.ia_diseno_habilitada:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "El generador de diseño con IA no está disponible."
@@ -56,16 +60,19 @@ def crear(payload: CrearDisenoIARequest, request: Request) -> DisenoIAResponse:
         _validar_imagen(payload.logoBase64)
 
     ip = client_ip(request)
-    ia_diseno_limiter.consumir(ip)
+    maximo = obtener_configuracion_global(db).limite_intentos_ia_diseno
+    ia_diseno_limiter.consumir(ip, maximo)
     try:
         imagen = crear_diseno_desde_cero(payload.descripcion, payload.colores, payload.logoBase64)
     except GeneracionIAError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
-    return DisenoIAResponse(imagenBase64=imagen, intentosRestantes=ia_diseno_limiter.restantes(ip))
+    return DisenoIAResponse(imagenBase64=imagen, intentosRestantes=ia_diseno_limiter.restantes(ip, maximo))
 
 
 @router.post("/transformar", response_model=DisenoIAResponse)
-def transformar(payload: TransformarImagenIARequest, request: Request) -> DisenoIAResponse:
+def transformar(
+    payload: TransformarImagenIARequest, request: Request, db: Session = Depends(get_db)
+) -> DisenoIAResponse:
     if not settings.ia_diseno_habilitada:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "El generador de diseño con IA no está disponible."
@@ -73,9 +80,10 @@ def transformar(payload: TransformarImagenIARequest, request: Request) -> Diseno
     _validar_imagen(payload.imagenBase64)
 
     ip = client_ip(request)
-    ia_diseno_limiter.consumir(ip)
+    maximo = obtener_configuracion_global(db).limite_intentos_ia_diseno
+    ia_diseno_limiter.consumir(ip, maximo)
     try:
         imagen = transformar_imagen(payload.imagenBase64)
     except GeneracionIAError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
-    return DisenoIAResponse(imagenBase64=imagen, intentosRestantes=ia_diseno_limiter.restantes(ip))
+    return DisenoIAResponse(imagenBase64=imagen, intentosRestantes=ia_diseno_limiter.restantes(ip, maximo))

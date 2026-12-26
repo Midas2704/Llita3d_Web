@@ -18,6 +18,7 @@ from app.schemas.logistica import (
     TarifaEnvioResponse,
 )
 from app.services.email import enviar_envio_en_camino
+from app.services.whatsapp import enviar_whatsapp_envio_en_camino
 
 router = APIRouter(prefix="/logistica", tags=["logistica"])
 router_envios = APIRouter(prefix="/envios", tags=["logistica"])
@@ -128,6 +129,9 @@ def actualizar_de_pedido(
         if cliente is not None:
             enviar_envio_en_camino(
                 cliente.email, cliente.nombre, pedido.referencia, envio.transportista, envio.tracking
+            )
+            enviar_whatsapp_envio_en_camino(
+                cliente.telefono, cliente.nombre, pedido.referencia, envio.transportista, envio.tracking
             )
 
     return EnvioResponse.from_model(envio)
