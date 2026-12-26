@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import Principal, get_current_cliente, get_current_principal, require_roles
 from app.api.v1.configuracion import obtener_configuracion_pagos
+from app.api.v1.tarifas_dinamicas import calcular_recargo
 from app.core.audit import registrar_auditoria
 from app.core.config import settings
 from app.core.push import enviar_push_cliente
@@ -230,8 +231,16 @@ def comprar_directo(
     pagar (ver POST /pedidos/{id}/pago)."""
     _requerir_email_verificado(cliente)
     referencia = _generar_referencia_pedido()
-    total_bruto = round(payload.precioUnitario * payload.cantidad, 2)
-    total, nota_descuento = _aplicar_descuento_cliente(cliente, total_bruto)
+    total_base = round(payload.precioUnitario * payload.cantidad, 2)
+    recargo_pct, recargo_detalle, _ = calcular_recargo(
+        db,
+        tipo_pedido="tienda",
+        fecha_entrega_deseada=None,
+        cantidad_piezas=payload.cantidad,
+        tipo_producto=payload.productoNombre,
+    )
+    total_con_descuento, nota_descuento = _aplicar_descuento_cliente(cliente, total_base)
+    total = round(total_con_descuento * (1 + recargo_pct / 100), 2)
     pedido = Pedido(
         referencia=referencia,
         cliente_id=cliente.id,
@@ -241,6 +250,8 @@ def comprar_directo(
         estado=EstadoPedido.COTIZADO,
         origen=OrigenPedido.TIENDA,
         total=total,
+        recargo_dinamico_pct=recargo_pct or None,
+        recargo_dinamico_detalle=recargo_detalle,
     )
     db.add(pedido)
     db.flush()
@@ -255,6 +266,8 @@ def comprar_directo(
         )
     )
     nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".") + nota_descuento
+    if recargo_pct:
+        nota_cotizado += f" (incluye recargo dinámico +{recargo_pct:g}%: {recargo_detalle})"
     if descuento_aplicado:
         nota_cotizado += " (incluye 5% de descuento por referido)"
     db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
@@ -283,10 +296,18 @@ def comprar_carrito(
         producto_slug = "carrito"
         producto_nombre = f"{items[0].productoNombre} y {len(items) - 1} producto(s) más"
 
+    recargo_pct, recargo_detalle, _ = calcular_recargo(
+        db,
+        tipo_pedido="tienda",
+        fecha_entrega_deseada=None,
+        cantidad_piezas=cantidad_total,
+        tipo_producto=producto_nombre,
+    )
     pct_descuento = cliente.descuento_efectivo_pct
     factor = 1 - pct_descuento / 100
     subtotales = [round(item.precioUnitario * item.cantidad * factor, 2) for item in items]
-    total = round(sum(subtotales), 2)
+    total_con_descuento = round(sum(subtotales), 2)
+    total = round(total_con_descuento * (1 + recargo_pct / 100), 2)
     nota_descuento = f" (con {pct_descuento}% de descuento de club aplicado)" if pct_descuento else ""
 
     referencia = _generar_referencia_pedido()
@@ -299,6 +320,8 @@ def comprar_carrito(
         estado=EstadoPedido.COTIZADO,
         total=total,
         origen=OrigenPedido.TIENDA,
+        recargo_dinamico_pct=recargo_pct or None,
+        recargo_dinamico_detalle=recargo_detalle,
     )
     db.add(pedido)
     db.flush()
@@ -327,6 +350,8 @@ def comprar_carrito(
         )
     )
     nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".") + nota_descuento
+    if recargo_pct:
+        nota_cotizado += f" (incluye recargo dinámico +{recargo_pct:g}%: {recargo_detalle})"
     if descuento_aplicado:
         nota_cotizado += " (incluye 5% de descuento por referido)"
     db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))

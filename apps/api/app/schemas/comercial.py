@@ -284,6 +284,9 @@ class PedidoResponse(BaseModel):
     total: float | None
     regionEnvio: str | None = None
     costoEnvio: float | None = None
+    fechaEntregaDeseada: str | None = None
+    recargoDinamicoPct: float | None = None
+    recargoDinamicoDetalle: str | None = None
     etiquetas: list[str] = []
     creadoEn: datetime
     historial: list[EventoHistorialResponse]
@@ -336,6 +339,13 @@ class PedidoResponse(BaseModel):
             total=float(pedido.total) if pedido.total is not None else None,
             regionEnvio=pedido.region_envio,
             costoEnvio=float(pedido.costo_envio) if pedido.costo_envio is not None else None,
+            fechaEntregaDeseada=(
+                pedido.fecha_entrega_deseada.isoformat() if pedido.fecha_entrega_deseada else None
+            ),
+            recargoDinamicoPct=(
+                float(pedido.recargo_dinamico_pct) if pedido.recargo_dinamico_pct is not None else None
+            ),
+            recargoDinamicoDetalle=pedido.recargo_dinamico_detalle,
             etiquetas=list(pedido.etiquetas or []),
             creadoEn=pedido.created_at,
             historial=[EventoHistorialResponse.from_model(e) for e in pedido.historial],
@@ -443,6 +453,9 @@ class CompraDirectaRequest(BaseModel):
     productoNombre: str = Field(min_length=1, max_length=200)
     cantidad: int = Field(ge=1)
     precioUnitario: float = Field(gt=0)
+    # Tarifas dinámicas (ver app.api.v1.tarifas_dinamicas): la tienda es
+    # compra inmediata, así que no hay fecha de entrega que elegir; solo se
+    # evalúa el recargo por fecha festiva, usando la fecha de hoy.
     # Código de referido (opcional, ver programa de referidos). Si no se
     # envía pero el cliente ya tiene un referidor asignado desde el registro
     # y todavía no ha usado su descuento, se aplica igual.

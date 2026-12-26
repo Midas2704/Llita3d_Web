@@ -27,6 +27,7 @@ import {
   Tag,
   Radio,
   Info,
+  TrendingUp,
   MessageCircleQuestion,
   Crown,
   Palette,
@@ -96,6 +97,12 @@ const links = [
     label: "Configuración",
     icon: Settings,
     roles: ["SUPERADMIN"],
+  },
+  {
+    href: "/admin/configuracion/tarifas-dinamicas",
+    label: "Tarifas dinámicas",
+    icon: TrendingUp,
+    roles: ["SUPERADMIN", "COMERCIAL"],
   },
   {
     href: "/admin/configuracion/marca",

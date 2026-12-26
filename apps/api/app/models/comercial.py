@@ -2,11 +2,12 @@ import enum
 import random
 import string
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
@@ -310,6 +311,13 @@ class Pedido(Base):
     total: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
     region_envio: Mapped[str | None] = mapped_column(String(80), nullable=True)
     costo_envio: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    # Tarifas dinámicas (ver app.models.tarifas.TarifaDinamica): fecha que el
+    # cliente pidió para la entrega (si la indicó) y el recargo que terminó
+    # aplicándose sobre `total` por plazo corto/carga de la semana/fecha
+    # festiva, con su detalle en texto para mostrarlo en el checkout.
+    fecha_entrega_deseada: Mapped[date | None] = mapped_column(Date, nullable=True)
+    recargo_dinamico_pct: Mapped[float | None] = mapped_column(Numeric(5, 2), nullable=True)
+    recargo_dinamico_detalle: Mapped[str | None] = mapped_column(Text, nullable=True)
     etiquetas: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 

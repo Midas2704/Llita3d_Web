@@ -25,6 +25,7 @@ from app.api.v1 import (
     submissions,
     taller,
     tarifas,
+    tarifas_dinamicas,
     tiers,
     webhooks,
 )
@@ -64,6 +65,7 @@ app.include_router(logistica.router_envios, prefix="/api/v1")
 app.include_router(marketing.router, prefix="/api/v1")
 app.include_router(configuracion.router, prefix="/api/v1")
 app.include_router(tarifas.router, prefix="/api/v1")
+app.include_router(tarifas_dinamicas.router, prefix="/api/v1")
 app.include_router(ia_diseno.router, prefix="/api/v1")
 app.include_router(marca.router, prefix="/api/v1")
 app.include_router(nosotros.router, prefix="/api/v1")
