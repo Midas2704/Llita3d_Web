@@ -5,8 +5,8 @@ misma fecha pero uno es más complejo o urgente. Independiente de la
 prioridad de la cola de taller (OrdenTaller.prioridad, PR #21): esta es
 visible desde /admin/pedidos y no depende de que exista una orden de taller.
 
-Revision ID: 0035
-Revises: 0034
+Revision ID: 0049
+Revises: 0042
 Create Date: 2026-12-23
 
 """
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0039"
-down_revision: Union[str, None] = "0038"
+revision: str = "0049"
+down_revision: Union[str, None] = "0042"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

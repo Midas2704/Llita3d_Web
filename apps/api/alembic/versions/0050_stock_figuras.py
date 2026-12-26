@@ -4,8 +4,8 @@ Inventario de piezas ya impresas que Jefa mantiene de antemano (distinto del
 stock de /tienda, que es para venta, y del inventario de filamento, que es
 materia prima). Incluye historial de movimientos (entrada/salida/ajuste/daño).
 
-Revision ID: 0036
-Revises: 0035
+Revision ID: 0050
+Revises: 0049
 Create Date: 2026-12-23
 
 """
@@ -16,8 +16,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0040"
-down_revision: Union[str, None] = "0039"
+revision: str = "0050"
+down_revision: Union[str, None] = "0049"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
