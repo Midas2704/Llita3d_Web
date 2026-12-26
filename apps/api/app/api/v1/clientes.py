@@ -26,6 +26,7 @@ from app.db.base import get_db
 from app.models.comercial import (
     Cliente,
     Pedido,
+    PushSubscription,
     ReferidoDescuento,
     TokenRecuperacionPassword,
     generar_codigo_referido_aleatorio,
@@ -38,6 +39,8 @@ from app.schemas.comercial import (
     LoginClienteRequest,
     MisReferidosResponse,
     NuevaPasswordRequest,
+    PushSubscriptionDeleteRequest,
+    PushSubscriptionRequest,
     RecuperarPasswordRequest,
     RecuperarPasswordResponse,
     ReenviarVerificacionResponse,
@@ -215,6 +218,54 @@ def actualizar_perfil(
     db.commit()
     db.refresh(cliente)
     return ClienteResponse.from_model(cliente)
+
+
+@router.post("/push-subscription", status_code=status.HTTP_204_NO_CONTENT)
+def guardar_push_subscription(
+    payload: PushSubscriptionRequest,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> None:
+    """Guarda (o reactiva/actualiza) la suscripción push del navegador del
+    cliente. El `endpoint` es único por navegador/dispositivo, así que si ya
+    existe (p. ej. el cliente volvió a activar las notificaciones) se
+    actualizan sus llaves y se reactiva en vez de duplicarla."""
+    existente = db.scalar(
+        select(PushSubscription).where(PushSubscription.endpoint == payload.endpoint)
+    )
+    if existente is not None:
+        existente.cliente_id = cliente.id
+        existente.p256dh = payload.keys.p256dh
+        existente.auth = payload.keys.auth
+        existente.activo = True
+        db.add(existente)
+    else:
+        db.add(
+            PushSubscription(
+                cliente_id=cliente.id,
+                endpoint=payload.endpoint,
+                p256dh=payload.keys.p256dh,
+                auth=payload.keys.auth,
+            )
+        )
+    db.commit()
+
+
+@router.delete("/push-subscription", status_code=status.HTTP_204_NO_CONTENT)
+def eliminar_push_subscription(
+    payload: PushSubscriptionDeleteRequest,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> None:
+    existente = db.scalar(
+        select(PushSubscription).where(
+            PushSubscription.endpoint == payload.endpoint, PushSubscription.cliente_id == cliente.id
+        )
+    )
+    if existente is not None:
+        existente.activo = False
+        db.add(existente)
+        db.commit()
 
 
 @router.get("/me/referidos", response_model=MisReferidosResponse)
