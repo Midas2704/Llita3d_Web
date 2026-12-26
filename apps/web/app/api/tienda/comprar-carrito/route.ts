@@ -56,7 +56,7 @@ export async function POST(request: Request) {
         precioUnitario: producto.precio,
       };
     });
-    const pedido = await comprarCarrito(itemsPedido);
+    const pedido = await comprarCarrito(itemsPedido, resultado.data.puntosACanjear);
     await Promise.all(
       resultado.data.items.map((item) => descontarStockTienda(item.productoId, item.cantidad)),
     );
