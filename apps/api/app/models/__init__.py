@@ -1,4 +1,5 @@
 from app.models.audit import AuditLog  # noqa: F401
+from app.models.bundles import Bundle, BundleItem  # noqa: F401
 from app.models.catalogo import ProductoCatalogo, ProductoTienda  # noqa: F401
 from app.models.comercial import (  # noqa: F401
     Cliente,
