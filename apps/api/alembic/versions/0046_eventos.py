@@ -1,7 +1,7 @@
 """Eventos y experiencias (ferias pasadas/próximas), dominio MKT
 
-Revision ID: 0043
-Revises: 0042
+Revision ID: 0046
+Revises: 0045
 Create Date: 2026-12-23
 
 """
@@ -12,8 +12,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0043"
-down_revision: Union[str, None] = "0042"
+revision: str = "0046"
+down_revision: Union[str, None] = "0045"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

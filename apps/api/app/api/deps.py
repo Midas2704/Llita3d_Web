@@ -64,6 +64,29 @@ def get_current_cliente(
     return cliente
 
 
+def get_current_cliente_opcional(
+    token: str | None = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+) -> Cliente | None:
+    """Igual que get_current_cliente pero sin exigir login: para endpoints
+    públicos (p. ej. preguntas de producto) que quieren asociar la pregunta
+    al cliente autenticado cuando lo hay, sin bloquear a quien no tiene cuenta."""
+    if token is None:
+        return None
+    try:
+        payload = decode_access_token(token)
+        if payload.get("type") != "cliente":
+            return None
+        cliente_id = uuid.UUID(payload["sub"])
+    except (ValueError, KeyError):
+        return None
+
+    cliente = db.scalar(select(Cliente).where(Cliente.id == cliente_id))
+    if cliente is None or not cliente.is_active:
+        return None
+    return cliente
+
+
 class Principal:
     """Une un User (staff) o un Cliente autenticado para endpoints como
     GET /pedidos/{id}, a los que acceden tanto el equipo interno como el
