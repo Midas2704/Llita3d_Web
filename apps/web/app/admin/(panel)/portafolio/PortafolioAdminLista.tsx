@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Images, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, Eye, EyeOff, Images, Sparkles, Trash2, Upload } from "lucide-react";
 import { urlImagenPortafolio, type TrabajoPortafolio } from "@/lib/portafolioCliente";
 import type { CategoriaCatalogo } from "@/lib/catalogoCategoriasTypes";
 
@@ -25,6 +25,10 @@ export default function PortafolioAdminLista({
   const [accionando, setAccionando] = useState<string | null>(null);
   const [subiendoLote, setSubiendoLote] = useState<{ total: number; hechos: number } | null>(null);
   const [erroresLote, setErroresLote] = useState<string[]>([]);
+  const [generandoCaption, setGenerandoCaption] = useState<string | null>(null);
+  const [captions, setCaptions] = useState<Record<string, string>>({});
+  const [copiado, setCopiado] = useState<string | null>(null);
+  const [errorCaption, setErrorCaption] = useState<Record<string, string>>({});
 
   const nombresCategorias = Array.from(
     new Set([...categoriasCatalogo.map((c) => c.nombre), CATEGORIA_PENDIENTE]),
@@ -133,6 +137,36 @@ export default function PortafolioAdminLista({
       }
     } finally {
       setAccionando(null);
+    }
+  }
+
+  async function generarCaption(id: string) {
+    setGenerandoCaption(id);
+    setErrorCaption((prev) => ({ ...prev, [id]: "" }));
+    try {
+      const res = await fetch(`/api/admin/portafolio/${id}/generar-caption`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorCaption((prev) => ({ ...prev, [id]: data.error ?? "No se pudo generar el post." }));
+        return;
+      }
+      setCaptions((prev) => ({ ...prev, [id]: data.caption }));
+    } catch {
+      setErrorCaption((prev) => ({ ...prev, [id]: "Error de red." }));
+    } finally {
+      setGenerandoCaption(null);
+    }
+  }
+
+  async function copiarCaption(id: string) {
+    const texto = captions[id];
+    if (!texto) return;
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(id);
+      setTimeout(() => setCopiado((actual) => (actual === id ? null : actual)), 2000);
+    } catch {
+      setErrorCaption((prev) => ({ ...prev, [id]: "No se pudo copiar. Selecciona el texto manualmente." }));
     }
   }
 
@@ -386,6 +420,16 @@ export default function PortafolioAdminLista({
 
                 <button
                   type="button"
+                  disabled={generandoCaption === trabajo.id}
+                  onClick={() => generarCaption(trabajo.id)}
+                  className="inline-flex items-center gap-1 rounded-full border border-primary/30 px-3 py-1 text-xs font-semibold text-primary disabled:opacity-60"
+                >
+                  <Sparkles size={14} aria-hidden />
+                  {generandoCaption === trabajo.id ? "Generando..." : "Generar post"}
+                </button>
+
+                <button
+                  type="button"
                   disabled={accionando === trabajo.id}
                   onClick={() => eliminar(trabajo.id)}
                   className="ml-auto inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground hover:border-destructive/50 hover:text-destructive"
@@ -394,6 +438,33 @@ export default function PortafolioAdminLista({
                   Eliminar
                 </button>
               </div>
+
+              {errorCaption[trabajo.id] && (
+                <p className="mt-2 text-sm text-destructive">{errorCaption[trabajo.id]}</p>
+              )}
+
+              {captions[trabajo.id] && (
+                <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
+                  <p className="whitespace-pre-wrap text-sm">{captions[trabajo.id]}</p>
+                  <button
+                    type="button"
+                    onClick={() => copiarCaption(trabajo.id)}
+                    className="mt-2 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white hover:bg-primary-hover"
+                  >
+                    {copiado === trabajo.id ? (
+                      <>
+                        <Check size={14} aria-hidden />
+                        Copiado
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={14} aria-hidden />
+                        Copiar caption
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         ))}

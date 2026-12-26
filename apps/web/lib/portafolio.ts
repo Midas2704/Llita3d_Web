@@ -60,3 +60,14 @@ export async function eliminarTrabajoPortafolio(id: string): Promise<boolean> {
   await apiFetch<void>(`/portafolio/${id}`, { method: "DELETE", token });
   return true;
 }
+
+export async function generarCaptionPortafolio(
+  id: string,
+): Promise<{ caption: string; generadoConIA: boolean } | undefined> {
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  return apiFetch<{ caption: string; generadoConIA: boolean }>(`/portafolio/${id}/generar-caption`, {
+    method: "POST",
+    token,
+  });
+}
