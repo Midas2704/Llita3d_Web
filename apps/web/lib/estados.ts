@@ -153,6 +153,7 @@ export type Pedido = {
   regionEnvio?: string | null;
   costoEnvio?: number | null;
   prioridad: number;
+  etiquetas?: string[];
   creadoEn: string;
   historial: EventoHistorial[];
   pagos: Pago[];

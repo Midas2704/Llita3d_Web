@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import EstadoBadge from "@/components/EstadoBadge";
+import EtiquetaChip from "@/components/EtiquetaChip";
 import PrioridadBadge from "@/components/PrioridadBadge";
 import RevealGrid from "@/components/RevealGrid";
 import type { Pedido } from "@/lib/estados";
@@ -99,6 +100,13 @@ export default function PedidosAdminLista({ pedidosIniciales }: { pedidosInicial
                 <p className="text-xs text-muted-foreground">
                   {p.referencia} · {p.clienteEmail} · {p.cantidad} unidades
                 </p>
+                {(p.etiquetas ?? []).length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {p.etiquetas!.map((etiqueta) => (
+                      <EtiquetaChip key={etiqueta} etiqueta={etiqueta} />
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <PrioridadBadge
