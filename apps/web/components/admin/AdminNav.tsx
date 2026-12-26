@@ -24,9 +24,7 @@ import {
   Image,
   Settings,
   Tag,
-  Palette,
   Radio,
-  FileText,
   Info,
   MessageCircleQuestion,
 } from "lucide-react";
@@ -89,21 +87,9 @@ const links = [
   { href: "/admin/reportes", label: "Reportes", icon: BarChart3, roles: ["SUPERADMIN", "MARKETING"] },
   { href: "/admin/seguridad", label: "Seguridad", icon: ShieldCheck, roles: ["SUPERADMIN"] },
   {
-    href: "/admin/configuracion/pagos",
-    label: "Pagos (config.)",
+    href: "/admin/configuracion",
+    label: "Configuración",
     icon: Settings,
-    roles: ["SUPERADMIN"],
-  },
-  {
-    href: "/admin/configuracion/marca",
-    label: "Marca",
-    icon: Palette,
-    roles: ["SUPERADMIN"],
-  },
-  {
-    href: "/admin/configuracion/terminos",
-    label: "Términos y condiciones",
-    icon: FileText,
     roles: ["SUPERADMIN"],
   },
 ];

@@ -8,12 +8,16 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_cliente, get_current_cliente_opcional, get_current_user, require_roles
+from app.api.v1.calculadora import _asegurar_configuracion
 from app.core.rate_limit import client_ip, preguntas_producto_limiter
 from app.db.base import get_db
 from app.models.catalogo import CategoriaCatalogo, PreguntaProducto, ProductoCatalogo, ProductoTienda
 from app.models.comercial import Cliente, ItemPedido, Pedido
+from app.models.produccion import ItemInventario
 from app.models.rbac import RoleName
 from app.schemas.catalogo import (
+    ACABADOS_CONFIGURADOR,
+    ESCALAS_CONFIGURADOR_PCT,
     ActualizarCategoriaCatalogoRequest,
     ActualizarProductoRequest,
     ActualizarProductoTiendaRequest,
@@ -22,6 +26,10 @@ from app.schemas.catalogo import (
     CrearPreguntaProductoRequest,
     CrearProductoRequest,
     CrearProductoTiendaRequest,
+    OpcionColorConfigurador,
+    OpcionesProductoResponse,
+    PrecioEstimadoRequest,
+    PrecioEstimadoResponse,
     PreguntaProductoResponse,
     ProductoResponse,
     ProductoTiendaResponse,
@@ -274,6 +282,92 @@ def crear_pregunta_producto(
     return PreguntaProductoResponse.from_model(pregunta, cliente.nombre if cliente else None)
 
 
+# --- Configurador en vivo de la ficha de producto (color + escala + acabado) ---
+
+# Estimación de velocidad de impresión (gramos/hora) para calcular el tiempo
+# estimado del configurador. Valor referencial genérico de las Bambu Lab A1
+# del taller; a confirmar con datos reales de producción por material.
+GRAMOS_POR_HORA_REFERENCIA = 12.0
+
+# Sobrecosto de acabado como % aplicado sobre el costo ya calculado con
+# overhead. Valores referenciales mientras no haya reglas de negocio propias.
+ACABADO_SOBRECOSTO_PCT: dict[str, int] = {
+    "Sin acabado": 0,
+    "Lijado": 10,
+    "Pintado": 25,
+}
+
+
+@router.get("/{slug}/opciones", response_model=OpcionesProductoResponse)
+def obtener_opciones(slug: str, db: Session = Depends(get_db)) -> OpcionesProductoResponse:
+    producto = db.get(ProductoCatalogo, slug)
+    if producto is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Producto no encontrado")
+
+    stmt = (
+        select(ItemInventario)
+        .where(ItemInventario.cantidad_gramos > 0)
+        .order_by(ItemInventario.nombre)
+    )
+    items = db.scalars(stmt).all()
+    colores = [
+        OpcionColorConfigurador(id=str(i.id), nombre=i.color, colorHex=i.color_hex, material=i.material)
+        for i in items
+    ]
+    return OpcionesProductoResponse(
+        colores=colores,
+        escalasPct=list(ESCALAS_CONFIGURADOR_PCT),
+        acabados=list(ACABADOS_CONFIGURADOR),
+        pesoBaseGramos=producto.peso_base_gramos,
+    )
+
+
+@router.post("/{slug}/precio-estimado", response_model=PrecioEstimadoResponse)
+def estimar_precio(
+    slug: str, payload: PrecioEstimadoRequest, db: Session = Depends(get_db)
+) -> PrecioEstimadoResponse:
+    producto = db.get(ProductoCatalogo, slug)
+    if producto is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Producto no encontrado")
+
+    if payload.acabado not in ACABADO_SOBRECOSTO_PCT:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Acabado no reconocido.")
+
+    if producto.peso_base_gramos is None:
+        return PrecioEstimadoResponse(precioEstimado=producto.precio_desde, tiempoEstimadoHoras=None)
+
+    try:
+        item_id = uuid.UUID(payload.colorFilamentoId)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Color de filamento no encontrado.") from exc
+    item = db.get(ItemInventario, item_id)
+    if item is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Color de filamento no encontrado.")
+
+    materiales, parametros = _asegurar_configuracion(db)
+    precio_gramo = next((float(m.precio_gramo_clp) for m in materiales if m.material == item.material), 0.0)
+
+    factor_escala = payload.escalaPct / 100
+    peso_efectivo_gramos = producto.peso_base_gramos * (factor_escala**3)
+    horas_estimadas = peso_efectivo_gramos / GRAMOS_POR_HORA_REFERENCIA
+
+    costo_material = peso_efectivo_gramos * precio_gramo
+    costo_maquina = horas_estimadas * float(parametros.costo_hora_maquina_clp)
+    costo_electricidad = (
+        horas_estimadas * float(parametros.potencia_maquina_kw) * float(parametros.costo_kwh_clp)
+    )
+    costo_con_overhead = (costo_material + costo_maquina + costo_electricidad) * (
+        1 + float(parametros.overhead_pct) / 100
+    )
+    sobrecosto_pct = ACABADO_SOBRECOSTO_PCT[payload.acabado]
+    precio_final = round(costo_con_overhead * (1 + sobrecosto_pct / 100))
+
+    return PrecioEstimadoResponse(
+        precioEstimado=precio_final,
+        tiempoEstimadoHoras=round(horas_estimadas, 2),
+    )
+
+
 @router.post("", response_model=ProductoResponse, status_code=status.HTTP_201_CREATED)
 def crear(
     payload: CrearProductoRequest, _user=Depends(get_current_user), db: Session = Depends(get_db)
@@ -298,6 +392,7 @@ def crear(
         descuento_pct=payload.descuentoPct,
         descuento_volumen=payload.descuentoVolumen,
         plazo_estimado=payload.plazoEstimado,
+        peso_base_gramos=payload.pesoBaseGramos,
         imagenes=payload.imagenes,
         destacado=payload.destacado,
         visible=payload.visible,
@@ -331,6 +426,7 @@ def actualizar(
         "descuentoPct": "descuento_pct",
         "descuentoVolumen": "descuento_volumen",
         "plazoEstimado": "plazo_estimado",
+        "pesoBaseGramos": "peso_base_gramos",
         "imagenes": "imagenes",
         "destacado": "destacado",
         "visible": "visible",
