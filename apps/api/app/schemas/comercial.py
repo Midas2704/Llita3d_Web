@@ -284,6 +284,9 @@ class PedidoResponse(BaseModel):
     total: float | None
     regionEnvio: str | None = None
     costoEnvio: float | None = None
+    fechaEntregaDeseada: str | None = None
+    recargoDinamicoPct: float | None = None
+    recargoDinamicoDetalle: str | None = None
     prioridad: int = 0
     etiquetas: list[str] = []
     creadoEn: datetime
@@ -337,6 +340,13 @@ class PedidoResponse(BaseModel):
             total=float(pedido.total) if pedido.total is not None else None,
             regionEnvio=pedido.region_envio,
             costoEnvio=float(pedido.costo_envio) if pedido.costo_envio is not None else None,
+            fechaEntregaDeseada=(
+                pedido.fecha_entrega_deseada.isoformat() if pedido.fecha_entrega_deseada else None
+            ),
+            recargoDinamicoPct=(
+                float(pedido.recargo_dinamico_pct) if pedido.recargo_dinamico_pct is not None else None
+            ),
+            recargoDinamicoDetalle=pedido.recargo_dinamico_detalle,
             prioridad=pedido.prioridad,
             etiquetas=list(pedido.etiquetas or []),
             creadoEn=pedido.created_at,
@@ -450,6 +460,9 @@ class CompraDirectaRequest(BaseModel):
     productoNombre: str = Field(min_length=1, max_length=200)
     cantidad: int = Field(ge=1)
     precioUnitario: float = Field(gt=0)
+    # Tarifas dinámicas (ver app.api.v1.tarifas_dinamicas): la tienda es
+    # compra inmediata, así que no hay fecha de entrega que elegir; solo se
+    # evalúa el recargo por fecha festiva, usando la fecha de hoy.
     # Puntos del programa de fidelización que el cliente quiere canjear como
     # descuento en esta compra (ver app.api.v1.puntos.canjear_puntos).
     puntosACanjear: int = Field(default=0, ge=0)

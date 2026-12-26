@@ -74,6 +74,40 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
     codigoReferido: "",
   });
 
+  // Tarifas dinámicas: aviso en tiempo real de si la fecha/cantidad
+  // elegidas implican un recargo por último minuto o por carga alta de la
+  // semana de entrega (ver POST /api/cotizar/recargo -> apps/api
+  // /tarifas-dinamicas/calcular). Es solo informativo: el precio final
+  // definitivo lo confirma Jefa en la cotización.
+  const [recargoEstimado, setRecargoEstimado] = useState<{ recargoPct: number; razon: string | null } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    const controlador = new AbortController();
+    const temporizador = setTimeout(() => {
+      fetch("/api/cotizar/recargo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fechaEntregaDeseada: form.fechaRequerida || null,
+          cantidadPiezas: Number(form.cantidad) || 1,
+          tipoProducto: form.producto || null,
+        }),
+        signal: controlador.signal,
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => setRecargoEstimado(data))
+        .catch(() => {
+          /* Aviso informativo: si falla, simplemente no se muestra. */
+        });
+    }, 400);
+    return () => {
+      clearTimeout(temporizador);
+      controlador.abort();
+    };
+  }, [form.fechaRequerida, form.cantidad, form.producto]);
+
   function leerArchivoComoDataUrl(archivo: File): Promise<string> {
     return new Promise((resolve, reject) => {
       const lector = new FileReader();
@@ -499,6 +533,13 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
                 value={form.fechaRequerida}
                 onChange={(e) => actualizar("fechaRequerida", e.target.value)}
               />
+              {recargoEstimado && recargoEstimado.recargoPct > 0 && (
+                <span className="mt-1 block text-xs text-primary">
+                  Con estos datos se estima un recargo de +{recargoEstimado.recargoPct}%
+                  {recargoEstimado.razon ? ` (${recargoEstimado.razon})` : ""}. Es solo referencial; el
+                  precio final queda fijo en tu cotización.
+                </span>
+              )}
             </label>
 
             <label className="mt-4 block text-sm font-medium">
