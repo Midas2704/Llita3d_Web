@@ -4,7 +4,17 @@ import string
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -222,6 +232,9 @@ class Cliente(Base):
     tarjeta_fidelizacion: Mapped["TarjetaFidelizacion | None"] = relationship(  # noqa: F821
         back_populates="cliente", uselist=False
     )
+    push_subscriptions: Mapped[list["PushSubscription"]] = relationship(
+        back_populates="cliente", cascade="all, delete-orphan"
+    )
     tier: Mapped["TierCliente | None"] = relationship()
 
     @property
@@ -234,6 +247,28 @@ class Cliente(Base):
         if self.tier is not None:
             return self.tier.descuento_porcentaje
         return 0
+
+
+class PushSubscription(Base):
+    """Suscripción push del navegador (Web Push API) de un cliente, para
+    notificarle cambios de estado de pedido sin depender de email/WhatsApp.
+    Un cliente puede tener varias (un dispositivo/navegador por fila);
+    `activo=False` cuando el propio navegador reporta que la suscripción ya
+    no es válida (410 Gone) en vez de borrarla."""
+
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    cliente_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=False, index=True
+    )
+    endpoint: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    p256dh: Mapped[str] = mapped_column(Text, nullable=False)
+    auth: Mapped[str] = mapped_column(Text, nullable=False)
+    activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    cliente: Mapped[Cliente] = relationship(back_populates="push_subscriptions")
 
 
 class TokenRecuperacionPassword(Base):
@@ -258,6 +293,11 @@ class Pedido(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
     referencia: Mapped[str] = mapped_column(String(40), unique=True, nullable=False, index=True)
+    # Token público para /pedido/[token]: separado del id para no depender
+    # de que el id (usado también en rutas de staff) sea el único secreto.
+    token_tracking: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), unique=True, nullable=False, default=_uuid, index=True
+    )
     cliente_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=False
     )

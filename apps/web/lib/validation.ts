@@ -462,6 +462,20 @@ export const canjearRecompensaFidelizacionSchema = z.object({
 });
 export type CanjearRecompensaFidelizacionInput = z.infer<typeof canjearRecompensaFidelizacionSchema>;
 
+// Q&A de productos (/producto/[slug]): cualquiera pregunta sin login.
+export const crearPreguntaProductoSchema = z.object({
+  nombrePreguntador: z.string().trim().max(120).optional(),
+  pregunta: z.string().trim().min(5, "Cuéntanos un poco más en tu pregunta.").max(1000),
+});
+export type CrearPreguntaProductoInput = z.infer<typeof crearPreguntaProductoSchema>;
+
+// Admin /admin/preguntas: responder y/u ocultar-mostrar una pregunta.
+export const actualizarPreguntaProductoSchema = z.object({
+  respuesta: z.string().trim().min(1).max(2000).optional(),
+  visible: z.boolean().optional(),
+});
+export type ActualizarPreguntaProductoInput = z.infer<typeof actualizarPreguntaProductoSchema>;
+
 // Club de clientes / tiers de fidelización (/admin/configuracion/tiers).
 export const crearTierSchema = z.object({
   nombre: z.string().trim().min(1, "Ingresa el nombre del tier.").max(40),

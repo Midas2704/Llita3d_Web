@@ -1,6 +1,7 @@
 import { obtenerSesionCliente } from "@/lib/session";
 import { buscarClientePorEmail } from "@/lib/clientes";
 import PerfilForm from "./PerfilForm";
+import ActivarNotificacionesPush from "@/components/mi-cuenta/ActivarNotificacionesPush";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mi perfil — Llita.3D" };
@@ -23,6 +24,7 @@ export default async function PerfilPage() {
           }}
         />
       )}
+      <ActivarNotificacionesPush vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
     </div>
   );
 }

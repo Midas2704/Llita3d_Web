@@ -4,7 +4,7 @@ Un sello por pedido entregado; al llegar a N sellos (configurable) el
 cliente gana una recompensa. Dominio COM/CLI.
 
 Revision ID: 0035
-Revises: 0034
+Revises: 0045
 Create Date: 2026-12-23
 
 """
@@ -15,8 +15,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0048"
-down_revision: Union[str, None] = "0042"
+revision: str = "0049"
+down_revision: Union[str, None] = "0045"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

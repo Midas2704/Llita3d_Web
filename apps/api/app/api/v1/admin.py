@@ -1,3 +1,6 @@
+import uuid
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
@@ -9,9 +12,14 @@ from app.core.rate_limit import client_ip
 from app.core.security import hash_password
 from app.db.base import get_db
 from app.models.audit import AuditLog
+from app.models.catalogo import PreguntaProducto, ProductoCatalogo
+from app.models.comercial import Cliente
 from app.models.rbac import Role, RoleName, User, UserRole
+from app.schemas.catalogo import ActualizarPreguntaProductoRequest, PreguntaProductoAdminResponse
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+ROLES_PREGUNTAS = (RoleName.SUPERADMIN, RoleName.COMERCIAL, RoleName.ATENCION_CLIENTE)
 
 
 @router.get("/users", dependencies=[Depends(require_roles(RoleName.SUPERADMIN))])
@@ -112,3 +120,85 @@ def listar_audit_log(
             for r in registros
         ],
     }
+
+
+@router.get(
+    "/preguntas",
+    response_model=list[PreguntaProductoAdminResponse],
+    dependencies=[Depends(require_roles(*ROLES_PREGUNTAS))],
+)
+def listar_preguntas_admin(
+    pendiente: bool | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> list[PreguntaProductoAdminResponse]:
+    """SUPERADMIN/COMERCIAL/ATENCION_CLIENTE: todas las preguntas (visibles u
+    ocultas), agrupables por producto en el frontend. ?pendiente=true/false
+    filtra por si ya tienen respuesta."""
+    stmt = (
+        select(PreguntaProducto, ProductoCatalogo.nombre, Cliente.nombre, User.full_name)
+        .join(ProductoCatalogo, ProductoCatalogo.slug == PreguntaProducto.producto_slug)
+        .outerjoin(Cliente, Cliente.id == PreguntaProducto.cliente_id)
+        .outerjoin(User, User.id == PreguntaProducto.respondido_por_id)
+        .order_by(PreguntaProducto.creado_en.desc())
+    )
+    if pendiente is True:
+        stmt = stmt.where(PreguntaProducto.respuesta.is_(None))
+    elif pendiente is False:
+        stmt = stmt.where(PreguntaProducto.respuesta.is_not(None))
+    filas = db.execute(stmt).all()
+    return [
+        PreguntaProductoAdminResponse.from_model_admin(
+            pregunta, producto_nombre, nombre_cliente, respondido_por_nombre
+        )
+        for pregunta, producto_nombre, nombre_cliente, respondido_por_nombre in filas
+    ]
+
+
+@router.get(
+    "/preguntas/pendientes-count",
+    dependencies=[Depends(require_roles(*ROLES_PREGUNTAS))],
+)
+def contar_preguntas_pendientes(db: Session = Depends(get_db)) -> dict:
+    """Usado para el badge de pendientes en AdminNav."""
+    stmt = select(func.count()).select_from(PreguntaProducto).where(PreguntaProducto.respuesta.is_(None))
+    total = db.scalar(stmt) or 0
+    return {"pendientes": total}
+
+
+@router.patch(
+    "/preguntas/{pregunta_id}",
+    response_model=PreguntaProductoAdminResponse,
+)
+def actualizar_pregunta_admin(
+    pregunta_id: str,
+    payload: ActualizarPreguntaProductoRequest,
+    user: User = Depends(require_roles(*ROLES_PREGUNTAS)),
+    db: Session = Depends(get_db),
+) -> PreguntaProductoAdminResponse:
+    """Responder (respuesta) y/u ocultar-mostrar (visible) una pregunta."""
+    try:
+        pregunta = db.get(PreguntaProducto, uuid.UUID(pregunta_id))
+    except ValueError:
+        pregunta = None
+    if pregunta is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pregunta no encontrada")
+
+    if payload.respuesta is not None:
+        pregunta.respuesta = payload.respuesta.strip()
+        pregunta.respondido_por_id = user.id
+        pregunta.respondido_en = datetime.now(timezone.utc)
+    if payload.visible is not None:
+        pregunta.visible = payload.visible
+
+    db.commit()
+    db.refresh(pregunta)
+
+    producto = db.get(ProductoCatalogo, pregunta.producto_slug)
+    cliente = db.get(Cliente, pregunta.cliente_id) if pregunta.cliente_id else None
+    respondido_por = db.get(User, pregunta.respondido_por_id) if pregunta.respondido_por_id else None
+    return PreguntaProductoAdminResponse.from_model_admin(
+        pregunta,
+        producto.nombre if producto else pregunta.producto_slug,
+        cliente.nombre if cliente else None,
+        respondido_por.full_name if respondido_por else None,
+    )
