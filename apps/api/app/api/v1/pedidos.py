@@ -1,6 +1,6 @@
 import random
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
@@ -16,9 +16,11 @@ from app.core.rate_limit import client_ip
 from app.db.base import get_db
 from app.models.comercial import (
     DESCUENTO_REFERIDO_PCT,
+    DIAS_ENTRE_CUOTAS,
     METODOS_PAGO_HABILITADOS,
     CalificacionPedido,
     Cliente,
+    CuotaPedido,
     EstadoPedido,
     EventoHistorialPedido,
     ItemPedido,
@@ -39,6 +41,8 @@ from app.schemas.comercial import (
     CompraCarritoRequest,
     CompraDirectaRequest,
     CrearPedidoRequest,
+    CrearPlanCuotasRequest,
+    ElegibilidadCuotasResponse,
     IniciarPagoRequest,
     MercadoPagoPreferenceResponse,
     OpcionesPagoResponse,
@@ -100,6 +104,7 @@ def _query_base(db: Session):
         joinedload(Pedido.historial),
         joinedload(Pedido.pagos),
         joinedload(Pedido.items),
+        joinedload(Pedido.cuotas),
     )
 
 
@@ -201,6 +206,17 @@ def _requerir_email_verificado(cliente: Cliente) -> None:
         )
 
 
+def _aplicar_descuento_cliente(cliente: Cliente, monto: float) -> tuple[float, str]:
+    """Aplica el descuento efectivo del cliente (personalizado, o si no el
+    de su tier de club/fidelización; ver Cliente.descuento_efectivo_pct) a
+    `monto`. Devuelve el monto final y una nota para el historial del pedido."""
+    pct = cliente.descuento_efectivo_pct
+    if not pct:
+        return monto, ""
+    final = round(monto * (1 - pct / 100), 2)
+    return final, f" (con {pct}% de descuento de club aplicado)"
+
+
 @router.post("/compra-directa", response_model=PedidoResponse, status_code=status.HTTP_201_CREATED)
 def comprar_directo(
     payload: CompraDirectaRequest,
@@ -213,7 +229,8 @@ def comprar_directo(
     pagar (ver POST /pedidos/{id}/pago)."""
     _requerir_email_verificado(cliente)
     referencia = _generar_referencia_pedido()
-    total = round(payload.precioUnitario * payload.cantidad, 2)
+    total_bruto = round(payload.precioUnitario * payload.cantidad, 2)
+    total, nota_descuento = _aplicar_descuento_cliente(cliente, total_bruto)
     pedido = Pedido(
         referencia=referencia,
         cliente_id=cliente.id,
@@ -236,7 +253,7 @@ def comprar_directo(
             pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO, nota="Compra inmediata desde /tienda."
         )
     )
-    nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".")
+    nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".") + nota_descuento
     if descuento_aplicado:
         nota_cotizado += " (incluye 5% de descuento por referido)"
     db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
@@ -257,7 +274,6 @@ def comprar_carrito(
     asumen un solo producto por pedido."""
     _requerir_email_verificado(cliente)
     items = payload.items
-    total = round(sum(item.precioUnitario * item.cantidad for item in items), 2)
     cantidad_total = sum(item.cantidad for item in items)
     if len(items) == 1:
         producto_slug = items[0].productoSlug
@@ -265,6 +281,12 @@ def comprar_carrito(
     else:
         producto_slug = "carrito"
         producto_nombre = f"{items[0].productoNombre} y {len(items) - 1} producto(s) más"
+
+    pct_descuento = cliente.descuento_efectivo_pct
+    factor = 1 - pct_descuento / 100
+    subtotales = [round(item.precioUnitario * item.cantidad * factor, 2) for item in items]
+    total = round(sum(subtotales), 2)
+    nota_descuento = f" (con {pct_descuento}% de descuento de club aplicado)" if pct_descuento else ""
 
     referencia = _generar_referencia_pedido()
     pedido = Pedido(
@@ -279,15 +301,16 @@ def comprar_carrito(
     )
     db.add(pedido)
     db.flush()
-    for item in items:
+    for item, subtotal in zip(items, subtotales):
+        precio_unitario_final = round(item.precioUnitario * factor, 2)
         db.add(
             ItemPedido(
                 pedido_id=pedido.id,
                 producto_slug=item.productoSlug,
                 producto_nombre=item.productoNombre,
                 cantidad=item.cantidad,
-                precio_unitario=item.precioUnitario,
-                subtotal=round(item.precioUnitario * item.cantidad, 2),
+                precio_unitario=precio_unitario_final,
+                subtotal=subtotal,
             )
         )
     total, descuento_aplicado = _aplicar_descuento_referido(
@@ -302,7 +325,7 @@ def comprar_carrito(
             nota="Compra inmediata desde el carrito de /tienda.",
         )
     )
-    nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".")
+    nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".") + nota_descuento
     if descuento_aplicado:
         nota_cotizado += " (incluye 5% de descuento por referido)"
     db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
@@ -459,6 +482,95 @@ def actualizar_envio(
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 
+@router.get("/{pedido_id}/cuotas/opciones", response_model=ElegibilidadCuotasResponse)
+def opciones_plan_cuotas(
+    pedido_id: str,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> ElegibilidadCuotasResponse:
+    """Si este pedido puede ofrecer pago en cuotas en el checkout: cotización
+    aprobada (COTIZADO), sin ningún pago iniciado todavía, sin un plan de
+    cuotas ya creado, y el total (con envío) supera el mínimo configurado."""
+    pedido = _obtener_o_404(db, pedido_id)
+    if pedido.cliente_id != cliente.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+
+    config = obtener_configuracion_pagos(db)
+    elegible = (
+        config.cuotas_habilitado
+        and pedido.estado == EstadoPedido.COTIZADO
+        and pedido.total is not None
+        and not pedido.pagos
+        and not pedido.cuotas
+        and _total_con_envio(pedido) >= float(config.cuotas_monto_minimo)
+    )
+    return ElegibilidadCuotasResponse(elegible=elegible, cuotasMaximas=config.cuotas_maximas)
+
+
+@router.post("/{pedido_id}/cuotas", response_model=PedidoResponse, status_code=status.HTTP_201_CREATED)
+def crear_plan_cuotas(
+    pedido_id: str,
+    payload: CrearPlanCuotasRequest,
+    cliente: Cliente = Depends(get_current_cliente),
+    db: Session = Depends(get_db),
+) -> PedidoResponse:
+    """El cliente elige pagar este pedido en N cuotas en vez de completo
+    (solo antes de iniciar cualquier pago, ver opciones_plan_cuotas). Crea
+    las N cuotas (montos iguales, salvo la última que absorbe el redondeo)
+    con vencimientos espaciados DIAS_ENTRE_CUOTAS días, la primera venciendo
+    hoy. A partir de acá, cada cuota se paga desde el checkout normal
+    (POST /pago, /pago/mercadopago) igual que un adelanto/saldo."""
+    pedido = _obtener_o_404(db, pedido_id)
+    if pedido.cliente_id != cliente.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+    if pedido.total is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "El pedido no tiene un total definido.")
+    if pedido.estado != EstadoPedido.COTIZADO:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Solo puedes elegir pago en cuotas con la cotización recién aprobada."
+        )
+    if pedido.pagos or pedido.cuotas:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Este pedido ya tiene un pago o un plan de cuotas en curso."
+        )
+
+    config = obtener_configuracion_pagos(db)
+    total_con_envio = _total_con_envio(pedido)
+    if not config.cuotas_habilitado or total_con_envio < float(config.cuotas_monto_minimo):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Este pedido no alcanza el monto mínimo para pagar en cuotas."
+        )
+    if payload.numeroCuotas > config.cuotas_maximas:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            f"Como máximo se pueden pagar {config.cuotas_maximas} cuotas.",
+        )
+
+    n = payload.numeroCuotas
+    monto_cuota = round(total_con_envio / n, 2)
+    ahora = datetime.now(timezone.utc)
+    montos = [monto_cuota] * (n - 1)
+    montos.append(round(total_con_envio - monto_cuota * (n - 1), 2))
+    for numero, monto in enumerate(montos, start=1):
+        db.add(
+            CuotaPedido(
+                pedido_id=pedido.id,
+                numero=numero,
+                monto=monto,
+                vencimiento=ahora + timedelta(days=DIAS_ENTRE_CUOTAS * (numero - 1)),
+            )
+        )
+    db.add(
+        EventoHistorialPedido(
+            pedido_id=pedido.id,
+            estado=pedido.estado,
+            nota=f"Cliente eligió pagar en {n} cuotas.",
+        )
+    )
+    db.commit()
+    return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
+
+
 def _habilitado(metodo: MetodoPago) -> bool:
     if metodo == MetodoPago.MERCADOPAGO:
         return settings.mercadopago_habilitado
@@ -482,18 +594,48 @@ def _saldo_pendiente(pedido: Pedido) -> float:
     return round(_total_con_envio(pedido) - _total_pagado(pedido), 2)
 
 
+def _siguiente_cuota_pendiente(pedido: Pedido) -> tuple[CuotaPedido, float] | None:
+    """Si el pedido tiene un plan de cuotas (ver CuotaPedido), la próxima
+    cuota con saldo pendiente y cuánto falta pagar de ella: se calcula
+    comparando el acumulado de cuotas (en orden) con lo que el pedido ya
+    tiene pagado en total, igual que _etapa_pago_pendiente hace con el
+    adelanto. Si ninguna cuota tiene saldo pendiente (todas cubiertas) o el
+    pedido no tiene plan de cuotas, retorna None."""
+    cuotas = sorted(pedido.cuotas, key=lambda c: c.numero)
+    if not cuotas:
+        return None
+    pagado = _total_pagado(pedido)
+    acumulado = 0.0
+    for cuota in cuotas:
+        acumulado = round(acumulado + float(cuota.monto), 2)
+        pendiente = round(acumulado - pagado, 2)
+        if pendiente > 0:
+            return cuota, pendiente
+    return None
+
+
 def _etapa_pago_pendiente(db: Session, pedido: Pedido) -> tuple[TipoPago, float] | None:
     """Qué puede pagar el cliente AHORA desde el checkout online (y cuánto),
-    o None si no corresponde ofrecerle un pago en este momento. Tienda
-    (origen=TIENDA) siempre es 1 sola etapa (COMPLETO, 100%, antes de
-    producción). Personalizado son 2 puntos: el adelanto al aprobar la
-    cotización (COTIZADO) y el saldo al recibir el producto (ENTREGADO); el
-    monto de cada uno se ajusta a lo que ya se haya pagado (incluyendo
-    pagos manuales registrados por Jefa fuera de la plataforma), así que
-    puede quedar en $0 si Jefa ya cobró esa parte por otro medio."""
+    o None si no corresponde ofrecerle un pago en este momento. Si el pedido
+    tiene un plan de pago en cuotas (ver CuotaPedido), eso manda sobre
+    cualquier otra regla: se ofrece la próxima cuota pendiente, sin importar
+    el origen o el estado. Si no, Tienda (origen=TIENDA) siempre es 1 sola
+    etapa (COMPLETO, 100%, antes de producción). Personalizado son 2 puntos:
+    el adelanto al aprobar la cotización (COTIZADO) y el saldo al recibir el
+    producto (ENTREGADO); el monto de cada uno se ajusta a lo que ya se haya
+    pagado (incluyendo pagos manuales registrados por Jefa fuera de la
+    plataforma), así que puede quedar en $0 si Jefa ya cobró esa parte por
+    otro medio."""
     saldo = _saldo_pendiente(pedido)
     if saldo <= 0:
         return None
+
+    if pedido.cuotas:
+        siguiente = _siguiente_cuota_pendiente(pedido)
+        if siguiente is None:
+            return None
+        _cuota, monto_pendiente = siguiente
+        return TipoPago.CUOTA, min(monto_pendiente, saldo)
 
     if pedido.origen == OrigenPedido.TIENDA:
         if pedido.estado != EstadoPedido.COTIZADO:
@@ -524,6 +666,10 @@ def _recalcular_estado_pago(pedido: Pedido) -> EstadoPedido:
 
 
 def _referencia_pago(pedido: Pedido, tipo: TipoPago) -> str:
+    if tipo == TipoPago.CUOTA:
+        siguiente = _siguiente_cuota_pendiente(pedido)
+        numero = siguiente[0].numero if siguiente else len(pedido.cuotas)
+        return f"PAG-{pedido.referencia}-CUOTA{numero}"
     sufijo = {
         TipoPago.COMPLETO: "",
         TipoPago.ADELANTO: "-ADE",
@@ -555,11 +701,17 @@ def opciones_pago(
 
     descuento_transferencia = float(obtener_configuracion_pagos(db).descuento_transferencia_pct)
     monto_transferencia = round(monto_etapa * (1 - descuento_transferencia), 2)
+    cuota_numero = None
+    if tipo == TipoPago.CUOTA:
+        siguiente = _siguiente_cuota_pendiente(pedido)
+        cuota_numero = siguiente[0].numero if siguiente else None
     return OpcionesPagoResponse(
         etapa=tipo,
         totalBase=monto_etapa,
         totalPedido=_total_con_envio(pedido),
         descuentoTransferenciaPct=descuento_transferencia,
+        cuotaNumero=cuota_numero,
+        cuotasTotal=len(pedido.cuotas) or None,
         opciones=[
             OpcionPagoResponse(
                 metodo=MetodoPago.TRANSFERENCIA, habilitado=True, monto=monto_transferencia
