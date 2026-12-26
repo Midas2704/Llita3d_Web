@@ -25,10 +25,10 @@ export async function obtenerPedidoPorToken(token: string): Promise<PedidoTracki
   }
 }
 
-export async function listarPedidos(): Promise<Pedido[]> {
+export async function listarPedidos(etiqueta?: string): Promise<Pedido[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<Pedido[]>("/pedidos", { token });
+  return apiFetch<Pedido[]>("/pedidos", { token, params: etiqueta ? { etiqueta } : undefined });
 }
 
 // Se usa tanto desde el panel admin (viendo los pedidos de un cliente
@@ -70,6 +70,21 @@ export async function actualizarEstadoPedido(
     method: "PATCH",
     token,
     body: { estado, nota, total: total ?? undefined },
+  });
+}
+
+// Etiquetas libres (evento/club/campaña) para agrupar pedidos, editables
+// desde /admin/pedidos/[id] y /admin/pedidos (ver filtro por etiqueta).
+export async function actualizarEtiquetasPedido(
+  id: string,
+  etiquetas: string[],
+): Promise<Pedido | undefined> {
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  return apiFetch<Pedido>(`/pedidos/${id}/etiquetas`, {
+    method: "PUT",
+    token,
+    body: { etiquetas },
   });
 }
 
