@@ -2,20 +2,25 @@ import Link from "next/link";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosPublico } from "@/lib/catalogo";
 import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
+import { listarEventosPublicos } from "@/lib/eventos";
 import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
 import { obtenerDropActivo } from "@/lib/drops";
-import { obtenerSesionCliente } from "@/lib/session";
 import DropSemanal from "@/components/DropSemanal";
+import { listarFotosGaleria } from "@/lib/ugc";
+import { obtenerConfigFidelizacionPublica, obtenerMiTarjeta } from "@/lib/fidelizacion";
+import { obtenerSesionCliente } from "@/lib/session";
 import { listarFaqPublico } from "@/lib/faq";
 import ProductoFoto from "@/components/ProductoFoto";
+import WidgetTarjetaFidelizacion from "@/components/WidgetTarjetaFidelizacion";
 import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
 import Faq from "@/components/Faq";
 import PorQueElegirnos from "@/components/PorQueElegirnos";
 import Resenas from "@/components/Resenas";
-import { ArrowRight, Sparkles } from "lucide-react";
+import GaleriaClientesStrip from "@/components/GaleriaClientesStrip";
+import { ArrowRight, Calendar, Sparkles } from "lucide-react";
 import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -31,11 +36,17 @@ export default async function Home() {
   const recientes = portafolio.slice(0, 6);
   const calificaciones = await obtenerResumenCalificaciones();
   const resenas = await obtenerCalificacionesRecientes();
+  const fotosGaleria = await listarFotosGaleria();
   const marca = await obtenerConfiguracionMarca().catch(() => undefined);
   const categorias = await listarCategoriasPublicas();
   const dropActivo = await obtenerDropActivo().catch(() => undefined);
-  const sesionCliente = dropActivo ? await obtenerSesionCliente() : null;
+  const eventos = await listarEventosPublicos();
+  const proximoEvento = eventos.find((e) => e.tipo === "PROXIMO");
   const preguntasFaq = await listarFaqPublico();
+
+  const sesionCliente = await obtenerSesionCliente();
+  const configFidelizacion = sesionCliente ? await obtenerConfigFidelizacionPublica() : undefined;
+  const miTarjeta = configFidelizacion?.activa ? await obtenerMiTarjeta() : undefined;
 
   const nombreNegocio = marca?.nombreNegocio ?? "Llita.3D";
   const jsonLdLocalBusiness = {
@@ -92,6 +103,34 @@ export default async function Home() {
       {/* Drop semanal de edición limitada: solo se muestra si Jefa activó
           uno desde /admin/drops (desactivado por defecto). */}
       {dropActivo && <DropSemanal drop={dropActivo} sesionActiva={Boolean(sesionCliente)} />}
+
+      {miTarjeta?.tieneTarjeta && (
+        <WidgetTarjetaFidelizacion
+          sellosActuales={miTarjeta.sellosActuales}
+          sellosParaRecompensa={miTarjeta.sellosParaRecompensa}
+        />
+      )}
+
+      {proximoEvento && (
+        <Link
+          href={`/eventos/${proximoEvento.id}`}
+          className="block border-b border-border bg-primary/10 transition-colors hover:bg-primary/15"
+        >
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 text-sm">
+            <Calendar size={16} className="shrink-0 text-primary" aria-hidden />
+            <span className="font-semibold text-primary">Próximo evento:</span>
+            <span>
+              {proximoEvento.titulo} —{" "}
+              {new Date(`${proximoEvento.fechaInicio}T00:00:00`).toLocaleDateString("es-CL", {
+                day: "numeric",
+                month: "long",
+              })}
+              {proximoEvento.lugar ? ` en ${proximoEvento.lugar}` : ""}
+            </span>
+            <ArrowRight size={14} className="ml-auto shrink-0 text-primary" aria-hidden />
+          </div>
+        </Link>
+      )}
 
       {hayOfertas && (
         <section className="mx-auto max-w-6xl px-4 pt-12">
@@ -209,6 +248,8 @@ export default async function Home() {
       <PorQueElegirnos />
 
       <Resenas resenas={resenas} resumen={calificaciones} />
+
+      <GaleriaClientesStrip fotos={fotosGaleria} />
 
       <Faq preguntas={preguntasFaq} />
 
