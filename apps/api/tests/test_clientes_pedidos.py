@@ -232,3 +232,49 @@ def test_tracking_publico_de_pedido() -> None:
 
     invalido = client.get("/api/v1/pedidos/track/no-es-un-uuid")
     assert invalido.status_code == 404
+
+
+def test_recuperar_contrasena_flujo_completo() -> None:
+    email = "recuperar@example.com"
+    _registrar_cliente(email)
+
+    solicitud = client.post("/api/v1/clientes/recuperar-contrasena", json={"email": email})
+    assert solicitud.status_code == 200
+    # Sin SMTP_HOST configurado (entorno de pruebas), el token viene en la
+    # respuesta en vez de enviarse por correo.
+    token = solicitud.json()["token"]
+    assert token
+
+    nueva = client.post(
+        "/api/v1/clientes/nueva-contrasena", json={"token": token, "password": "NuevaClave123"}
+    )
+    assert nueva.status_code == 204
+
+    login_vieja = client.post("/api/v1/clientes/login", json={"email": email, "password": "Prueba123"})
+    assert login_vieja.status_code == 401
+
+    login_nueva = client.post(
+        "/api/v1/clientes/login", json={"email": email, "password": "NuevaClave123"}
+    )
+    assert login_nueva.status_code == 200
+
+    # El token ya se usó: no se puede reutilizar.
+    reutilizado = client.post(
+        "/api/v1/clientes/nueva-contrasena", json={"token": token, "password": "OtraClave123"}
+    )
+    assert reutilizado.status_code == 400
+
+
+def test_recuperar_contrasena_correo_inexistente_responde_200() -> None:
+    response = client.post(
+        "/api/v1/clientes/recuperar-contrasena", json={"email": "no.existe@example.com"}
+    )
+    assert response.status_code == 200
+    assert response.json().get("token") is None
+
+
+def test_nueva_contrasena_con_token_invalido_devuelve_400() -> None:
+    response = client.post(
+        "/api/v1/clientes/nueva-contrasena", json={"token": "token-que-no-existe", "password": "Clave1234"}
+    )
+    assert response.status_code == 400

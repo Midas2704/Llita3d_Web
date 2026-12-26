@@ -6,6 +6,7 @@ import { Star } from "lucide-react";
 import EstadoBadge from "@/components/EstadoBadge";
 import Timeline from "@/components/Timeline";
 import PagoInfo from "@/components/PagoInfo";
+import CuotasPedido from "@/components/CuotasPedido";
 import CambiarEstadoForm from "@/components/admin/CambiarEstadoForm";
 import ConfirmarPagoForm from "@/components/admin/ConfirmarPagoForm";
 import RegistrarPagoManualForm from "@/components/admin/RegistrarPagoManualForm";
@@ -91,6 +92,12 @@ export default async function PedidoAdminPage({ params }: Params) {
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {(pedido.cuotas?.length ?? 0) > 0 && (
+        <div className="mt-6">
+          <CuotasPedido cuotas={pedido.cuotas ?? []} />
         </div>
       )}
 

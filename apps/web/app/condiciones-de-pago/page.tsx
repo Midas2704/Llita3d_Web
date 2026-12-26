@@ -60,6 +60,21 @@ export default async function CondicionesDePagoPage() {
           </p>
         </div>
 
+        {condiciones?.cuotasHabilitado && (
+          <div className="rounded-xl border border-border p-4">
+            <h2 className="font-semibold">Pago en cuotas para pedidos grandes</h2>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Si tu pedido supera los{" "}
+              <strong className="text-foreground">
+                ${Math.round(condiciones.cuotasMontoMinimo).toLocaleString("es-CL")}
+              </strong>
+              , puedes elegir pagarlo en hasta {condiciones.cuotasMaximas} cuotas en vez de completo,
+              desde el checkout. Son cuotas manuales que coordinamos por WhatsApp/transferencia, sin
+              cuotas de tarjeta de crédito.
+            </p>
+          </div>
+        )}
+
         <div className="flex items-start gap-2 rounded-xl bg-surface-elevated p-4 text-sm text-muted-foreground">
           <PackageCheck size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden />
           <p>
