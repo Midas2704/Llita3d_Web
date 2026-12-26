@@ -64,7 +64,9 @@ def _movimientos_caja(db: Session) -> list[dict]:
         for pago in pedido.pagos:
             if not pago.confirmado_en:
                 continue
-            etiqueta_etapa = {"ADELANTO": " (adelanto)", "SALDO": " (saldo)"}.get(pago.tipo.value, "")
+            etiqueta_etapa = {"ADELANTO": " (adelanto)", "SALDO": " (saldo)", "CUOTA": " (cuota)"}.get(
+                pago.tipo.value, ""
+            )
             movimientos.append(
                 {
                     "fecha": pago.confirmado_en.isoformat(),

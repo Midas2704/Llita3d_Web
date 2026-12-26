@@ -21,10 +21,81 @@ class LoginClienteRequest(BaseModel):
     password: str = Field(min_length=1)
 
 
+class RecuperarPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class RecuperarPasswordResponse(BaseModel):
+    mensaje: str
+    # Solo presente cuando no hay proveedor de email configurado (desarrollo
+    #/pruebas): en producción, con SMTP configurado, siempre es None y el
+    # link llega por correo.
+    token: str | None = None
+
+
+class NuevaPasswordRequest(BaseModel):
+    token: str = Field(min_length=1)
+    password: str = Field(min_length=6, max_length=100)
+
+
 class ActualizarPerfilClienteRequest(BaseModel):
     nombre: str = Field(min_length=2, max_length=120)
     telefono: str = Field(min_length=6, max_length=30)
     direccion: str = Field(default="", max_length=200)
+
+
+class TierClienteResponse(BaseModel):
+    id: str
+    nombre: str
+    descuentoPorcentaje: int
+    descripcion: str
+    colorBadge: str
+    activo: bool
+    orden: int
+
+    @classmethod
+    def from_model(cls, tier) -> "TierClienteResponse":
+        return cls(
+            id=str(tier.id),
+            nombre=tier.nombre,
+            descuentoPorcentaje=tier.descuento_porcentaje,
+            descripcion=tier.descripcion,
+            colorBadge=tier.color_badge,
+            activo=tier.activo,
+            orden=tier.orden,
+        )
+
+
+class CrearTierRequest(BaseModel):
+    nombre: str = Field(min_length=1, max_length=40)
+    descuentoPorcentaje: int = Field(ge=0, le=100, default=0)
+    descripcion: str = Field(default="", max_length=500)
+    colorBadge: str = Field(default="#2563EB", min_length=4, max_length=7)
+    activo: bool = True
+    orden: int = 0
+
+
+class ActualizarTierRequest(BaseModel):
+    nombre: str = Field(min_length=1, max_length=40)
+    descuentoPorcentaje: int = Field(ge=0, le=100)
+    descripcion: str = Field(default="", max_length=500)
+    colorBadge: str = Field(min_length=4, max_length=7)
+    activo: bool
+    orden: int = 0
+
+
+class AsignarTierClienteRequest(BaseModel):
+    # None = Normal (quita el tier y el descuento personalizado).
+    tierId: str | None = None
+    descuentoPersonalizadoPct: int | None = Field(default=None, ge=0, le=100)
+    nombreOrganizacion: str | None = Field(default=None, max_length=200)
+
+
+class EventoHistorialTierResponse(BaseModel):
+    fecha: datetime
+    tierNombre: str | None = None
+    descuentoPersonalizadoPct: int | None = None
+    actor: str
 
 
 class ClienteResponse(BaseModel):
@@ -35,6 +106,11 @@ class ClienteResponse(BaseModel):
     direccion: str
     emailVerificado: bool
     creadoEn: datetime
+    tier: TierClienteResponse | None = None
+    descuentoPersonalizadoPct: int | None = None
+    descuentoEfectivoPct: int
+    nombreOrganizacion: str
+    tierHistorial: list[EventoHistorialTierResponse] = []
     codigoReferido: str | None = None
 
     @classmethod
@@ -47,6 +123,19 @@ class ClienteResponse(BaseModel):
             direccion=cliente.direccion,
             emailVerificado=cliente.email_verificado,
             creadoEn=cliente.created_at,
+            tier=TierClienteResponse.from_model(cliente.tier) if cliente.tier else None,
+            descuentoPersonalizadoPct=cliente.descuento_personalizado_pct,
+            descuentoEfectivoPct=cliente.descuento_efectivo_pct,
+            nombreOrganizacion=cliente.nombre_organizacion,
+            tierHistorial=[
+                EventoHistorialTierResponse(
+                    fecha=e["fecha"],
+                    tierNombre=e.get("tierNombre"),
+                    descuentoPersonalizadoPct=e.get("descuentoPersonalizadoPct"),
+                    actor=e.get("actor", ""),
+                )
+                for e in (cliente.tier_historial or [])
+            ],
             codigoReferido=cliente.codigo_referido,
         )
 
@@ -133,6 +222,21 @@ class CalificacionResponse(BaseModel):
         )
 
 
+class CuotaResponse(BaseModel):
+    numero: int
+    monto: float
+    vencimiento: datetime
+    # Calculado (no es una columna, ver CuotaPedido): True si lo ya pagado
+    # del pedido cubre el acumulado de cuotas hasta esta.
+    pagada: bool
+
+    @classmethod
+    def from_model(cls, cuota, pagada: bool) -> "CuotaResponse":
+        return cls(
+            numero=cuota.numero, monto=float(cuota.monto), vencimiento=cuota.vencimiento, pagada=pagada
+        )
+
+
 class ItemPedidoResponse(BaseModel):
     productoSlug: str
     productoNombre: str
@@ -179,6 +283,9 @@ class PedidoResponse(BaseModel):
     saldoPendiente: float | None = None
     calificacion: CalificacionResponse | None = None
     items: list[ItemPedidoResponse] = []
+    # Plan de pago en cuotas (ver CuotaPedido), vacío si el cliente no eligió
+    # pagar en cuotas.
+    cuotas: list[CuotaResponse] = []
 
     @classmethod
     def from_model(cls, pedido) -> "PedidoResponse":
@@ -192,6 +299,13 @@ class PedidoResponse(BaseModel):
         total_con_envio = (
             float(pedido.total) + float(pedido.costo_envio or 0) if pedido.total is not None else None
         )
+        cuotas_respuesta: list[CuotaResponse] = []
+        acumulado_cuotas = 0.0
+        for cuota in sorted(pedido.cuotas, key=lambda c: c.numero):
+            acumulado_cuotas = round(acumulado_cuotas + float(cuota.monto), 2)
+            cuotas_respuesta.append(
+                CuotaResponse.from_model(cuota, pagada=acumulado_cuotas <= total_pagado + 0.01)
+            )
         return cls(
             id=str(pedido.id),
             referencia=pedido.referencia,
@@ -217,6 +331,7 @@ class PedidoResponse(BaseModel):
                 CalificacionResponse.from_model(pedido.calificacion) if pedido.calificacion else None
             ),
             items=[ItemPedidoResponse.from_model(i) for i in pedido.items],
+            cuotas=cuotas_respuesta,
         )
 
 
@@ -302,15 +417,32 @@ class OpcionPagoResponse(BaseModel):
 
 class OpcionesPagoResponse(BaseModel):
     # Etapa que se está pagando ahora: ADELANTO/SALDO (pedido personalizado,
-    # ver OrigenPedido) o COMPLETO (tienda, o pedido personalizado antiguo
-    # de 1 sola etapa). totalBase es el monto de ESTA etapa (ya viene con el
-    # envío incluido cuando corresponde); totalPedido es el total completo
-    # del pedido, para mostrar "adelanto de $X sobre $Y".
+    # ver OrigenPedido), CUOTA (plan de cuotas, ver CuotaPedido) o COMPLETO
+    # (tienda, o pedido sin plan de cuotas). totalBase es el monto de ESTA
+    # etapa (ya viene con el envío incluido cuando corresponde); totalPedido
+    # es el total completo del pedido, para mostrar "adelanto de $X sobre $Y".
     etapa: TipoPago
     totalBase: float
     totalPedido: float
     descuentoTransferenciaPct: float
     opciones: list[OpcionPagoResponse]
+    # Solo si etapa == CUOTA: qué cuota del plan es esta y cuántas hay en total.
+    cuotaNumero: int | None = None
+    cuotasTotal: int | None = None
+
+
+class ElegibilidadCuotasResponse(BaseModel):
+    """Si este pedido puede ofrecer pago en cuotas en el checkout (total con
+    envío ya conocido y por encima del mínimo configurado) y qué opciones
+    de número de cuotas mostrar."""
+
+    elegible: bool
+    cuotasMinimas: int = 2
+    cuotasMaximas: int
+
+
+class CrearPlanCuotasRequest(BaseModel):
+    numeroCuotas: int = Field(ge=2, le=12)
 
 
 class MercadoPagoPreferenceResponse(BaseModel):

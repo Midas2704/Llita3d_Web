@@ -12,6 +12,14 @@ export default function CarritoPage() {
   const { items, totalPrecio, actualizarCantidad, quitarItem, vaciarCarrito, listo } = useCart();
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [descuento, setDescuento] = useState<{ pct: number; tierNombre: string | null } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/mi-cuenta/descuento")
+      .then((r) => r.json())
+      .then((d) => setDescuento({ pct: d.descuentoEfectivoPct ?? 0, tierNombre: d.tierNombre ?? null }))
+      .catch(() => setDescuento(null));
+  }, []);
 
   // Programa de puntos: el cliente puede canjear su saldo disponible como
   // descuento (ver app.api.v1.puntos en apps/api). valorPuntoClp viene de la
@@ -32,10 +40,11 @@ export default function CarritoPage() {
       .catch(() => undefined);
   }, []);
 
+  const totalConDescuentoClub = Math.round(totalPrecio * (1 - (descuento?.pct ?? 0) / 100));
   const maximoCanjeable =
-    valorPuntoClp > 0 ? Math.min(saldoPuntos, Math.floor(totalPrecio / valorPuntoClp)) : 0;
+    valorPuntoClp > 0 ? Math.min(saldoPuntos, Math.floor(totalConDescuentoClub / valorPuntoClp)) : 0;
   const descuentoPuntos = puntosACanjear * valorPuntoClp;
-  const totalConDescuento = Math.max(0, totalPrecio - descuentoPuntos);
+  const totalConDescuento = Math.max(0, totalConDescuentoClub - descuentoPuntos);
 
   async function irAlPago() {
     setProcesando(true);
@@ -146,6 +155,12 @@ export default function CarritoPage() {
               <span>Subtotal</span>
               <span>${totalPrecio.toLocaleString("es-CL")}</span>
             </div>
+            {!!descuento?.pct && descuento.pct > 0 && (
+              <div className="mt-2 flex items-center justify-between text-sm font-medium text-success">
+                <span>{descuento.tierNombre ? `Descuento Club ${descuento.tierNombre}` : "Descuento especial"}</span>
+                <span>-{descuento.pct}%</span>
+              </div>
+            )}
 
             {maximoCanjeable > 0 && (
               <div className="mt-4 rounded-lg border border-border bg-background p-3">
@@ -185,6 +200,9 @@ export default function CarritoPage() {
               <span>Total</span>
               <span className="text-primary">${totalConDescuento.toLocaleString("es-CL")}</span>
             </div>
+            {!!descuento?.pct && descuento.pct > 0 && (
+              <p className="mt-1 text-xs text-muted-foreground">Tu descuento se aplica automáticamente al pagar.</p>
+            )}
             {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
             <button
               onClick={irAlPago}
