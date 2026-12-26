@@ -1,8 +1,8 @@
 """Columna `token_tracking` en pedidos: token público e independiente del id,
 usado por /pedido/[token] para que el cliente siga su pedido sin login.
 
-Revision ID: 0035
-Revises: 0034
+Revision ID: 0044
+Revises: 0042
 Create Date: 2026-12-22
 
 """
@@ -13,8 +13,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0039"
-down_revision: Union[str, None] = "0038"
+revision: str = "0044"
+down_revision: Union[str, None] = "0042"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
