@@ -202,6 +202,58 @@ class ActualizarProductoTiendaRequest(BaseModel):
     visible: bool | None = None
 
 
+class PreguntaProductoResponse(BaseModel):
+    id: str
+    productoSlug: str
+    nombrePreguntador: str
+    pregunta: str
+    respuesta: str | None = None
+    creadoEn: str
+    respondidoEn: str | None = None
+    visible: bool = True
+
+    @classmethod
+    def from_model(cls, pregunta, nombre_cliente: str | None = None) -> "PreguntaProductoResponse":
+        nombre = nombre_cliente or pregunta.nombre_preguntador or "Cliente"
+        return cls(
+            id=str(pregunta.id),
+            productoSlug=pregunta.producto_slug,
+            nombrePreguntador=nombre,
+            pregunta=pregunta.pregunta,
+            respuesta=pregunta.respuesta,
+            creadoEn=pregunta.creado_en.isoformat(),
+            respondidoEn=pregunta.respondido_en.isoformat() if pregunta.respondido_en else None,
+            visible=pregunta.visible,
+        )
+
+
+class PreguntaProductoAdminResponse(PreguntaProductoResponse):
+    productoNombre: str
+    respondidoPorNombre: str | None = None
+
+    @classmethod
+    def from_model_admin(
+        cls, pregunta, producto_nombre: str, nombre_cliente: str | None, respondido_por_nombre: str | None
+    ) -> "PreguntaProductoAdminResponse":
+        base = PreguntaProductoResponse.from_model(pregunta, nombre_cliente)
+        return cls(
+            **base.model_dump(), productoNombre=producto_nombre, respondidoPorNombre=respondido_por_nombre
+        )
+
+
+class CrearPreguntaProductoRequest(BaseModel):
+    nombrePreguntador: str | None = Field(default=None, max_length=120)
+    pregunta: str = Field(min_length=5, max_length=1000)
+
+
+class ActualizarPreguntaProductoRequest(BaseModel):
+    """PATCH admin: responder (respuesta) y/u ocultar/mostrar (visible), en
+    el mismo endpoint porque /admin/preguntas los hace desde el mismo form."""
+
+    respuesta: str | None = Field(default=None, min_length=1, max_length=2000)
+    visible: bool | None = None
+
+
 # --- Configurador en vivo (/producto/[slug]): color + escala + acabado ---
 
 ESCALAS_CONFIGURADOR_PCT: tuple[int, ...] = (75, 100, 125, 150)
