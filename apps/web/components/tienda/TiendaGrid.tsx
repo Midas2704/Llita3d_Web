@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ZoomIn } from "lucide-react";
 import Lightbox from "@/components/Lightbox";
 import PlaceholderImage from "@/components/PlaceholderImage";
@@ -27,11 +28,13 @@ export default function TiendaGrid({
   categorias,
   sesionActiva,
   favoritos,
+  descuentoClubPct = 0,
 }: {
   productos: ProductoTienda[];
   categorias: Categoria[];
   sesionActiva: boolean;
   favoritos: Set<string>;
+  descuentoClubPct?: number;
 }) {
   const [categoria, setCategoria] = useState<string>("todas");
   const [disponibilidad, setDisponibilidad] = useState<string>("todas");
@@ -87,7 +90,7 @@ export default function TiendaGrid({
                 key={p.id}
                 className="overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
               >
-                <div className="relative">
+                <Link href={`/tienda/${p.id}`} className="relative block">
                   {p.imagen ? (
                     <button
                       type="button"
@@ -117,10 +120,12 @@ export default function TiendaGrid({
                     stockBajo={p.stockBajo}
                     agotado={p.estado === "AGOTADO" || p.stock === 0}
                   />
-                </div>
+                </Link>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-semibold">{p.nombre}</p>
+                    <Link href={`/tienda/${p.id}`} className="font-semibold hover:text-primary">
+                      {p.nombre}
+                    </Link>
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${COLORES_DISPONIBILIDAD[disp]}`}
                     >
@@ -140,6 +145,13 @@ export default function TiendaGrid({
                     </p>
                   ) : (
                     <p className="mt-2 font-semibold text-primary">${p.precio.toLocaleString("es-CL")}</p>
+                  )}
+                  {descuentoClubPct > 0 && (
+                    <p className="mt-1 text-xs font-semibold text-success">
+                      Con tu descuento de club: $
+                      {Math.round(p.precio * (1 - descuentoClubPct / 100)).toLocaleString("es-CL")} (-
+                      {descuentoClubPct}%)
+                    </p>
                   )}
                   {disp === "INMEDIATA" && (
                     <p className="mt-1 text-xs text-muted-foreground">

@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosTiendaPublico } from "@/lib/tienda";
 import { listarFavoritos } from "@/lib/favoritos";
 import { obtenerSesionCliente } from "@/lib/session";
+import { buscarClientePorEmail } from "@/lib/clientes";
 import TiendaGrid from "@/components/tienda/TiendaGrid";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,7 @@ export default async function TiendaPage() {
     listarFavoritos(),
   ]);
   const favoritosTienda = new Set(favoritos.filter((f) => f.itemTipo === "tienda").map((f) => f.itemId));
+  const cliente = sesion ? await buscarClientePorEmail(sesion.email) : undefined;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -29,7 +32,12 @@ export default async function TiendaPage() {
       </span>
       <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Compra inmediata</h1>
       <p className="mt-4 max-w-2xl text-muted-foreground">
-        Trabajos ya hechos, listos para comprar al instante: sin cotización, con precio y stock fijos.
+        Trabajos ya hechos, listos para comprar al instante: sin cotización, con precio y stock fijos. ¿Buscas
+        varios productos juntos a mejor precio?{" "}
+        <Link href="/bundles" className="text-primary hover:underline">
+          Mira los packs
+        </Link>
+        .
       </p>
 
       <TiendaGrid
@@ -37,6 +45,7 @@ export default async function TiendaPage() {
         categorias={categorias}
         sesionActiva={Boolean(sesion)}
         favoritos={favoritosTienda}
+        descuentoClubPct={cliente?.descuentoEfectivoPct ?? 0}
       />
     </div>
   );

@@ -9,6 +9,9 @@ export type CondicionesPagoPublicas = {
   adelantoPedidoPersonalizadoPct: number;
   textoCondicionesPago: string;
   pagoAlRecibirHabilitado: boolean;
+  cuotasHabilitado: boolean;
+  cuotasMontoMinimo: number;
+  cuotasMaximas: number;
 };
 
 export async function obtenerCondicionesPagoPublicas(): Promise<CondicionesPagoPublicas | undefined> {

@@ -58,6 +58,9 @@ def obtener_publico(db: Session = Depends(get_db)) -> CondicionesPagoPublicasRes
         adelantoPedidoPersonalizadoPct=float(config.adelanto_pedido_personalizado_pct),
         textoCondicionesPago=config.texto_condiciones_pago,
         pagoAlRecibirHabilitado=config.pago_al_recibir_habilitado,
+        cuotasHabilitado=config.cuotas_habilitado,
+        cuotasMontoMinimo=float(config.cuotas_monto_minimo),
+        cuotasMaximas=config.cuotas_maximas,
     )
 
 
@@ -74,6 +77,9 @@ def actualizar(
     config.adelanto_pedido_personalizado_pct = payload.adelantoPedidoPersonalizadoPct
     config.texto_condiciones_pago = payload.textoCondicionesPago
     config.pago_al_recibir_habilitado = payload.pagoAlRecibirHabilitado
+    config.cuotas_habilitado = payload.cuotasHabilitado
+    config.cuotas_monto_minimo = payload.cuotasMontoMinimo
+    config.cuotas_maximas = payload.cuotasMaximas
     db.commit()
     db.refresh(config)
     return ConfiguracionPagosResponse.from_model(config)
