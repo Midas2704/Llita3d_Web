@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { obtenerTrabajoPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { urlAbsoluta } from "@/lib/seo";
 import BotonesCompartir from "@/components/BotonesCompartir";
+import TrabajoFoto from "./TrabajoFoto";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -41,11 +42,7 @@ export default async function TrabajoPage({ params }: Params) {
       <h1 className="mt-4 text-3xl font-bold">{trabajo.titulo}</h1>
       <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">{trabajo.categoria}</p>
 
-      <img
-        src={urlImagenPortafolio(trabajo.imagenUrl)}
-        alt={trabajo.titulo}
-        className="mt-6 max-h-[32rem] w-full rounded-xl bg-background object-contain"
-      />
+      <TrabajoFoto src={urlImagenPortafolio(trabajo.imagenUrl)} alt={trabajo.titulo} />
 
       <p className="mt-6 text-muted-foreground">{trabajo.descripcion}</p>
 
