@@ -274,6 +274,7 @@ class ItemPedidoResponse(BaseModel):
 class PedidoResponse(BaseModel):
     id: str
     referencia: str
+    tokenTracking: str
     clienteEmail: str
     productoSlug: str
     productoNombre: str
@@ -325,6 +326,7 @@ class PedidoResponse(BaseModel):
         return cls(
             id=str(pedido.id),
             referencia=pedido.referencia,
+            tokenTracking=str(pedido.token_tracking),
             clienteEmail=pedido.cliente.email,
             productoSlug=pedido.producto_slug,
             productoNombre=pedido.producto_nombre,
@@ -348,6 +350,44 @@ class PedidoResponse(BaseModel):
             ),
             items=[ItemPedidoResponse.from_model(i) for i in pedido.items],
             cuotas=cuotas_respuesta,
+        )
+
+
+class EnvioTrackingResponse(BaseModel):
+    transportista: str | None
+    tracking: str | None
+    estado: str
+
+
+class PedidoTrackingResponse(BaseModel):
+    """Vista pública (sin login) de un pedido, por su `token_tracking`: solo
+    lo que el cliente necesita para seguir su pedido, sin datos propios ni
+    de otros (email, totales, pagos)."""
+
+    referencia: str
+    productoNombre: str
+    cantidad: int
+    estado: EstadoPedido
+    creadoEn: datetime
+    historial: list[EventoHistorialResponse]
+    envio: EnvioTrackingResponse | None = None
+
+    @classmethod
+    def from_model(cls, pedido, envio=None) -> "PedidoTrackingResponse":
+        return cls(
+            referencia=pedido.referencia,
+            productoNombre=pedido.producto_nombre,
+            cantidad=pedido.cantidad,
+            estado=pedido.estado,
+            creadoEn=pedido.created_at,
+            historial=[EventoHistorialResponse.from_model(e) for e in pedido.historial],
+            envio=(
+                EnvioTrackingResponse(
+                    transportista=envio.transportista, tracking=envio.tracking, estado=envio.estado
+                )
+                if envio is not None
+                else None
+            ),
         )
 
 
