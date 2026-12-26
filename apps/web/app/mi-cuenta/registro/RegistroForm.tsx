@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import PasswordInput from "@/components/PasswordInput";
 
@@ -9,7 +9,17 @@ type Errores = Record<string, string[] | undefined>;
 
 export default function RegistroForm() {
   const router = useRouter();
-  const [form, setForm] = useState({ nombre: "", email: "", telefono: "", password: "" });
+  const searchParams = useSearchParams();
+  // Prellenado al llegar desde el link de referido de otro cliente (ver
+  // /mi-cuenta: "Comparte tu código").
+  const codigoReferidoInicial = (searchParams.get("ref") ?? "").toUpperCase();
+  const [form, setForm] = useState({
+    nombre: "",
+    email: "",
+    telefono: "",
+    password: "",
+    codigoReferido: codigoReferidoInicial,
+  });
   const [errores, setErrores] = useState<Errores>({});
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -92,6 +102,18 @@ export default function RegistroForm() {
           onChange={(password) => setForm({ ...form, password })}
         />
         {campoError("password") && <p className="mt-1 text-sm text-destructive">{campoError("password")}</p>}
+      </label>
+      <label className="block text-sm font-medium">
+        ¿Tienes un código de referido? (opcional)
+        <input
+          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 uppercase outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+          placeholder="Ej: LLITA-AB12C3"
+          value={form.codigoReferido}
+          onChange={(e) => setForm({ ...form, codigoReferido: e.target.value.toUpperCase() })}
+        />
+        {campoError("codigoReferido") && (
+          <p className="mt-1 text-sm text-destructive">{campoError("codigoReferido")}</p>
+        )}
       </label>
       <button
         type="submit"
