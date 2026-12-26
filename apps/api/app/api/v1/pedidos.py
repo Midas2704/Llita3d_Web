@@ -15,6 +15,7 @@ from app.core.config import settings
 from app.core.rate_limit import client_ip
 from app.db.base import get_db
 from app.models.comercial import (
+    DESCUENTO_REFERIDO_PCT,
     METODOS_PAGO_HABILITADOS,
     CalificacionPedido,
     Cliente,
@@ -25,6 +26,7 @@ from app.models.comercial import (
     OrigenPedido,
     PagoPedido,
     Pedido,
+    ReferidoDescuento,
     TipoPago,
 )
 from app.models.logistica import TarifaEnvio
@@ -32,6 +34,7 @@ from app.models.rbac import RoleName, User
 from app.schemas.comercial import (
     ActualizarEnvioPedidoRequest,
     ActualizarEstadoPedidoRequest,
+    ActualizarEtiquetasPedidoRequest,
     CalificarPedidoRequest,
     CompraCarritoRequest,
     CompraDirectaRequest,
@@ -49,6 +52,12 @@ from app.services.email import (
     notificar_equipo_pago_confirmado,
 )
 from app.services.mercadopago import MercadoPagoError, crear_preferencia
+from app.services.whatsapp import (
+    enviar_whatsapp_cotizacion_lista,
+    enviar_whatsapp_en_produccion,
+    enviar_whatsapp_pago_confirmado,
+    enviar_whatsapp_pedido_listo,
+)
 
 router = APIRouter(prefix="/pedidos", tags=["pedidos"])
 
@@ -58,6 +67,8 @@ ROLES_GESTION_PEDIDOS = (
     RoleName.ATENCION_CLIENTE,
     RoleName.FINANZAS,
 )
+
+ROLES_ETIQUETAS_PEDIDOS = (RoleName.SUPERADMIN, RoleName.COMERCIAL, RoleName.CRM)
 
 
 def _query_base(db: Session):
@@ -75,11 +86,15 @@ def _query_base(db: Session):
     dependencies=[Depends(require_roles(*ROLES_GESTION_PEDIDOS))],
 )
 def listar(
-    cliente_email: str | None = Query(default=None), db: Session = Depends(get_db)
+    cliente_email: str | None = Query(default=None),
+    etiqueta: str | None = Query(default=None),
+    db: Session = Depends(get_db),
 ) -> list[PedidoResponse]:
     stmt = _query_base(db)
     if cliente_email:
         stmt = stmt.join(Cliente).where(Cliente.email.ilike(cliente_email))
+    if etiqueta:
+        stmt = stmt.where(Pedido.etiquetas.any(etiqueta))
     pedidos = db.scalars(stmt.order_by(Pedido.created_at.desc())).unique().all()
     return [PedidoResponse.from_model(p) for p in pedidos]
 
@@ -113,6 +128,46 @@ def crear(payload: CrearPedidoRequest, db: Session = Depends(get_db)) -> PedidoR
     db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO))
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
+
+
+def _aplicar_descuento_referido(
+    db: Session, cliente: Cliente, codigo_referido_input: str | None, total: float, pedido: Pedido
+) -> tuple[float, bool]:
+    """Aplica el 5% de descuento por referido a `total` si corresponde, y lo
+    registra en ReferidoDescuento. Solo se aplica una vez por cliente (su
+    primera compra con un código válido, enviado ahora o ya guardado desde
+    el registro). Devuelve (total_final, si_se_aplicó)."""
+    ya_aplicado = db.scalar(
+        select(ReferidoDescuento.id).where(ReferidoDescuento.referido_id == cliente.id)
+    )
+    if ya_aplicado is not None:
+        return total, False
+
+    codigo = (codigo_referido_input or "").strip().upper()
+    referidor = None
+    if codigo:
+        referidor = db.scalar(select(Cliente).where(Cliente.codigo_referido == codigo))
+        if referidor is None or referidor.id == cliente.id:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "El código de referido no es válido.")
+    elif cliente.referido_por_id is not None:
+        referidor = db.get(Cliente, cliente.referido_por_id)
+
+    if referidor is None:
+        return total, False
+
+    if cliente.referido_por_id is None:
+        cliente.referido_por_id = referidor.id
+        db.add(cliente)
+
+    db.add(
+        ReferidoDescuento(
+            referidor_id=referidor.id,
+            referido_id=cliente.id,
+            pedido_id=pedido.id,
+            descuento_pct=DESCUENTO_REFERIDO_PCT,
+        )
+    )
+    return round(total * (1 - DESCUENTO_REFERIDO_PCT), 2), True
 
 
 def _requerir_email_verificado(cliente: Cliente) -> None:
@@ -150,28 +205,30 @@ def comprar_directo(
     )
     db.add(pedido)
     db.flush()
+    total, descuento_aplicado = _aplicar_descuento_referido(
+        db, cliente, payload.codigoReferido, total, pedido
+    )
+    pedido.total = total
+    db.add(pedido)
     db.add(
         EventoHistorialPedido(
             pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO, nota="Compra inmediata desde /tienda."
         )
     )
     if payload.puntosACanjear > 0:
-        descuento = canjear_puntos(db, cliente, pedido, payload.puntosACanjear)
-        pedido.total = max(0.0, round(total - descuento, 2))
+        descuento_puntos = canjear_puntos(db, cliente, pedido, payload.puntosACanjear)
+        pedido.total = max(0.0, round(pedido.total - descuento_puntos, 2))
         db.add(
             EventoHistorialPedido(
                 pedido_id=pedido.id,
                 estado=EstadoPedido.COTIZADO,
-                nota=f"Canje de {payload.puntosACanjear} puntos: -${descuento:,.0f}".replace(",", "."),
+                nota=f"Canje de {payload.puntosACanjear} puntos: -${descuento_puntos:,.0f}".replace(",", "."),
             )
         )
-    db.add(
-        EventoHistorialPedido(
-            pedido_id=pedido.id,
-            estado=EstadoPedido.COTIZADO,
-            nota=f"Precio fijo de tienda: ${pedido.total:,.0f}".replace(",", "."),
-        )
-    )
+    nota_cotizado = f"Precio fijo de tienda: ${pedido.total:,.0f}".replace(",", ".")
+    if descuento_aplicado:
+        nota_cotizado += " (incluye 5% de descuento por referido)"
+    db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
 
@@ -224,6 +281,11 @@ def comprar_carrito(
                 subtotal=round(item.precioUnitario * item.cantidad, 2),
             )
         )
+    total, descuento_aplicado = _aplicar_descuento_referido(
+        db, cliente, payload.codigoReferido, total, pedido
+    )
+    pedido.total = total
+    db.add(pedido)
     db.add(
         EventoHistorialPedido(
             pedido_id=pedido.id,
@@ -232,22 +294,19 @@ def comprar_carrito(
         )
     )
     if payload.puntosACanjear > 0:
-        descuento = canjear_puntos(db, cliente, pedido, payload.puntosACanjear)
-        pedido.total = max(0.0, round(total - descuento, 2))
+        descuento_puntos = canjear_puntos(db, cliente, pedido, payload.puntosACanjear)
+        pedido.total = max(0.0, round(pedido.total - descuento_puntos, 2))
         db.add(
             EventoHistorialPedido(
                 pedido_id=pedido.id,
                 estado=EstadoPedido.COTIZADO,
-                nota=f"Canje de {payload.puntosACanjear} puntos: -${descuento:,.0f}".replace(",", "."),
+                nota=f"Canje de {payload.puntosACanjear} puntos: -${descuento_puntos:,.0f}".replace(",", "."),
             )
         )
-    db.add(
-        EventoHistorialPedido(
-            pedido_id=pedido.id,
-            estado=EstadoPedido.COTIZADO,
-            nota=f"Precio fijo de tienda: ${pedido.total:,.0f}".replace(",", "."),
-        )
-    )
+    nota_cotizado = f"Precio fijo de tienda: ${pedido.total:,.0f}".replace(",", ".")
+    if descuento_aplicado:
+        nota_cotizado += " (incluye 5% de descuento por referido)"
+    db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
     db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, str(pedido.id)))
 
@@ -324,9 +383,39 @@ def actualizar_estado(
         enviar_cotizacion_lista(
             pedido.cliente.email, pedido.cliente.nombre, pedido.referencia, float(pedido.total)
         )
+        enviar_whatsapp_cotizacion_lista(
+            pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia, float(pedido.total)
+        )
+    elif payload.estado == EstadoPedido.EN_PRODUCCION:
+        enviar_whatsapp_en_produccion(pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia)
     elif payload.estado == EstadoPedido.LISTO:
         enviar_pedido_listo(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
+        enviar_whatsapp_pedido_listo(pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia)
 
+    return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
+
+
+@router.put("/{pedido_id}/etiquetas", response_model=PedidoResponse)
+def actualizar_etiquetas(
+    pedido_id: str,
+    payload: ActualizarEtiquetasPedidoRequest,
+    request: Request,
+    actor: User = Depends(require_roles(*ROLES_ETIQUETAS_PEDIDOS)),
+    db: Session = Depends(get_db),
+) -> PedidoResponse:
+    pedido = _obtener_o_404(db, pedido_id)
+    pedido.etiquetas = payload.etiquetas
+    db.add(pedido)
+    registrar_auditoria(
+        db,
+        actor=actor,
+        accion="PEDIDO_ETIQUETAS_ACTUALIZADAS",
+        entidad="Pedido",
+        entidad_id=str(pedido.id),
+        detalle=f"{pedido.referencia}: etiquetas -> {', '.join(payload.etiquetas) or '(ninguna)'}",
+        ip=client_ip(request),
+    )
+    db.commit()
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 
@@ -686,6 +775,7 @@ async def confirmar_pago(
     db.commit()
 
     enviar_pago_confirmado(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
+    enviar_whatsapp_pago_confirmado(pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia)
     notificar_equipo_pago_confirmado(pedido.referencia, pedido.cliente.nombre, pedido.total)
 
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))

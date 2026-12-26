@@ -1,4 +1,6 @@
 import ContactoForm from "./ContactoForm";
+import { obtenerConfiguracionMarca } from "@/lib/marca";
+import { obtenerConfiguracionGlobal } from "@/lib/configuracionGlobal";
 
 export const metadata = {
   title: "Contacto",
@@ -6,7 +8,11 @@ export const metadata = {
   alternates: { canonical: "/contacto" },
 };
 
-export default function ContactoPage() {
+export default async function ContactoPage() {
+  const marca = await obtenerConfiguracionMarca().catch(() => undefined);
+  const config = await obtenerConfiguracionGlobal();
+  const redes = Object.entries(marca?.redesSociales ?? {}).filter(([, url]) => url);
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
       <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
@@ -29,10 +35,21 @@ export default function ContactoPage() {
       <div className="mt-10 rounded-xl border border-border p-6 text-sm text-muted-foreground">
         <p className="font-semibold text-foreground">Otros canales</p>
         <ul className="mt-2 space-y-1">
-          <li>Instagram: @llita.3d</li>
-          <li>WhatsApp: +56 9 4875 2240</li>
-          <li>Correo: llita.3d@gmail.com</li>
+          {redes.map(([nombre, url]) => (
+            <li key={nombre} className="capitalize">
+              {nombre}:{" "}
+              <a href={url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">
+                {url}
+              </a>
+            </li>
+          ))}
+          {marca?.whatsapp && <li>WhatsApp: +{marca.whatsapp}</li>}
+          <li>Correo: {config.emailContactoPublico}</li>
         </ul>
+        <p className="mt-4 font-semibold text-foreground">Horario de atención</p>
+        <p className="mt-1">{config.horarioAtencion}</p>
+        <p className="mt-4 font-semibold text-foreground">Zona de cobertura</p>
+        <p className="mt-1">{config.zonaCobertura}</p>
       </div>
     </div>
   );

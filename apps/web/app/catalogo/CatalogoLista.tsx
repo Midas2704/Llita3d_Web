@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import type { Producto } from "@/lib/catalogo";
 import type { CategoriaCatalogo } from "@/lib/catalogoCategoriasTypes";
-import ProductoFoto from "@/components/ProductoFoto";
+import ProductoFotoZoom from "@/components/ProductoFotoZoom";
+import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
 
 // Resalta la primera coincidencia de `consulta` dentro de `texto` (sin
@@ -84,12 +85,15 @@ export default function CatalogoLista({
               href={`/producto/${p.slug}`}
               className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
             >
-              <ProductoFoto
-                imagenes={p.imagenes}
-                seed={p.slug}
-                label={p.nombre}
-                className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105"
-              />
+              <div className="relative">
+                <ProductoFotoZoom
+                  imagenes={p.imagenes}
+                  seed={p.slug}
+                  label={p.nombre}
+                  className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105"
+                />
+                <ProductoBadges esNuevo={p.esNuevo} esPopular={p.esPopular} />
+              </div>
               <div className="flex flex-1 flex-col p-4">
                 <p className="font-semibold leading-snug group-hover:text-primary">
                   {resaltar(p.nombre, busqueda)}
