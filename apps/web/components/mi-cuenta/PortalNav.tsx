@@ -12,7 +12,17 @@ const links = [
   { href: "/mi-cuenta/perfil", label: "Mi perfil", icon: UserRound },
 ];
 
-export default function PortalNav({ nombre }: { nombre: string }) {
+type TierInfo = { nombre: string; colorBadge: string } | null;
+
+export default function PortalNav({
+  nombre,
+  tier,
+  descuentoEfectivoPct,
+}: {
+  nombre: string;
+  tier?: TierInfo;
+  descuentoEfectivoPct?: number;
+}) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -26,6 +36,15 @@ export default function PortalNav({ nombre }: { nombre: string }) {
     <aside className="md:w-56 md:shrink-0">
       <p className="text-sm text-muted-foreground">Hola,</p>
       <p className="font-semibold">{nombre}</p>
+      {!!descuentoEfectivoPct && descuentoEfectivoPct > 0 && (
+        <span
+          className="mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-white"
+          style={{ backgroundColor: tier?.colorBadge ?? "#2563EB" }}
+          title={`${descuentoEfectivoPct}% de descuento en tienda`}
+        >
+          {tier ? `Club ${tier.nombre}` : "Descuento especial"} · {descuentoEfectivoPct}% dcto.
+        </span>
+      )}
       <nav className="mt-6 flex gap-2 overflow-x-auto md:flex-col md:gap-1">
         {links.map((link) => {
           const activo = pathname === link.href;

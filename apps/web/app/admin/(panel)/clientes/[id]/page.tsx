@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buscarClientePorId } from "@/lib/clientes";
+import { buscarClientePorId, listarTiersAdmin } from "@/lib/clientes";
 import { listarPedidosDeCliente } from "@/lib/pedidos";
 import { listarOportunidadesDeCliente } from "@/lib/oportunidades";
 import { listarNotasDeCliente } from "@/lib/notasInternas";
 import EstadoBadge from "@/components/EstadoBadge";
 import EtapaBadge from "@/components/EtapaBadge";
 import NotaInternaForm from "@/components/admin/NotaInternaForm";
+import ClienteTierForm from "@/components/admin/ClienteTierForm";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +17,11 @@ export default async function ClienteAdminPage({ params }: Params) {
   const cliente = await buscarClientePorId(params.id);
   if (!cliente) notFound();
 
-  const [pedidos, oportunidades, notas] = await Promise.all([
+  const [pedidos, oportunidades, notas, tiers] = await Promise.all([
     listarPedidosDeCliente(cliente.email),
     listarOportunidadesDeCliente(cliente.email),
     listarNotasDeCliente(cliente.id),
+    listarTiersAdmin(),
   ]);
 
   return (
@@ -34,9 +36,16 @@ export default async function ClienteAdminPage({ params }: Params) {
           {cliente.email} · {cliente.telefono || "sin teléfono"}
         </p>
         {cliente.direccion && <p className="text-sm text-muted-foreground">{cliente.direccion}</p>}
+        {cliente.nombreOrganizacion && (
+          <p className="text-sm text-muted-foreground">Organización: {cliente.nombreOrganizacion}</p>
+        )}
         <p className="mt-1 text-xs text-muted-foreground">
           Cliente desde {new Date(cliente.creadoEn).toLocaleDateString("es-CL")}
         </p>
+      </div>
+
+      <div className="mt-6">
+        <ClienteTierForm cliente={cliente} tiers={tiers} />
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
