@@ -6,6 +6,7 @@ import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/
 import { obtenerConfiguracionMarca } from "@/lib/marca";
 import { obtenerConfigFidelizacionPublica, obtenerMiTarjeta } from "@/lib/fidelizacion";
 import { obtenerSesionCliente } from "@/lib/session";
+import { listarFaqPublico } from "@/lib/faq";
 import ProductoFoto from "@/components/ProductoFoto";
 import WidgetTarjetaFidelizacion from "@/components/WidgetTarjetaFidelizacion";
 import ProductoBadges from "@/components/ProductoBadges";
@@ -25,12 +26,14 @@ export default async function Home() {
   // Sin ninguno marcado desde /admin/catalogo, se muestran los más recientes
   // (la API los devuelve ordenados del más antiguo al más nuevo).
   const destacados = (marcadosDestacados.length > 0 ? marcadosDestacados : [...productos].reverse()).slice(0, 8);
+  const hayOfertas = productos.some((p) => (p.descuentoPct ?? 0) > 0);
   const portafolio = await listarPortafolioPublico();
   const recientes = portafolio.slice(0, 6);
   const calificaciones = await obtenerResumenCalificaciones();
   const resenas = await obtenerCalificacionesRecientes();
   const marca = await obtenerConfiguracionMarca().catch(() => undefined);
   const categorias = await listarCategoriasPublicas();
+  const preguntasFaq = await listarFaqPublico();
 
   const sesionCliente = await obtenerSesionCliente();
   const configFidelizacion = sesionCliente ? await obtenerConfigFidelizacionPublica() : undefined;
@@ -93,6 +96,24 @@ export default async function Home() {
           sellosActuales={miTarjeta.sellosActuales}
           sellosParaRecompensa={miTarjeta.sellosParaRecompensa}
         />
+      )}
+
+      {hayOfertas && (
+        <section className="mx-auto max-w-6xl px-4 pt-12">
+          <Link
+            href="/ofertas"
+            className="group flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/30 bg-accent/10 px-6 py-4 transition-colors hover:border-accent/50"
+          >
+            <span className="flex items-center gap-2 font-semibold text-accent">
+              <Sparkles size={16} aria-hidden />
+              Tenemos ofertas activas por tiempo limitado
+            </span>
+            <span className="flex items-center gap-1 text-sm font-semibold text-accent">
+              Ver ofertas
+              <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+            </span>
+          </Link>
+        </section>
       )}
 
       {/* RF-WEB-INI-002: productos destacados */}
@@ -194,7 +215,7 @@ export default async function Home() {
 
       <Resenas resenas={resenas} resumen={calificaciones} />
 
-      <Faq />
+      <Faq preguntas={preguntasFaq} />
 
       {/* RF-WEB-INI-003: llamado final a cotización */}
       <section className="mx-auto max-w-6xl px-4 py-16">

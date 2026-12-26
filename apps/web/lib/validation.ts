@@ -27,6 +27,10 @@ export const cotizacionSchema = z.object({
   // (caminos "crear desde cero" / "ya tengo imagen"), solo si Jefa configuró
   // OPENAI_API_KEY y el cliente generó un diseño antes de enviar.
   imagenIA: z.string().trim().max(3_000_000).optional().or(z.literal("")),
+  // Código de referido de otro cliente (opcional, informativo: el staff lo
+  // ve en /admin/solicitudes y aplica el descuento manualmente al cotizar,
+  // ya que este formulario no calcula precio instantáneo).
+  codigoReferido: z.string().trim().max(20).optional().or(z.literal("")),
 });
 
 export type CotizacionInput = z.infer<typeof cotizacionSchema>;
@@ -53,6 +57,8 @@ export const registroClienteSchema = z.object({
   email: z.string().trim().email("Ingresa un correo válido."),
   telefono: z.string().trim().min(6, "Ingresa un teléfono de contacto válido.").max(30),
   password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres.").max(100),
+  // Código de referido de otro cliente (opcional, ver programa de referidos).
+  codigoReferido: z.string().trim().max(20).optional().or(z.literal("")),
 });
 export type RegistroClienteInput = z.infer<typeof registroClienteSchema>;
 
@@ -80,9 +86,18 @@ export const productoSchema = z.object({
   descuentoPct: z.coerce.number().int().min(0).max(100).nullable().optional(),
   descuentoVolumen: z.string().trim().max(300).optional().or(z.literal("")).default(""),
   plazoEstimado: z.string().trim().max(100).optional().or(z.literal("")).default(""),
+  pesoBaseGramos: z.coerce.number().int().min(0).nullable().optional(),
   imagenes: z.array(z.string()).default([]),
 });
 export type ProductoInput = z.infer<typeof productoSchema>;
+
+// Configurador en vivo de /producto/[slug] (color + escala + acabado).
+export const precioEstimadoConfiguradorSchema = z.object({
+  colorFilamentoId: z.string().trim().min(1, "Selecciona un color."),
+  escalaPct: z.coerce.number().int().min(1).max(1000),
+  acabado: z.string().trim().min(1, "Selecciona un acabado."),
+});
+export type PrecioEstimadoConfiguradorInput = z.infer<typeof precioEstimadoConfiguradorSchema>;
 
 // Panel CRM (/admin/clientes, /admin/oportunidades): E03.
 export const crearNotaInternaSchema = z.object({
@@ -202,6 +217,12 @@ export const iniciarPagoSchema = z.object({
   }),
 });
 export type IniciarPagoInput = z.infer<typeof iniciarPagoSchema>;
+
+// Etiquetas libres (evento/club/campaña) para agrupar pedidos.
+export const actualizarEtiquetasPedidoSchema = z.object({
+  etiquetas: z.array(z.string().trim().min(1).max(40)).max(20),
+});
+export type ActualizarEtiquetasPedidoInput = z.infer<typeof actualizarEtiquetasPedidoSchema>;
 
 // Checkout del cliente: elegir región de envío (o retiro en taller) antes de pagar.
 export const actualizarEnvioPedidoSchema = z.object({
@@ -388,3 +409,49 @@ export const canjearRecompensaFidelizacionSchema = z.object({
   numeroRecompensa: z.coerce.number().int().min(1),
 });
 export type CanjearRecompensaFidelizacionInput = z.infer<typeof canjearRecompensaFidelizacionSchema>;
+
+// Centro de control (/admin/configuracion): valores operativos y de
+// contenido sin panel propio hasta ahora.
+const maquinaImpresionSchema = z.object({
+  nombre: z.string().trim().min(1, "Ingresa el nombre de la máquina.").max(120),
+  descripcion: z.string().trim().min(1, "Ingresa una descripción.").max(500),
+});
+
+const caracteristicaImpresionSchema = z.object({
+  label: z.string().trim().min(1, "Ingresa una etiqueta.").max(80),
+  valor: z.string().trim().min(1, "Ingresa un valor.").max(120),
+});
+
+const materialImpresionSchema = z.object({
+  nombre: z.string().trim().min(1, "Ingresa el nombre del material.").max(40),
+  texto: z.string().trim().min(1, "Ingresa una descripción.").max(400),
+});
+
+export const configuracionGlobalSchema = z.object({
+  emailContactoPublico: z.string().trim().email("Ingresa un correo válido.").max(200).optional(),
+  horarioAtencion: z.string().trim().min(1, "Ingresa el horario de atención.").max(300).optional(),
+  zonaCobertura: z.string().trim().min(1, "Ingresa la zona de cobertura.").max(300).optional(),
+  tiempoRespuestaCotizacion: z.string().trim().min(1, "Ingresa el tiempo de respuesta.").max(300).optional(),
+  limiteIntentosIaCotizador: z.coerce.number().int().min(0).max(50).optional(),
+  limiteIntentosIaDiseno: z.coerce.number().int().min(0).max(50).optional(),
+  umbralStockBajoDefectoGramos: z.coerce.number().int().min(0).max(100000).optional(),
+  impresion3dMaquinas: z.array(maquinaImpresionSchema).max(10).optional(),
+  impresion3dCaracteristicas: z.array(caracteristicaImpresionSchema).max(20).optional(),
+  impresion3dMateriales: z.array(materialImpresionSchema).max(20).optional(),
+  impresion3dNotaAbsAsa: z.string().trim().min(1, "Ingresa el texto de la nota.").max(1000).optional(),
+});
+export type ConfiguracionGlobalInput = z.infer<typeof configuracionGlobalSchema>;
+
+// FAQ (/admin/configuracion/faq): preguntas frecuentes del home.
+export const crearPreguntaFaqSchema = z.object({
+  pregunta: z.string().trim().min(2, "Ingresa la pregunta.").max(300),
+  respuesta: z.string().trim().min(2, "Ingresa la respuesta.").max(2000),
+});
+export type CrearPreguntaFaqInput = z.infer<typeof crearPreguntaFaqSchema>;
+
+export const actualizarPreguntaFaqSchema = z.object({
+  pregunta: z.string().trim().min(2).max(300).optional(),
+  respuesta: z.string().trim().min(2).max(2000).optional(),
+  activa: z.boolean().optional(),
+});
+export type ActualizarPreguntaFaqInput = z.infer<typeof actualizarPreguntaFaqSchema>;
