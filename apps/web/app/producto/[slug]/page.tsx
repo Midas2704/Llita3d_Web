@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { obtenerProductoPublico } from "@/lib/catalogo";
+import { listarProductosPublico, obtenerProductoPublico } from "@/lib/catalogo";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
+import { elegirRelacionados } from "@/lib/relacionados";
 import ProductoGaleria from "@/components/ProductoGaleria";
+import ProductosRelacionados from "@/components/ProductosRelacionados";
 import TextoFormateado from "@/components/TextoFormateado";
 import { esFotoReal } from "@/components/ProductoFoto";
 import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo";
@@ -44,8 +46,14 @@ export default async function ProductoPage({ params }: Params) {
   const producto = await obtenerProductoPublico(params.slug);
   if (!producto) notFound();
 
-  const categorias = await listarCategoriasPublicas();
+  const [categorias, productos] = await Promise.all([listarCategoriasPublicas(), listarProductosPublico()]);
   const categoria = categorias.find((c) => c.slug === producto.categoriaSlug);
+  const relacionados = elegirRelacionados(
+    productos,
+    producto,
+    (p) => p.slug,
+    (p) => p.categoriaSlug,
+  );
 
   const jsonLdProducto = {
     "@context": "https://schema.org",
@@ -173,6 +181,8 @@ export default async function ProductoPage({ params }: Params) {
           )}
         </div>
       </div>
+
+      <ProductosRelacionados productos={relacionados} />
     </div>
   );
 }

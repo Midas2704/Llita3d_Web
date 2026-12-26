@@ -22,6 +22,8 @@ function formatearCLP(monto: number): string {
   return `$${Math.round(monto).toLocaleString("es-CL")}`;
 }
 
+type ElegibilidadCuotas = { elegible: boolean; cuotasMinimas: number; cuotasMaximas: number };
+
 export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
   const router = useRouter();
   const [opciones, setOpciones] = useState<OpcionesPago | null>(null);
@@ -32,6 +34,11 @@ export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
   const [tarifas, setTarifas] = useState<TarifaEnvio[]>([]);
   const [region, setRegion] = useState<string>(pedido.regionEnvio ?? "");
   const [actualizandoEnvio, setActualizandoEnvio] = useState(false);
+  const [elegibilidadCuotas, setElegibilidadCuotas] = useState<ElegibilidadCuotas | null>(null);
+  const [numeroCuotasElegidas, setNumeroCuotasElegidas] = useState(2);
+  const [creandoPlanCuotas, setCreandoPlanCuotas] = useState(false);
+
+  const [planCuotasActivo, setPlanCuotasActivo] = useState((pedido.cuotas?.length ?? 0) > 0);
 
   function cargarOpciones() {
     return fetch(`/api/mi-cuenta/pedidos/${pedido.id}/pago/opciones`)
@@ -50,14 +57,27 @@ export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
 
   useEffect(() => {
     let cancelado = false;
-    Promise.all([
+    const promesas: Promise<unknown>[] = [
       cargarOpciones(),
       fetch("/api/envios/tarifas-activas")
         .then((res) => res.json())
         .then((data: { tarifas: TarifaEnvio[] }) => {
           if (!cancelado) setTarifas(data.tarifas ?? []);
         }),
-    ]).finally(() => {
+    ];
+    if (!planCuotasActivo) {
+      promesas.push(
+        fetch(`/api/mi-cuenta/pedidos/${pedido.id}/cuotas`)
+          .then((res) => res.json())
+          .then((data: ElegibilidadCuotas | { error: string }) => {
+            if (!cancelado && "elegible" in data) {
+              setElegibilidadCuotas(data);
+              setNumeroCuotasElegidas(data.cuotasMinimas);
+            }
+          }),
+      );
+    }
+    Promise.all(promesas).finally(() => {
       if (!cancelado) setCargando(false);
     });
     return () => {
@@ -65,6 +85,31 @@ export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedido.id]);
+
+  async function elegirPlanCuotas(e: React.FormEvent) {
+    e.preventDefault();
+    setCreandoPlanCuotas(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/mi-cuenta/pedidos/${pedido.id}/cuotas`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ numeroCuotas: numeroCuotasElegidas }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "No pudimos activar el pago en cuotas.");
+        return;
+      }
+      setPlanCuotasActivo(true);
+      await cargarOpciones();
+      router.refresh();
+    } catch {
+      setError("No pudimos activar el pago en cuotas. Revisa tu conexión.");
+    } finally {
+      setCreandoPlanCuotas(false);
+    }
+  }
 
   async function elegirRegion(nuevaRegion: string) {
     setRegion(nuevaRegion);
@@ -140,12 +185,53 @@ export default function CheckoutForm({ pedido }: { pedido: Pedido }) {
     <form onSubmit={confirmar} className="mt-4 space-y-4 rounded-xl border border-border p-4">
       {opciones && opciones.etapa !== "COMPLETO" && (
         <p className="rounded-lg bg-surface-elevated p-3 text-sm">
-          {opciones.etapa === "ADELANTO"
-            ? `Adelanto: ${formatearCLP(opciones.totalBase)} (${Math.round(
-                (opciones.totalBase / opciones.totalPedido) * 100,
-              )}% del total de ${formatearCLP(opciones.totalPedido)}). El saldo se paga al recibir tu pedido.`
-            : `Saldo restante: ${formatearCLP(opciones.totalBase)} de un total de ${formatearCLP(opciones.totalPedido)}.`}
+          {opciones.etapa === "ADELANTO" &&
+            `Adelanto: ${formatearCLP(opciones.totalBase)} (${Math.round(
+              (opciones.totalBase / opciones.totalPedido) * 100,
+            )}% del total de ${formatearCLP(opciones.totalPedido)}). El saldo se paga al recibir tu pedido.`}
+          {opciones.etapa === "SALDO" &&
+            `Saldo restante: ${formatearCLP(opciones.totalBase)} de un total de ${formatearCLP(opciones.totalPedido)}.`}
+          {opciones.etapa === "CUOTA" &&
+            `Cuota ${opciones.cuotaNumero} de ${opciones.cuotasTotal}: ${formatearCLP(
+              opciones.totalBase,
+            )} de un total de ${formatearCLP(opciones.totalPedido)}.`}
         </p>
+      )}
+
+      {elegibilidadCuotas?.elegible && !planCuotasActivo && (
+        <form
+          onSubmit={elegirPlanCuotas}
+          className="space-y-3 rounded-xl border border-primary/30 bg-primary/10 p-4"
+        >
+          <h3 className="font-semibold">¿Prefieres pagar en cuotas?</h3>
+          <p className="text-xs text-muted-foreground">
+            Por el monto de este pedido puedes pagarlo en cuotas en vez de completo. Son cuotas
+            manuales que coordinamos por WhatsApp/transferencia, no cuotas de tarjeta de crédito.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+              value={numeroCuotasElegidas}
+              onChange={(e) => setNumeroCuotasElegidas(Number(e.target.value))}
+            >
+              {Array.from(
+                { length: elegibilidadCuotas.cuotasMaximas - elegibilidadCuotas.cuotasMinimas + 1 },
+                (_, i) => elegibilidadCuotas.cuotasMinimas + i,
+              ).map((n) => (
+                <option key={n} value={n}>
+                  {n} cuotas
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              disabled={creandoPlanCuotas}
+              className="rounded-full border border-primary px-4 py-2 text-sm font-semibold text-primary transition-transform hover:scale-105 disabled:opacity-60"
+            >
+              {creandoPlanCuotas ? "Activando..." : "Pagar en cuotas"}
+            </button>
+          </div>
+        </form>
       )}
       {tarifas.length > 0 && (
         <div>

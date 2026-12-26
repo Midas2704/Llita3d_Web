@@ -6,6 +6,7 @@ import { obtenerEnvioDePedido, ETIQUETAS_ESTADO_ENVIO } from "@/lib/logistica";
 import EstadoBadge from "@/components/EstadoBadge";
 import Timeline from "@/components/Timeline";
 import PagoInfo from "@/components/PagoInfo";
+import CuotasPedido from "@/components/CuotasPedido";
 import CalificarPedido from "@/components/mi-cuenta/CalificarPedido";
 
 export const dynamic = "force-dynamic";
@@ -84,6 +85,23 @@ export default async function DetallePedidoPage({ params }: Params) {
         </div>
       )}
 
+      {pedido.estado !== "COTIZADO" &&
+        pedido.estado !== "RECHAZADO" &&
+        pedido.estado !== "CANCELADO" &&
+        (pedido.cuotas?.length ?? 0) > 0 &&
+        pedido.saldoPendiente != null &&
+        pedido.saldoPendiente > 0 && (
+          <div className="mt-6 flex items-center justify-between rounded-xl border border-primary/30 bg-primary/10 p-4">
+            <p className="text-sm font-medium text-primary">Tienes una cuota pendiente de este pedido.</p>
+            <Link
+              href={`/mi-cuenta/pedidos/${pedido.id}/pago`}
+              className="shrink-0 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover"
+            >
+              Pagar cuota
+            </Link>
+          </div>
+        )}
+
       {pedido.estado === "ENTREGADO" && pedido.origen === "PERSONALIZADO" && (
         <div className="mt-6 flex items-center justify-between rounded-xl border border-primary/30 bg-primary/10 p-4">
           <p className="text-sm font-medium text-primary">Falta pagar el saldo restante de tu pedido.</p>
@@ -93,6 +111,12 @@ export default async function DetallePedidoPage({ params }: Params) {
           >
             Pagar saldo
           </Link>
+        </div>
+      )}
+
+      {(pedido.cuotas?.length ?? 0) > 0 && (
+        <div className="mt-6">
+          <CuotasPedido cuotas={pedido.cuotas ?? []} />
         </div>
       )}
 

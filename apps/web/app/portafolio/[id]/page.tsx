@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { obtenerTrabajoPublico, urlImagenPortafolio } from "@/lib/portafolio";
+import { listarPortafolioPublico, obtenerTrabajoPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { urlAbsoluta } from "@/lib/seo";
 import BotonesCompartir from "@/components/BotonesCompartir";
+import { elegirRelacionados } from "@/lib/relacionados";
+import PortafolioRelacionados from "@/components/portafolio/PortafolioRelacionados";
 import TrabajoFoto from "./TrabajoFoto";
 import type { Metadata } from "next";
 
@@ -34,6 +36,14 @@ export default async function TrabajoPage({ params }: Params) {
   const trabajo = await obtenerTrabajoPublico(params.id);
   if (!trabajo) notFound();
 
+  const trabajos = await listarPortafolioPublico();
+  const relacionados = elegirRelacionados(
+    trabajos,
+    trabajo,
+    (t) => t.id,
+    (t) => t.categoria,
+  );
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
       <Link href="/portafolio" className="text-sm text-primary hover:underline">
@@ -59,6 +69,8 @@ export default async function TrabajoPage({ params }: Params) {
       >
         Quiero un proyecto similar
       </Link>
+
+      <PortafolioRelacionados trabajos={relacionados} />
     </div>
   );
 }
