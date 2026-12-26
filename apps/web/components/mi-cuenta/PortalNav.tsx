@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { LayoutDashboard, Package, UserRound, LogOut } from "lucide-react";
+import { LayoutDashboard, Package, UserRound, LogOut, Gift } from "lucide-react";
 
 const links = [
   { href: "/mi-cuenta", label: "Resumen", icon: LayoutDashboard },
   { href: "/mi-cuenta/pedidos", label: "Mis pedidos", icon: Package },
+  { href: "/mi-cuenta/tarjeta", label: "Mi tarjeta", icon: Gift },
   { href: "/mi-cuenta/perfil", label: "Mi perfil", icon: UserRound },
 ];
 
@@ -15,10 +16,12 @@ type TierInfo = { nombre: string; colorBadge: string } | null;
 
 export default function PortalNav({
   nombre,
+  recompensasPendientes = 0,
   tier,
   descuentoEfectivoPct,
 }: {
   nombre: string;
+  recompensasPendientes?: number;
   tier?: TierInfo;
   descuentoEfectivoPct?: number;
 }) {
@@ -68,6 +71,11 @@ export default function PortalNav({
               >
                 <Icon size={16} aria-hidden />
                 {link.label}
+                {link.href === "/mi-cuenta/tarjeta" && recompensasPendientes > 0 && (
+                  <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    {recompensasPendientes}
+                  </span>
+                )}
               </span>
             </Link>
           );

@@ -433,6 +433,35 @@ export const actualizarMensajeBannerSchema = z.object({
 });
 export type ActualizarMensajeBannerInput = z.infer<typeof actualizarMensajeBannerSchema>;
 
+// Tarjeta de fidelización (/admin/fidelizacion): config del programa de sellos.
+export const TIPOS_RECOMPENSA_FIDELIZACION = [
+  "DESCUENTO_10PCT",
+  "DESCUENTO_20PCT",
+  "ENVIO_GRATIS",
+  "MATERIAL_PREMIUM",
+  "PERSONALIZADO",
+] as const;
+
+export const configFidelizacionSchema = z.object({
+  activa: z.boolean(),
+  sellosParaRecompensa: z.coerce.number().int().min(1).max(100),
+  tipoRecompensa: z.enum(TIPOS_RECOMPENSA_FIDELIZACION),
+  descripcionRecompensa: z.string().trim().min(1, "Describe la recompensa.").max(500),
+  mostrarProgresoPublico: z.boolean(),
+});
+export type ConfigFidelizacionInput = z.infer<typeof configFidelizacionSchema>;
+
+export const ajustarSellosFidelizacionSchema = z.object({
+  delta: z.coerce.number().int().min(-1000).max(1000),
+  nota: z.string().trim().min(1, "Explica el motivo del ajuste.").max(300),
+});
+export type AjustarSellosFidelizacionInput = z.infer<typeof ajustarSellosFidelizacionSchema>;
+
+export const canjearRecompensaFidelizacionSchema = z.object({
+  numeroRecompensa: z.coerce.number().int().min(1),
+});
+export type CanjearRecompensaFidelizacionInput = z.infer<typeof canjearRecompensaFidelizacionSchema>;
+
 // Q&A de productos (/producto/[slug]): cualquiera pregunta sin login.
 export const crearPreguntaProductoSchema = z.object({
   nombrePreguntador: z.string().trim().max(120).optional(),

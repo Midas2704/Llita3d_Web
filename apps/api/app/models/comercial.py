@@ -229,6 +229,9 @@ class Cliente(Base):
     )
 
     pedidos: Mapped[list["Pedido"]] = relationship(back_populates="cliente")
+    tarjeta_fidelizacion: Mapped["TarjetaFidelizacion | None"] = relationship(  # noqa: F821
+        back_populates="cliente", uselist=False
+    )
     push_subscriptions: Mapped[list["PushSubscription"]] = relationship(
         back_populates="cliente", cascade="all, delete-orphan"
     )
