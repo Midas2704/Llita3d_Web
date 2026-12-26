@@ -5,6 +5,8 @@ import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { listarEventosPublicos } from "@/lib/eventos";
 import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
+import { obtenerDropActivo } from "@/lib/drops";
+import DropSemanal from "@/components/DropSemanal";
 import { listarFotosGaleria } from "@/lib/ugc";
 import { obtenerConfigFidelizacionPublica, obtenerMiTarjeta } from "@/lib/fidelizacion";
 import { obtenerSesionCliente } from "@/lib/session";
@@ -37,6 +39,7 @@ export default async function Home() {
   const fotosGaleria = await listarFotosGaleria();
   const marca = await obtenerConfiguracionMarca().catch(() => undefined);
   const categorias = await listarCategoriasPublicas();
+  const dropActivo = await obtenerDropActivo().catch(() => undefined);
   const eventos = await listarEventosPublicos();
   const proximoEvento = eventos.find((e) => e.tipo === "PROXIMO");
   const preguntasFaq = await listarFaqPublico();
@@ -96,6 +99,10 @@ export default async function Home() {
               }
         }
       />
+
+      {/* Drop semanal de edición limitada: solo se muestra si Jefa activó
+          uno desde /admin/drops (desactivado por defecto). */}
+      {dropActivo && <DropSemanal drop={dropActivo} sesionActiva={Boolean(sesionCliente)} />}
 
       {miTarjeta?.tieneTarjeta && (
         <WidgetTarjetaFidelizacion

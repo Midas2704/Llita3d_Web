@@ -15,6 +15,7 @@ from app.models.comercial import (  # noqa: F401
 )
 from app.models.configuracion_global import ConfiguracionGlobal, PreguntaFrecuente  # noqa: F401
 from app.models.crm import NotaInterna, Oportunidad  # noqa: F401
+from app.models.drops import Drop  # noqa: F401
 from app.models.fidelizacion import (  # noqa: F401
     ConfigFidelizacion,
     RecompensaTarjeta,

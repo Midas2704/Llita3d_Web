@@ -14,6 +14,7 @@ from app.api.v1 import (
     clientes,
     configuracion,
     crm,
+    drops,
     eventos,
     fidelizacion,
     finanzas,
@@ -75,6 +76,8 @@ app.include_router(tarifas.router, prefix="/api/v1")
 app.include_router(ia_diseno.router, prefix="/api/v1")
 app.include_router(marca.router, prefix="/api/v1")
 app.include_router(nosotros.router, prefix="/api/v1")
+app.include_router(drops.router, prefix="/api/v1")
+app.include_router(drops.router_admin, prefix="/api/v1")
 app.include_router(stock_figuras.router, prefix="/api/v1")
 app.include_router(fidelizacion.router, prefix="/api/v1")
 app.include_router(eventos.router, prefix="/api/v1")
