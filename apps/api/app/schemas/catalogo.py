@@ -1,4 +1,15 @@
+from datetime import datetime, timezone
+
 from pydantic import BaseModel, Field
+
+from app.models.produccion import MaterialImpresion
+
+DIAS_PRODUCTO_NUEVO = 30
+STOCK_BAJO_UMBRAL = 3
+
+
+def _es_nuevo(creado_en: datetime, ahora: datetime) -> bool:
+    return (ahora - creado_en).days < DIAS_PRODUCTO_NUEVO
 
 
 class CategoriaCatalogoResponse(BaseModel):
@@ -53,12 +64,18 @@ class ProductoResponse(BaseModel):
     descuentoPct: int | None = None
     descuentoVolumen: str
     plazoEstimado: str
+    pesoBaseGramos: int | None = None
     imagenes: list[str]
     destacado: bool
     visible: bool
+    esNuevo: bool
+    esPopular: bool
 
     @classmethod
-    def from_model(cls, producto) -> "ProductoResponse":
+    def from_model(
+        cls, producto, *, ahora: datetime | None = None, es_popular: bool = False
+    ) -> "ProductoResponse":
+        ahora = ahora or datetime.now(timezone.utc)
         return cls(
             slug=producto.slug,
             nombre=producto.nombre,
@@ -72,9 +89,12 @@ class ProductoResponse(BaseModel):
             descuentoPct=producto.descuento_pct,
             descuentoVolumen=producto.descuento_volumen,
             plazoEstimado=producto.plazo_estimado,
+            pesoBaseGramos=producto.peso_base_gramos,
             imagenes=producto.imagenes,
             destacado=producto.destacado,
             visible=producto.visible,
+            esNuevo=_es_nuevo(producto.creado_en, ahora),
+            esPopular=es_popular,
         )
 
 
@@ -91,6 +111,7 @@ class CrearProductoRequest(BaseModel):
     descuentoPct: int | None = Field(default=None, ge=0, le=100)
     descuentoVolumen: str = ""
     plazoEstimado: str = ""
+    pesoBaseGramos: int | None = Field(default=None, ge=0)
     imagenes: list[str] = Field(default_factory=list)
     destacado: bool = False
     visible: bool = True
@@ -108,6 +129,7 @@ class ActualizarProductoRequest(BaseModel):
     descuentoPct: int | None = Field(default=None, ge=0, le=100)
     descuentoVolumen: str | None = None
     plazoEstimado: str | None = None
+    pesoBaseGramos: int | None = Field(default=None, ge=0)
     imagenes: list[str] | None = None
     destacado: bool | None = None
     visible: bool | None = None
@@ -126,9 +148,15 @@ class ProductoTiendaResponse(BaseModel):
     imagen: str | None
     visible: bool
     creadoEn: str
+    esNuevo: bool
+    esPopular: bool
+    stockBajo: bool
 
     @classmethod
-    def from_model(cls, producto) -> "ProductoTiendaResponse":
+    def from_model(
+        cls, producto, *, ahora: datetime | None = None, es_popular: bool = False
+    ) -> "ProductoTiendaResponse":
+        ahora = ahora or datetime.now(timezone.utc)
         return cls(
             id=producto.id,
             nombre=producto.nombre,
@@ -142,6 +170,9 @@ class ProductoTiendaResponse(BaseModel):
             imagen=producto.imagen,
             visible=producto.visible,
             creadoEn=producto.creado_en.isoformat(),
+            esNuevo=_es_nuevo(producto.creado_en, ahora),
+            esPopular=es_popular,
+            stockBajo=producto.stock <= STOCK_BAJO_UMBRAL,
         )
 
 
@@ -169,3 +200,34 @@ class ActualizarProductoTiendaRequest(BaseModel):
     stock: int | None = Field(default=None, ge=0)
     imagen: str | None = None
     visible: bool | None = None
+
+
+# --- Configurador en vivo (/producto/[slug]): color + escala + acabado ---
+
+ESCALAS_CONFIGURADOR_PCT: tuple[int, ...] = (75, 100, 125, 150)
+ACABADOS_CONFIGURADOR: tuple[str, ...] = ("Sin acabado", "Lijado", "Pintado")
+
+
+class OpcionColorConfigurador(BaseModel):
+    id: str
+    nombre: str
+    colorHex: str
+    material: MaterialImpresion
+
+
+class OpcionesProductoResponse(BaseModel):
+    colores: list[OpcionColorConfigurador]
+    escalasPct: list[int]
+    acabados: list[str]
+    pesoBaseGramos: int | None
+
+
+class PrecioEstimadoRequest(BaseModel):
+    colorFilamentoId: str
+    escalaPct: int = Field(ge=1, le=1000)
+    acabado: str
+
+
+class PrecioEstimadoResponse(BaseModel):
+    precioEstimado: int
+    tiempoEstimadoHoras: float | None
