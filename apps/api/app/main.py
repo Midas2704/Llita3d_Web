@@ -25,6 +25,7 @@ from app.api.v1 import (
     pedidos,
     portafolio,
     puntos,
+    stock_figuras,
     submissions,
     taller,
     tarifas,
@@ -70,6 +71,7 @@ app.include_router(tarifas.router, prefix="/api/v1")
 app.include_router(ia_diseno.router, prefix="/api/v1")
 app.include_router(marca.router, prefix="/api/v1")
 app.include_router(nosotros.router, prefix="/api/v1")
+app.include_router(stock_figuras.router, prefix="/api/v1")
 app.include_router(fidelizacion.router, prefix="/api/v1")
 app.include_router(eventos.router, prefix="/api/v1")
 app.include_router(puntos.router, prefix="/api/v1")

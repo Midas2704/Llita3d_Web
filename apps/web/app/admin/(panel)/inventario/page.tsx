@@ -15,12 +15,20 @@ export default async function InventarioAdminPage() {
           <h1 className="text-2xl font-bold">Inventario de filamentos</h1>
           <p className="mt-1 text-sm text-muted-foreground">{items.length} ítem(s) en total.</p>
         </div>
-        <Link
-          href="/admin/inventario/nuevo"
-          className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover"
-        >
-          + Nuevo filamento
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin/inventario/figuras"
+            className="rounded-full border border-border px-5 py-2 text-sm font-semibold text-foreground transition-transform hover:scale-105 hover:bg-surface-elevated"
+          >
+            Stock de figuras
+          </Link>
+          <Link
+            href="/admin/inventario/nuevo"
+            className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-primary-hover"
+          >
+            + Nuevo filamento
+          </Link>
+        </div>
       </div>
 
       {conStockBajo.length > 0 && (

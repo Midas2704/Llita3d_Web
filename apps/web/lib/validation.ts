@@ -183,6 +183,47 @@ export const ajustarStockInventarioSchema = z.object({
 });
 export type AjustarStockInventarioInput = z.infer<typeof ajustarStockInventarioSchema>;
 
+// Prioridad manual de pedidos (0=normal, 1=urgente, 2=crítico).
+export const actualizarPrioridadPedidoSchema = z.object({
+  prioridad: z.coerce.number().int().min(0).max(2),
+});
+export type ActualizarPrioridadPedidoInput = z.infer<typeof actualizarPrioridadPedidoSchema>;
+
+// Stock de figuras/piezas físicas (/admin/inventario/figuras).
+export const crearStockFiguraSchema = z.object({
+  nombre: z.string().trim().min(2, "Ingresa el nombre de la figura.").max(120),
+  descripcion: z.string().trim().max(500).optional().or(z.literal("")),
+  categoria: z.string().trim().max(80).optional().or(z.literal("")),
+  material: z.string().trim().max(20).optional().or(z.literal("")),
+  color: z.string().trim().max(60).optional().or(z.literal("")),
+  cantidadDisponible: z.coerce.number().int().min(0).optional(),
+  cantidadEnProceso: z.coerce.number().int().min(0).optional(),
+  cantidadDanada: z.coerce.number().int().min(0).optional(),
+  costoUnitario: z.coerce.number().min(0).optional(),
+  notas: z.string().trim().max(1000).optional().or(z.literal("")),
+});
+export type CrearStockFiguraInput = z.infer<typeof crearStockFiguraSchema>;
+
+export const actualizarStockFiguraSchema = z.object({
+  nombre: z.string().trim().min(2).max(120).optional(),
+  descripcion: z.string().trim().max(500).optional(),
+  categoria: z.string().trim().max(80).optional(),
+  material: z.string().trim().max(20).optional(),
+  color: z.string().trim().max(60).optional(),
+  costoUnitario: z.coerce.number().min(0).nullable().optional(),
+  notas: z.string().trim().max(1000).optional(),
+  activo: z.boolean().optional(),
+});
+export type ActualizarStockFiguraInput = z.infer<typeof actualizarStockFiguraSchema>;
+
+export const registrarMovimientoStockFiguraSchema = z.object({
+  tipo: z.enum(["ENTRADA", "SALIDA", "AJUSTE", "DANO"]),
+  cantidad: z.coerce.number({ message: "Ingresa una cantidad válida." }).int().gt(0),
+  motivo: z.string().trim().max(300).optional().or(z.literal("")),
+  pedidoId: z.string().trim().optional().or(z.literal("")),
+});
+export type RegistrarMovimientoStockFiguraInput = z.infer<typeof registrarMovimientoStockFiguraSchema>;
+
 // Panel Calculadora de precio (/admin/calculadora).
 export const actualizarConfiguracionCalculadoraSchema = z.object({
   materiales: z
