@@ -5,8 +5,8 @@ catálogo, productos de la tienda o trabajos del portafolio. item_id es texto
 porque cada tabla de origen usa una clave primaria distinta (slug para
 catálogo, id string para tienda, uuid para portafolio).
 
-Revision ID: 0035
-Revises: 0034
+Revision ID: 0045
+Revises: 0042
 Create Date: 2026-12-22
 
 """
@@ -17,8 +17,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0039"
-down_revision: Union[str, None] = "0038"
+revision: str = "0045"
+down_revision: Union[str, None] = "0042"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
