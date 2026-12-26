@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import Principal, get_current_cliente, get_current_principal, require_roles
 from app.api.v1.configuracion import obtener_configuracion_pagos
+from app.api.v1.puntos import acreditar_puntos_pedido, canjear_puntos
+from app.api.v1.tarifas_dinamicas import calcular_recargo
 from app.core.audit import registrar_auditoria
 from app.core.config import settings
 from app.core.push import enviar_push_cliente
@@ -37,6 +39,7 @@ from app.schemas.comercial import (
     ActualizarEnvioPedidoRequest,
     ActualizarEstadoPedidoRequest,
     ActualizarEtiquetasPedidoRequest,
+    ActualizarPrioridadPedidoRequest,
     CalificarPedidoRequest,
     CompraCarritoRequest,
     CompraDirectaRequest,
@@ -56,6 +59,7 @@ from app.services.email import (
     enviar_pedido_listo,
     notificar_equipo_pago_confirmado,
 )
+from app.services.fidelizacion import acreditar_sello_pedido
 from app.services.mercadopago import MercadoPagoError, crear_preferencia
 from app.services.misiones import verificar_misiones_actividad
 from app.services.whatsapp import (
@@ -118,6 +122,7 @@ def _query_base(db: Session):
 def listar(
     cliente_email: str | None = Query(default=None),
     etiqueta: str | None = Query(default=None),
+    orden_por: str = Query(default="fecha_desc", pattern="^(fecha_desc|fecha_asc|prioridad_desc)$"),
     db: Session = Depends(get_db),
 ) -> list[PedidoResponse]:
     stmt = _query_base(db)
@@ -125,8 +130,31 @@ def listar(
         stmt = stmt.join(Cliente).where(Cliente.email.ilike(cliente_email))
     if etiqueta:
         stmt = stmt.where(Pedido.etiquetas.any(etiqueta))
-    pedidos = db.scalars(stmt.order_by(Pedido.created_at.desc())).unique().all()
+    if orden_por == "fecha_asc":
+        stmt = stmt.order_by(Pedido.created_at.asc())
+    elif orden_por == "prioridad_desc":
+        # Más urgentes primero; entre pedidos con la misma prioridad, el que
+        # entra antes en la fila (fecha más próxima/antigua primero).
+        stmt = stmt.order_by(Pedido.prioridad.desc(), Pedido.created_at.asc())
+    else:
+        stmt = stmt.order_by(Pedido.created_at.desc())
+    pedidos = db.scalars(stmt).unique().all()
     return [PedidoResponse.from_model(p) for p in pedidos]
+
+
+@router.patch(
+    "/{pedido_id}/prioridad",
+    response_model=PedidoResponse,
+    dependencies=[Depends(require_roles(RoleName.SUPERADMIN, RoleName.COMERCIAL, RoleName.PRODUCCION))],
+)
+def actualizar_prioridad(
+    pedido_id: str, payload: ActualizarPrioridadPedidoRequest, db: Session = Depends(get_db)
+) -> PedidoResponse:
+    pedido = _obtener_o_404(db, pedido_id)
+    pedido.prioridad = payload.prioridad
+    db.add(pedido)
+    db.commit()
+    return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 
 @router.post(
@@ -230,9 +258,19 @@ def comprar_directo(
     antemano, así que el pedido nace directo en estado COTIZADO, listo para
     pagar (ver POST /pedidos/{id}/pago)."""
     _requerir_email_verificado(cliente)
+    if payload.puntosACanjear > cliente.puntos_saldo:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No tienes suficientes puntos disponibles.")
     referencia = _generar_referencia_pedido()
-    total_bruto = round(payload.precioUnitario * payload.cantidad, 2)
-    total, nota_descuento = _aplicar_descuento_cliente(cliente, total_bruto)
+    total_base = round(payload.precioUnitario * payload.cantidad, 2)
+    recargo_pct, recargo_detalle, _ = calcular_recargo(
+        db,
+        tipo_pedido="tienda",
+        fecha_entrega_deseada=None,
+        cantidad_piezas=payload.cantidad,
+        tipo_producto=payload.productoNombre,
+    )
+    total_con_descuento, nota_descuento = _aplicar_descuento_cliente(cliente, total_base)
+    total = round(total_con_descuento * (1 + recargo_pct / 100), 2)
     pedido = Pedido(
         referencia=referencia,
         cliente_id=cliente.id,
@@ -242,6 +280,8 @@ def comprar_directo(
         estado=EstadoPedido.COTIZADO,
         origen=OrigenPedido.TIENDA,
         total=total,
+        recargo_dinamico_pct=recargo_pct or None,
+        recargo_dinamico_detalle=recargo_detalle,
     )
     db.add(pedido)
     db.flush()
@@ -255,7 +295,19 @@ def comprar_directo(
             pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO, nota="Compra inmediata desde /tienda."
         )
     )
-    nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".") + nota_descuento
+    if payload.puntosACanjear > 0:
+        descuento_puntos = canjear_puntos(db, cliente, pedido, payload.puntosACanjear)
+        pedido.total = max(0.0, round(pedido.total - descuento_puntos, 2))
+        db.add(
+            EventoHistorialPedido(
+                pedido_id=pedido.id,
+                estado=EstadoPedido.COTIZADO,
+                nota=f"Canje de {payload.puntosACanjear} puntos: -${descuento_puntos:,.0f}".replace(",", "."),
+            )
+        )
+    nota_cotizado = f"Precio fijo de tienda: ${pedido.total:,.0f}".replace(",", ".") + nota_descuento
+    if recargo_pct:
+        nota_cotizado += f" (incluye recargo dinámico +{recargo_pct:g}%: {recargo_detalle})"
     if descuento_aplicado:
         nota_cotizado += " (incluye 5% de descuento por referido)"
     db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
@@ -275,6 +327,8 @@ def comprar_carrito(
     del pedido quedan como resumen agregado para no romper las vistas que
     asumen un solo producto por pedido."""
     _requerir_email_verificado(cliente)
+    if payload.puntosACanjear > cliente.puntos_saldo:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No tienes suficientes puntos disponibles.")
     items = payload.items
     cantidad_total = sum(item.cantidad for item in items)
     if len(items) == 1:
@@ -284,10 +338,18 @@ def comprar_carrito(
         producto_slug = "carrito"
         producto_nombre = f"{items[0].productoNombre} y {len(items) - 1} producto(s) más"
 
+    recargo_pct, recargo_detalle, _ = calcular_recargo(
+        db,
+        tipo_pedido="tienda",
+        fecha_entrega_deseada=None,
+        cantidad_piezas=cantidad_total,
+        tipo_producto=producto_nombre,
+    )
     pct_descuento = cliente.descuento_efectivo_pct
     factor = 1 - pct_descuento / 100
     subtotales = [round(item.precioUnitario * item.cantidad * factor, 2) for item in items]
-    total = round(sum(subtotales), 2)
+    total_con_descuento = round(sum(subtotales), 2)
+    total = round(total_con_descuento * (1 + recargo_pct / 100), 2)
     nota_descuento = f" (con {pct_descuento}% de descuento de club aplicado)" if pct_descuento else ""
 
     referencia = _generar_referencia_pedido()
@@ -300,6 +362,8 @@ def comprar_carrito(
         estado=EstadoPedido.COTIZADO,
         total=total,
         origen=OrigenPedido.TIENDA,
+        recargo_dinamico_pct=recargo_pct or None,
+        recargo_dinamico_detalle=recargo_detalle,
     )
     db.add(pedido)
     db.flush()
@@ -327,7 +391,19 @@ def comprar_carrito(
             nota="Compra inmediata desde el carrito de /tienda.",
         )
     )
-    nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".") + nota_descuento
+    if payload.puntosACanjear > 0:
+        descuento_puntos = canjear_puntos(db, cliente, pedido, payload.puntosACanjear)
+        pedido.total = max(0.0, round(pedido.total - descuento_puntos, 2))
+        db.add(
+            EventoHistorialPedido(
+                pedido_id=pedido.id,
+                estado=EstadoPedido.COTIZADO,
+                nota=f"Canje de {payload.puntosACanjear} puntos: -${descuento_puntos:,.0f}".replace(",", "."),
+            )
+        )
+    nota_cotizado = f"Precio fijo de tienda: ${pedido.total:,.0f}".replace(",", ".") + nota_descuento
+    if recargo_pct:
+        nota_cotizado += f" (incluye recargo dinámico +{recargo_pct:g}%: {recargo_detalle})"
     if descuento_aplicado:
         nota_cotizado += " (incluye 5% de descuento por referido)"
     db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
@@ -934,6 +1010,7 @@ async def confirmar_pago(
     pago.nota_confirmacion = nota
     pago.comprobante_url = await _guardar_comprobante(comprobante)
     pedido.estado = _recalcular_estado_pago(pedido)
+    acreditar_puntos_pedido(db, pedido)
     evento = EventoHistorialPedido(pedido_id=pedido.id, estado=pedido.estado, nota=nota or "Pago confirmado.")
     db.add(evento)
     db.add(pedido)
@@ -1012,6 +1089,7 @@ async def registrar_pago_manual(
     pedido.pagos.append(pago)
     db.flush()
     pedido.estado = _recalcular_estado_pago(pedido)
+    acreditar_puntos_pedido(db, pedido)
     evento = EventoHistorialPedido(
         pedido_id=pedido.id,
         estado=pedido.estado,
@@ -1059,6 +1137,7 @@ def marcar_recibido(
     )
     db.add(pedido)
     db.commit()
+    acreditar_sello_pedido(db, pedido)
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 

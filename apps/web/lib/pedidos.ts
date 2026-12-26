@@ -26,10 +26,16 @@ export async function obtenerPedidoPorToken(token: string): Promise<PedidoTracki
   }
 }
 
-export async function listarPedidos(etiqueta?: string): Promise<Pedido[]> {
+export async function listarPedidos(
+  etiqueta?: string,
+  ordenPor?: "fecha_desc" | "fecha_asc" | "prioridad_desc",
+): Promise<Pedido[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<Pedido[]>("/pedidos", { token, params: etiqueta ? { etiqueta } : undefined });
+  return apiFetch<Pedido[]>("/pedidos", {
+    token,
+    params: { etiqueta: etiqueta || undefined, orden_por: ordenPor },
+  });
 }
 
 // Se usa tanto desde el panel admin (viendo los pedidos de un cliente
@@ -57,6 +63,12 @@ export async function obtenerPedido(id: string): Promise<Pedido | undefined> {
   } catch {
     return undefined;
   }
+}
+
+export async function actualizarPrioridadPedido(id: string, prioridad: number): Promise<Pedido | undefined> {
+  const token = await obtenerTokenStaff();
+  if (!token) return undefined;
+  return apiFetch<Pedido>(`/pedidos/${id}/prioridad`, { method: "PATCH", token, body: { prioridad } });
 }
 
 export async function actualizarEstadoPedido(
@@ -219,10 +231,15 @@ export async function comprarDirecto(datos: {
 // distintos (ver POST /pedidos/compra-carrito en apps/api).
 export async function comprarCarrito(
   items: Array<{ productoSlug: string; productoNombre: string; cantidad: number; precioUnitario: number }>,
+  puntosACanjear?: number,
 ): Promise<Pedido> {
   const token = await obtenerTokenCliente();
   if (!token) throw new Error("Debes iniciar sesión para comprar.");
-  return apiFetch<Pedido>("/pedidos/compra-carrito", { method: "POST", token, body: { items } });
+  return apiFetch<Pedido>("/pedidos/compra-carrito", {
+    method: "POST",
+    token,
+    body: { items, puntosACanjear: puntosACanjear || undefined },
+  });
 }
 
 // El cliente confirma que recibió su pedido (LISTO -> ENTREGADO), lo que

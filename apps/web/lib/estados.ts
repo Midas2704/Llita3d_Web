@@ -167,6 +167,10 @@ export type Pedido = {
   total: number | null;
   regionEnvio?: string | null;
   costoEnvio?: number | null;
+  fechaEntregaDeseada?: string | null;
+  recargoDinamicoPct?: number | null;
+  recargoDinamicoDetalle?: string | null;
+  prioridad: number;
   etiquetas?: string[];
   creadoEn: string;
   historial: EventoHistorial[];
