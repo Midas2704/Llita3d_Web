@@ -4,7 +4,7 @@ import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosPorCategoria } from "@/lib/catalogo";
 import { listarFavoritos } from "@/lib/favoritos";
 import { obtenerSesionCliente } from "@/lib/session";
-import ProductoFoto from "@/components/ProductoFoto";
+import ProductoFotoZoom from "@/components/ProductoFotoZoom";
 import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
 import FavoritoButton from "@/components/FavoritoButton";
@@ -80,7 +80,7 @@ export default async function CategoriaPage({ params }: Params) {
               className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/20"
             >
               <div className="relative">
-                <ProductoFoto
+                <ProductoFotoZoom
                   imagenes={p.imagenes}
                   seed={p.slug}
                   label={p.nombre}

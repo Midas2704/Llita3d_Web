@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ZoomIn } from "lucide-react";
+import Lightbox from "@/components/Lightbox";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
@@ -33,6 +35,7 @@ export default function TiendaGrid({
 }) {
   const [categoria, setCategoria] = useState<string>("todas");
   const [disponibilidad, setDisponibilidad] = useState<string>("todas");
+  const [fotoAmpliada, setFotoAmpliada] = useState<{ src: string; alt: string } | null>(null);
 
   const filtrados = productos.filter(
     (p) =>
@@ -86,8 +89,18 @@ export default function TiendaGrid({
               >
                 <div className="relative">
                   {p.imagen ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.imagen} alt={p.nombre} className="h-44 w-full bg-background object-contain" />
+                    <button
+                      type="button"
+                      aria-label={`Ampliar foto de ${p.nombre}`}
+                      onClick={() => setFotoAmpliada({ src: p.imagen as string, alt: p.nombre })}
+                      className="group/foto relative block h-44 w-full cursor-pointer"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.imagen} alt={p.nombre} className="h-44 w-full bg-background object-contain" />
+                      <span className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface/90 text-foreground opacity-0 shadow transition-opacity group-hover/foto:opacity-100">
+                        <ZoomIn size={16} aria-hidden />
+                      </span>
+                    </button>
                   ) : (
                     <PlaceholderImage seed={p.id} label={p.nombre} className="h-44 w-full" />
                   )}
@@ -139,6 +152,10 @@ export default function TiendaGrid({
             );
           })}
         </RevealGrid>
+      )}
+
+      {fotoAmpliada && (
+        <Lightbox src={fotoAmpliada.src} alt={fotoAmpliada.alt} onClose={() => setFotoAmpliada(null)} />
       )}
     </div>
   );
