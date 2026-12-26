@@ -71,14 +71,18 @@ class TipoPago(str, enum.Enum):
     """A qué etapa corresponde un PagoPedido. COMPLETO = pago único (tienda,
     o pedidos personalizados creados antes de esta migración). ADELANTO/SALDO
     = las 2 etapas "normales" de un pedido personalizado pagado desde el
-    checkout online. MANUAL = Jefa registra un pago que recibió fuera de la
-    plataforma (WhatsApp, transferencia directa), con comprobante
-    obligatorio; puede ser cualquier monto, no necesariamente el adelanto o
-    el saldo completo."""
+    checkout online. CUOTA = una cuota de un plan de pago en cuotas (ver
+    CuotaPedido), ofrecido cuando el total del pedido supera un monto mínimo
+    configurable; reemplaza el flujo ADELANTO/SALDO para ese pedido si el
+    cliente elige pagar en cuotas. MANUAL = Jefa registra un pago que
+    recibió fuera de la plataforma (WhatsApp, transferencia directa), con
+    comprobante obligatorio; puede ser cualquier monto, no necesariamente el
+    adelanto, el saldo completo o una cuota exacta."""
 
     COMPLETO = "COMPLETO"
     ADELANTO = "ADELANTO"
     SALDO = "SALDO"
+    CUOTA = "CUOTA"
     MANUAL = "MANUAL"
 
 
@@ -98,6 +102,19 @@ DESCUENTO_TRANSFERENCIA = 0.035
 # % de adelanto por defecto para pedidos personalizados (editable desde
 # /admin/configuracion/pagos). La tienda siempre cobra 100% al momento.
 ADELANTO_PEDIDO_PERSONALIZADO_DEFAULT = 0.5
+
+# Pago en cuotas (pedidos grandes): si el total del pedido (con envío) supera
+# este monto, el cliente puede elegir pagar en cuotas en vez de completo (o
+# en vez del flujo adelanto/saldo normal). Editable desde
+# /admin/configuracion/pagos. Son cuotas manuales coordinadas por
+# WhatsApp/transferencia, sin integración con cuotas de tarjeta de crédito
+# (eso requeriría una pasarela, ver Mercado Pago/Flow).
+CUOTAS_MONTO_MINIMO_DEFAULT = 50000
+# Tope de cuotas que se le ofrecen al cliente (puede elegir entre 2 y este
+# número). Jefa dijo que quiere ofrecer "2 o 3 cuotas", así que el tope por
+# defecto es 3.
+CUOTAS_MAXIMAS_DEFAULT = 3
+DIAS_ENTRE_CUOTAS = 30
 
 TEXTO_CONDICIONES_PAGO_DEFAULT = (
     "Pedidos personalizados: se cobra un adelanto del 50% al aprobar la "
@@ -126,12 +143,39 @@ class ConfiguracionPagos(Base):
         Text, nullable=False, default=TEXTO_CONDICIONES_PAGO_DEFAULT
     )
     pago_al_recibir_habilitado: Mapped[bool] = mapped_column(default=True)
+    # Pago en cuotas para pedidos grandes (ver TipoPago.CUOTA/CuotaPedido más
+    # abajo). Aplica a cualquier pedido (personalizado o tienda) cuyo total
+    # con envío supere cuotas_monto_minimo, como alternativa al pago
+    # completo (o al adelanto/saldo normal, en el caso de personalizados).
+    cuotas_habilitado: Mapped[bool] = mapped_column(default=True)
+    cuotas_monto_minimo: Mapped[float] = mapped_column(
+        Numeric(12, 2), nullable=False, default=CUOTAS_MONTO_MINIMO_DEFAULT
+    )
+    cuotas_maximas: Mapped[int] = mapped_column(Integer, nullable=False, default=CUOTAS_MAXIMAS_DEFAULT)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
 class TipoSubmission(str, enum.Enum):
     SOLICITUD_COTIZACION = "SOLICITUD_COTIZACION"
     CONTACTO = "CONTACTO"
+
+
+class TierCliente(Base):
+    """Nivel de club/fidelización de cliente (Normal/Club/VIP), dominio CLI.
+    El % de descuento se aplica automáticamente en /tienda y el cotizador
+    cuando el cliente autenticado no tiene un descuento_personalizado_pct
+    propio (ver Cliente.descuento_efectivo_pct)."""
+
+    __tablename__ = "tiers_cliente"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    nombre: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    descuento_porcentaje: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    descripcion: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    color_badge: Mapped[str] = mapped_column(String(7), default="#2563EB", nullable=False)
+    activo: Mapped[bool] = mapped_column(default=True, nullable=False)
+    orden: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class Cliente(Base):
@@ -151,6 +195,19 @@ class Cliente(Base):
     token_verificacion_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     token_verificacion_expira: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # Tier de club/fidelización (NULL = "Normal", sin descuento). Asignado a
+    # mano por SUPERADMIN/CRM desde la ficha del cliente.
+    tier_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tiers_cliente.id"), nullable=True, index=True
+    )
+    # Descuento negociado aparte (ej. un club deportivo con precio especial
+    # para Jefa): si está definido, manda sobre el % del tier. Ver
+    # Cliente.descuento_efectivo_pct.
+    descuento_personalizado_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    nombre_organizacion: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    # Historial de cambios de tier/descuento, mismo patrón JSONB que
+    # Oportunidad.historial (sin tabla hija, por simplicidad).
+    tier_historial: Mapped[list[dict]] = mapped_column(JSONB, nullable=False, default=list)
 
     # Programa de referidos (ver ReferidoDescuento). codigo_referido se
     # genera automáticamente al registrarse (ver clientes.py); referido_por_id
@@ -162,6 +219,35 @@ class Cliente(Base):
     )
 
     pedidos: Mapped[list["Pedido"]] = relationship(back_populates="cliente")
+    tier: Mapped["TierCliente | None"] = relationship()
+
+    @property
+    def descuento_efectivo_pct(self) -> int:
+        """% de descuento que aplica a este cliente en /tienda y el
+        cotizador: el personalizado si está definido, si no el del tier
+        (0 si no tiene tier, es decir, Normal)."""
+        if self.descuento_personalizado_pct is not None:
+            return self.descuento_personalizado_pct
+        if self.tier is not None:
+            return self.tier.descuento_porcentaje
+        return 0
+
+
+class TokenRecuperacionPassword(Base):
+    """Token de un solo uso para el flujo "olvidé mi contraseña" de clientes.
+    Se guarda el hash SHA-256 del token (app.core.security.hash_token),
+    nunca el valor en texto plano que recibe el cliente por email."""
+
+    __tablename__ = "tokens_recuperacion_password"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    cliente_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    expira_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    usado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Pedido(Base):
@@ -204,6 +290,11 @@ class Pedido(Base):
     )
     items: Mapped[list["ItemPedido"]] = relationship(
         back_populates="pedido", order_by="ItemPedido.id", cascade="all, delete-orphan"
+    )
+    # Plan de pago en cuotas (ver CuotaPedido), vacío si el cliente nunca
+    # eligió pagar en cuotas (pedido chico, o pagó completo/adelanto+saldo).
+    cuotas: Mapped[list["CuotaPedido"]] = relationship(
+        back_populates="pedido", order_by="CuotaPedido.numero", cascade="all, delete-orphan"
     )
 
 
@@ -272,6 +363,31 @@ class PagoPedido(Base):
     comprobante_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
     pedido: Mapped[Pedido] = relationship(back_populates="pagos")
+
+
+class CuotaPedido(Base):
+    """Una cuota de un plan de pago en cuotas (ver ConfiguracionPagos.cuotas_*
+    y TipoPago.CUOTA), creado una sola vez cuando el cliente elige pagar un
+    pedido grande en 2 o 3 cuotas en vez de completo. `monto` es el monto
+    nominal de esta cuota (sin el descuento por transferencia); no se
+    guarda "pagada" como columna: se calcula en tiempo de ejecución
+    comparando el acumulado de cuotas con lo que el pedido ya tiene pagado
+    (ver _siguiente_cuota_pendiente en pedidos.py), igual que ya se hace
+    para el adelanto/saldo — así un pago manual o una diferencia de
+    redondeo nunca dejan una cuota en un estado inconsistente."""
+
+    __tablename__ = "cuotas_pedido"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    pedido_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("pedidos.id"), nullable=False, index=True
+    )
+    numero: Mapped[int] = mapped_column(Integer, nullable=False)
+    monto: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    vencimiento: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    pedido: Mapped[Pedido] = relationship(back_populates="cuotas")
 
 
 class CalificacionPedido(Base):

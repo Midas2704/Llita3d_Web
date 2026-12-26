@@ -3,6 +3,7 @@ import { obtenerTokenCliente, obtenerTokenStaff } from "./session";
 import {
   ESTADOS_PEDIDO,
   ETIQUETAS_ESTADO,
+  type Cuota,
   type EstadoPedido,
   type EventoHistorial,
   type ItemPedido,
@@ -12,7 +13,7 @@ import {
 } from "./estados";
 
 export { ESTADOS_PEDIDO, ETIQUETAS_ESTADO };
-export type { EstadoPedido, EventoHistorial, ItemPedido, Pedido };
+export type { Cuota, EstadoPedido, EventoHistorial, ItemPedido, Pedido };
 
 export async function listarPedidos(
   etiqueta?: string,
@@ -107,6 +108,31 @@ export async function obtenerOpcionesPago(id: string): Promise<OpcionesPago | un
   } catch {
     return undefined;
   }
+}
+
+// Pago en cuotas (pedidos grandes): si el pedido es elegible (ver
+// GET /pedidos/{id}/cuotas/opciones), el cliente elige pagar en N cuotas en
+// vez de completo. Solo se puede hacer una vez, antes de iniciar cualquier
+// pago (ver apps/api .../pedidos.py: POST /pedidos/{id}/cuotas).
+export async function obtenerElegibilidadCuotas(
+  id: string,
+): Promise<{ elegible: boolean; cuotasMinimas: number; cuotasMaximas: number } | undefined> {
+  const token = await obtenerTokenCliente();
+  if (!token) return undefined;
+  try {
+    return await apiFetch<{ elegible: boolean; cuotasMinimas: number; cuotasMaximas: number }>(
+      `/pedidos/${id}/cuotas/opciones`,
+      { token },
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+export async function crearPlanCuotas(id: string, numeroCuotas: number): Promise<Pedido> {
+  const token = await obtenerTokenCliente();
+  if (!token) throw new Error("No autenticado.");
+  return apiFetch<Pedido>(`/pedidos/${id}/cuotas`, { method: "POST", token, body: { numeroCuotas } });
 }
 
 // Checkout del cliente: elegir región de envío (o retiro en taller, regionEnvio

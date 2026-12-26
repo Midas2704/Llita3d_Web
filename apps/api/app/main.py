@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.v1 import (
     admin,
     auth,
+    bundles,
     calculadora,
     calificaciones,
     catalogo,
@@ -25,6 +26,7 @@ from app.api.v1 import (
     submissions,
     taller,
     tarifas,
+    tiers,
     webhooks,
 )
 from app.core.config import settings
@@ -53,6 +55,7 @@ app.include_router(portafolio.router, prefix="/api/v1")
 app.include_router(webhooks.router, prefix="/api/v1")
 app.include_router(catalogo.router, prefix="/api/v1")
 app.include_router(catalogo.router_tienda, prefix="/api/v1")
+app.include_router(bundles.router, prefix="/api/v1")
 app.include_router(crm.router, prefix="/api/v1")
 app.include_router(taller.router, prefix="/api/v1")
 app.include_router(taller.router_inventario, prefix="/api/v1")
@@ -66,6 +69,7 @@ app.include_router(ia_diseno.router, prefix="/api/v1")
 app.include_router(marca.router, prefix="/api/v1")
 app.include_router(nosotros.router, prefix="/api/v1")
 app.include_router(stock_figuras.router, prefix="/api/v1")
+app.include_router(tiers.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")

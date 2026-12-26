@@ -32,9 +32,16 @@ export default async function PagoPedidoPage({ params, searchParams }: Params) {
   // pagar en línea todavía (saldoPendiente llega en 0 o ya se movió a la
   // siguiente etapa).
   const tienePagoPendienteEnEstaEtapa = pedido.saldoPendiente != null && pedido.saldoPendiente > 0;
+  // Un pedido con plan de cuotas (ver /admin/configuracion/pagos) se puede
+  // seguir pagando cuota por cuota en cualquier estado "en curso" (no solo
+  // en COTIZADO/ENTREGADO como el flujo normal de adelanto/saldo).
+  const tienePlanCuotas = (pedido.cuotas?.length ?? 0) > 0;
+  const ESTADOS_SIN_PAGO_POSIBLE = ["SOLICITADO", "EN_COTIZACION", "RECHAZADO", "CANCELADO"];
   const puedeIniciarPago =
     tienePagoPendienteEnEstaEtapa &&
-    (pedido.estado === "COTIZADO" || (pedido.estado === "ENTREGADO" && pedido.origen === "PERSONALIZADO"));
+    (tienePlanCuotas
+      ? !ESTADOS_SIN_PAGO_POSIBLE.includes(pedido.estado)
+      : pedido.estado === "COTIZADO" || (pedido.estado === "ENTREGADO" && pedido.origen === "PERSONALIZADO"));
   const pagoPendiente = pedido.estado === "PENDIENTE_PAGO" && pedido.pago;
   const pagoConfirmado =
     (pedido.estado === "PAGADO" || pedido.estado === "PAGADO_PARCIALMENTE" || pedido.estado === "PAGADO_COMPLETO") &&

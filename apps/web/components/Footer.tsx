@@ -14,6 +14,7 @@ type FooterProps = {
 const SERVICIOS = [
   { href: "/catalogo", label: "Catálogo" },
   { href: "/tienda", label: "Tienda" },
+  { href: "/bundles", label: "Packs" },
   { href: "/ofertas", label: "Ofertas" },
   { href: "/cotizar", label: "Cotizar" },
   { href: "/tarifas", label: "Tarifario" },

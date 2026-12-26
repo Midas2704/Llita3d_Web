@@ -46,12 +46,13 @@ export const ETIQUETAS_ESTADO: Record<EstadoPedido, string> = {
 export const ORIGENES_PEDIDO = ["PERSONALIZADO", "TIENDA"] as const;
 export type OrigenPedido = (typeof ORIGENES_PEDIDO)[number];
 
-export const TIPOS_PAGO = ["COMPLETO", "ADELANTO", "SALDO", "MANUAL"] as const;
+export const TIPOS_PAGO = ["COMPLETO", "ADELANTO", "SALDO", "CUOTA", "MANUAL"] as const;
 export type TipoPago = (typeof TIPOS_PAGO)[number];
 export const ETIQUETAS_TIPO_PAGO: Record<TipoPago, string> = {
   COMPLETO: "Pago completo",
   ADELANTO: "Adelanto",
   SALDO: "Saldo restante",
+  CUOTA: "Cuota",
   MANUAL: "Pago registrado manualmente",
 };
 
@@ -98,6 +99,9 @@ export type OpcionesPago = {
   totalPedido: number;
   descuentoTransferenciaPct: number;
   opciones: OpcionPago[];
+  // Solo si etapa === "CUOTA": qué cuota del plan es esta y cuántas hay en total.
+  cuotaNumero?: number | null;
+  cuotasTotal?: number | null;
 };
 
 const API_PUBLIC_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -140,6 +144,16 @@ export type ItemPedido = {
   subtotal: number;
 };
 
+// Una cuota de un plan de pago en cuotas (pedidos grandes, ver
+// /admin/configuracion/pagos). `pagada` viene calculado desde el backend
+// (comparando el acumulado de cuotas con lo que el pedido ya tiene pagado).
+export type Cuota = {
+  numero: number;
+  monto: number;
+  vencimiento: string;
+  pagada: boolean;
+};
+
 export type Pedido = {
   id: string;
   referencia: string;
@@ -162,4 +176,5 @@ export type Pedido = {
   saldoPendiente?: number | null;
   calificacion?: Calificacion | null;
   items?: ItemPedido[];
+  cuotas?: Cuota[];
 };
