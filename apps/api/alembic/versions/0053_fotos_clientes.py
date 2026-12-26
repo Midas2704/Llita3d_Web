@@ -3,8 +3,8 @@
 Dominio CLI. Requiere aprobación de Jefa (visible=false por defecto) antes
 de aparecer en /galeria.
 
-Revision ID: 0052
-Revises: 0042
+Revision ID: 0053
+Revises: 0045
 Create Date: 2026-12-23
 
 """
@@ -15,8 +15,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0052"
-down_revision: Union[str, None] = "0042"
+revision: str = "0053"
+down_revision: Union[str, None] = "0045"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
