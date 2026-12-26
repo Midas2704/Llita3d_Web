@@ -2,9 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosPorCategoria } from "@/lib/catalogo";
+import { listarFavoritos } from "@/lib/favoritos";
+import { obtenerSesionCliente } from "@/lib/session";
 import ProductoFotoZoom from "@/components/ProductoFotoZoom";
 import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
+import FavoritoButton from "@/components/FavoritoButton";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +29,15 @@ export default async function CategoriaPage({ params }: Params) {
   const categoria = categorias.find((c) => c.slug === params.categoria);
   if (!categoria) notFound();
 
-  const productosCategoria = await listarProductosPorCategoria(categoria.slug);
+  const [productosCategoria, sesion, favoritos] = await Promise.all([
+    listarProductosPorCategoria(categoria.slug),
+    obtenerSesionCliente(),
+    listarFavoritos(),
+  ]);
+  const favoritosProducto = new Set(
+    favoritos.filter((f) => f.itemTipo === "producto").map((f) => f.itemId),
+  );
+  const autenticado = Boolean(sesion);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -74,6 +85,13 @@ export default async function CategoriaPage({ params }: Params) {
                   seed={p.slug}
                   label={p.nombre}
                   className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105"
+                />
+                <FavoritoButton
+                  itemTipo="producto"
+                  itemId={p.slug}
+                  inicial={favoritosProducto.has(p.slug)}
+                  autenticado={autenticado}
+                  className="absolute right-2 top-2 rounded-full bg-background/80 p-2 text-primary shadow-sm backdrop-blur transition-transform hover:scale-110"
                 />
                 <ProductoBadges esNuevo={p.esNuevo} esPopular={p.esPopular} />
               </div>

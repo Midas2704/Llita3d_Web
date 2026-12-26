@@ -8,6 +8,7 @@ import PlaceholderImage from "@/components/PlaceholderImage";
 import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
 import ComprarButton from "@/components/tienda/ComprarButton";
+import FavoritoButton from "@/components/FavoritoButton";
 import {
   DISPONIBILIDADES,
   ETIQUETAS_DISPONIBILIDAD,
@@ -26,11 +27,13 @@ export default function TiendaGrid({
   productos,
   categorias,
   sesionActiva,
+  favoritos,
   descuentoClubPct = 0,
 }: {
   productos: ProductoTienda[];
   categorias: Categoria[];
   sesionActiva: boolean;
+  favoritos: Set<string>;
   descuentoClubPct?: number;
 }) {
   const [categoria, setCategoria] = useState<string>("todas");
@@ -104,6 +107,13 @@ export default function TiendaGrid({
                   ) : (
                     <PlaceholderImage seed={p.id} label={p.nombre} className="h-44 w-full" />
                   )}
+                  <FavoritoButton
+                    itemTipo="tienda"
+                    itemId={p.id}
+                    inicial={favoritos.has(p.id)}
+                    autenticado={sesionActiva}
+                    className="absolute right-2 top-2 rounded-full bg-background/80 p-2 text-primary shadow-sm backdrop-blur transition-transform hover:scale-110"
+                  />
                   <ProductoBadges
                     esNuevo={p.esNuevo}
                     esPopular={p.esPopular}

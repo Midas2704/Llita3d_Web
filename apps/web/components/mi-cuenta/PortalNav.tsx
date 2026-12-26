@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { LayoutDashboard, Package, UserRound, LogOut, Trophy, Images, Gift, Award } from "lucide-react";
+import { LayoutDashboard, Package, Heart, UserRound, LogOut, Trophy, Images, Gift, Award } from "lucide-react";
 
 const links = [
   { href: "/mi-cuenta", label: "Resumen", icon: LayoutDashboard },
   { href: "/mi-cuenta/pedidos", label: "Mis pedidos", icon: Package },
+  { href: "/mi-cuenta/favoritos", label: "Mis favoritos", icon: Heart },
   { href: "/mi-cuenta/misiones", label: "Misiones y recompensas", icon: Trophy },
   { href: "/mi-cuenta/fotos", label: "Mis fotos", icon: Images },
   { href: "/mi-cuenta/tarjeta", label: "Mi tarjeta", icon: Gift },

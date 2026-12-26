@@ -8,6 +8,7 @@ import type { CategoriaCatalogo } from "@/lib/catalogoCategoriasTypes";
 import ProductoFotoZoom from "@/components/ProductoFotoZoom";
 import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
+import FavoritoButton from "@/components/FavoritoButton";
 
 // Resalta la primera coincidencia de `consulta` dentro de `texto` (sin
 // distinguir mayúsculas/minúsculas), envolviéndola en <mark>.
@@ -28,9 +29,13 @@ function resaltar(texto: string, consulta: string) {
 export default function CatalogoLista({
   productos,
   categorias,
+  favoritos,
+  autenticado,
 }: {
   productos: Producto[];
   categorias: CategoriaCatalogo[];
+  favoritos: Set<string>;
+  autenticado: boolean;
 }) {
   const [busqueda, setBusqueda] = useState("");
 
@@ -91,6 +96,13 @@ export default function CatalogoLista({
                   seed={p.slug}
                   label={p.nombre}
                   className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105"
+                />
+                <FavoritoButton
+                  itemTipo="producto"
+                  itemId={p.slug}
+                  inicial={favoritos.has(p.slug)}
+                  autenticado={autenticado}
+                  className="absolute right-2 top-2 rounded-full bg-background/80 p-2 text-primary shadow-sm backdrop-blur transition-transform hover:scale-110"
                 />
                 <ProductoBadges esNuevo={p.esNuevo} esPopular={p.esPopular} />
               </div>

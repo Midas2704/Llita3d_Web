@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listarCategoriasPublicas } from "@/lib/catalogoCategorias";
 import { listarProductosTiendaPublico } from "@/lib/tienda";
+import { listarFavoritos } from "@/lib/favoritos";
 import { obtenerSesionCliente } from "@/lib/session";
 import { listarTarifasDinamicasVigentes } from "@/lib/tarifasDinamicas";
 import { buscarClientePorEmail } from "@/lib/clientes";
@@ -16,12 +17,14 @@ export const metadata = {
 };
 
 export default async function TiendaPage() {
-  const [productos, sesion, categorias, tarifasVigentes] = await Promise.all([
+  const [productos, sesion, categorias, favoritos, tarifasVigentes] = await Promise.all([
     listarProductosTiendaPublico(),
     obtenerSesionCliente(),
     listarCategoriasPublicas(),
+    listarFavoritos(),
     listarTarifasDinamicasVigentes(),
   ]);
+  const favoritosTienda = new Set(favoritos.filter((f) => f.itemTipo === "tienda").map((f) => f.itemId));
   const cliente = sesion ? await buscarClientePorEmail(sesion.email) : undefined;
 
   // De las tarifas vigentes solo nos interesa el recargo festivo que de
@@ -58,6 +61,7 @@ export default async function TiendaPage() {
         productos={productos}
         categorias={categorias}
         sesionActiva={Boolean(sesion)}
+        favoritos={favoritosTienda}
         descuentoClubPct={cliente?.descuentoEfectivoPct ?? 0}
       />
     </div>

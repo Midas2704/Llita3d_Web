@@ -484,6 +484,13 @@ export const actualizarMensajeBannerSchema = z.object({
 });
 export type ActualizarMensajeBannerInput = z.infer<typeof actualizarMensajeBannerSchema>;
 
+// Favoritos del cliente (/mi-cuenta/favoritos): catálogo, tienda o portafolio.
+export const agregarFavoritoSchema = z.object({
+  itemTipo: z.enum(["producto", "tienda", "portafolio"]),
+  itemId: z.string().trim().min(1).max(160),
+});
+export type AgregarFavoritoInput = z.infer<typeof agregarFavoritoSchema>;
+
 // Panel Drops (/admin/drops): drop semanal de edición limitada, implementado
 // completo pero desactivado por defecto (ver apps/api .../drops.py).
 export const crearDropSchema = z.object({

@@ -16,6 +16,7 @@ from app.api.v1 import (
     crm,
     drops,
     eventos,
+    favoritos,
     fidelizacion,
     finanzas,
     ia_diseno,
@@ -65,6 +66,7 @@ app.include_router(pedidos.router, prefix="/api/v1")
 app.include_router(submissions.router, prefix="/api/v1")
 app.include_router(calculadora.router, prefix="/api/v1")
 app.include_router(calificaciones.router, prefix="/api/v1")
+app.include_router(favoritos.router, prefix="/api/v1")
 app.include_router(portafolio.router, prefix="/api/v1")
 app.include_router(webhooks.router, prefix="/api/v1")
 app.include_router(catalogo.router, prefix="/api/v1")
