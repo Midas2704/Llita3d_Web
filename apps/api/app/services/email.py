@@ -141,34 +141,41 @@ def enviar_confirmacion_solicitud(email: str, nombre: str, referencia: str, tipo
     _enviar(email, f"Recibimos tu solicitud {referencia}", html)
 
 
-def enviar_cotizacion_lista(email: str, nombre: str, referencia: str, total: float) -> None:
+def _url_tracking(token_tracking: str) -> str:
+    return f"{settings.public_web_url}/pedido/{token_tracking}"
+
+
+def enviar_cotizacion_lista(
+    email: str, nombre: str, referencia: str, total: float, token_tracking: str
+) -> None:
     html = _plantilla(
         "Tu cotización está lista",
         [
             f"Hola {nombre}, tu pedido <strong>{referencia}</strong> ya tiene precio: "
             f"<strong>{_formato_clp(total)}</strong>.",
-            "Ingresa a tu cuenta para revisar el detalle y elegir cómo pagar.",
+            "Ingresa a tu cuenta para revisar el detalle y elegir cómo pagar, o sigue tu "
+            "pedido sin iniciar sesión con el link de abajo.",
         ],
-        cta_texto="Ver mi pedido",
-        cta_url=f"{settings.public_web_url}/mi-cuenta/pedidos",
+        cta_texto="Seguir mi pedido",
+        cta_url=_url_tracking(token_tracking),
     )
     _enviar(email, f"Tu cotización {referencia} está lista", html)
 
 
-def enviar_pago_confirmado(email: str, nombre: str, referencia: str) -> None:
+def enviar_pago_confirmado(email: str, nombre: str, referencia: str, token_tracking: str) -> None:
     html = _plantilla(
         "Pago confirmado",
         [
             f"Hola {nombre}, confirmamos el pago de tu pedido <strong>{referencia}</strong>.",
             "Tu pedido ya pasó a producción. Te avisaremos cuando esté listo.",
         ],
-        cta_texto="Ver mi pedido",
-        cta_url=f"{settings.public_web_url}/mi-cuenta/pedidos",
+        cta_texto="Seguir mi pedido",
+        cta_url=_url_tracking(token_tracking),
     )
     _enviar(email, f"Pago confirmado — pedido {referencia}", html)
 
 
-def enviar_pedido_listo(email: str, nombre: str, referencia: str) -> None:
+def enviar_pedido_listo(email: str, nombre: str, referencia: str, token_tracking: str) -> None:
     html = _plantilla(
         "Tu pedido está listo",
         [
@@ -176,6 +183,8 @@ def enviar_pedido_listo(email: str, nombre: str, referencia: str) -> None:
             "retiro o envío.",
             "Nos pondremos en contacto por WhatsApp para coordinar.",
         ],
+        cta_texto="Seguir mi pedido",
+        cta_url=_url_tracking(token_tracking),
     )
     _enviar(email, f"Tu pedido {referencia} está listo", html)
 
@@ -186,6 +195,7 @@ def enviar_envio_en_camino(
     referencia: str,
     transportista: str | None,
     tracking: str | None,
+    token_tracking: str,
 ) -> None:
     detalle = []
     if transportista:
@@ -195,6 +205,8 @@ def enviar_envio_en_camino(
     html = _plantilla(
         "Tu envío está en camino",
         [f"Hola {nombre}, tu pedido <strong>{referencia}</strong> ya va en camino.", *detalle],
+        cta_texto="Seguir mi pedido",
+        cta_url=_url_tracking(token_tracking),
     )
     _enviar(email, f"Tu pedido {referencia} va en camino", html)
 

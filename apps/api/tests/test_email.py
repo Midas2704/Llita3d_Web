@@ -47,7 +47,9 @@ def test_con_api_key_llama_a_resend_con_los_datos_correctos(monkeypatch: pytest.
 
     monkeypatch.setattr(httpx, "post", _post_falso)
 
-    email_service.enviar_pedido_listo("cliente@example.com", "Cliente Test", "SOL-20261220-ABCDE")
+    email_service.enviar_pedido_listo(
+        "cliente@example.com", "Cliente Test", "SOL-20261220-ABCDE", "11111111-1111-1111-1111-111111111111"
+    )
 
     assert capturado["url"] == "https://api.resend.com/emails"
     assert capturado["json"]["to"] == ["cliente@example.com"]
@@ -64,7 +66,9 @@ def test_fallo_de_red_no_propaga_excepcion(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(httpx, "post", _post_falla)
 
     # No debe lanzar: un email caído no puede tumbar el flujo que lo dispara.
-    email_service.enviar_pago_confirmado("cliente@example.com", "Cliente Test", "SOL-20261220-ABCDE")
+    email_service.enviar_pago_confirmado(
+        "cliente@example.com", "Cliente Test", "SOL-20261220-ABCDE", "11111111-1111-1111-1111-111111111111"
+    )
 
 
 def test_notificar_equipo_sin_correo_configurado_no_envia(monkeypatch: pytest.MonkeyPatch) -> None:
