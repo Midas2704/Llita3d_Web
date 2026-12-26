@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { useCart } from "@/components/carrito/CartContext";
 import PlaceholderImage from "@/components/PlaceholderImage";
@@ -12,6 +12,14 @@ export default function CarritoPage() {
   const { items, totalPrecio, actualizarCantidad, quitarItem, vaciarCarrito, listo } = useCart();
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [descuento, setDescuento] = useState<{ pct: number; tierNombre: string | null } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/mi-cuenta/descuento")
+      .then((r) => r.json())
+      .then((d) => setDescuento({ pct: d.descuentoEfectivoPct ?? 0, tierNombre: d.tierNombre ?? null }))
+      .catch(() => setDescuento(null));
+  }, []);
 
   async function irAlPago() {
     setProcesando(true);
@@ -121,10 +129,22 @@ export default function CarritoPage() {
               <span>Subtotal</span>
               <span>${totalPrecio.toLocaleString("es-CL")}</span>
             </div>
+            {!!descuento?.pct && descuento.pct > 0 && (
+              <div className="mt-2 flex items-center justify-between text-sm font-medium text-success">
+                <span>{descuento.tierNombre ? `Descuento Club ${descuento.tierNombre}` : "Descuento especial"}</span>
+                <span>-{descuento.pct}%</span>
+              </div>
+            )}
             <div className="mt-2 flex items-center justify-between text-lg font-bold">
               <span>Total</span>
-              <span className="text-primary">${totalPrecio.toLocaleString("es-CL")}</span>
+              <span className="text-primary">
+                $
+                {Math.round(totalPrecio * (1 - (descuento?.pct ?? 0) / 100)).toLocaleString("es-CL")}
+              </span>
             </div>
+            {!!descuento?.pct && descuento.pct > 0 && (
+              <p className="mt-1 text-xs text-muted-foreground">Tu descuento se aplica automáticamente al pagar.</p>
+            )}
             {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
             <button
               onClick={irAlPago}

@@ -10,6 +10,9 @@ export default function ConfiguracionPagosForm({ configInicial }: { configInicia
   );
   const [textoCondiciones, setTextoCondiciones] = useState(configInicial.textoCondicionesPago);
   const [pagoAlRecibir, setPagoAlRecibir] = useState(configInicial.pagoAlRecibirHabilitado);
+  const [cuotasHabilitado, setCuotasHabilitado] = useState(configInicial.cuotasHabilitado);
+  const [cuotasMontoMinimo, setCuotasMontoMinimo] = useState(String(configInicial.cuotasMontoMinimo));
+  const [cuotasMaximas, setCuotasMaximas] = useState(String(configInicial.cuotasMaximas));
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +31,9 @@ export default function ConfiguracionPagosForm({ configInicial }: { configInicia
           adelantoPedidoPersonalizadoPct: (Number(adelantoPct) || 0) / 100,
           textoCondicionesPago: textoCondiciones,
           pagoAlRecibirHabilitado: pagoAlRecibir,
+          cuotasHabilitado,
+          cuotasMontoMinimo: Number(cuotasMontoMinimo) || 0,
+          cuotasMaximas: Number(cuotasMaximas) || 2,
         }),
       });
       const data = await res.json();
@@ -109,6 +115,53 @@ export default function ConfiguracionPagosForm({ configInicial }: { configInicia
           />
           <span className="mt-1 block text-xs text-muted-foreground">
             Se muestra en el cotizador y en el checkout, antes de que el cliente pague.
+          </span>
+        </label>
+      </div>
+
+      <div className="space-y-4 border-t border-border pt-4">
+        <h3 className="font-semibold">Pago en cuotas (pedidos grandes)</h3>
+        <p className="text-xs text-muted-foreground">
+          Si el total de un pedido (con envío) supera el monto mínimo, el cliente puede elegir en el
+          checkout pagar completo o en 2-3 cuotas, en vez de hacerlo de una vez. Son cuotas manuales
+          coordinadas por WhatsApp/transferencia, no cuotas de tarjeta de crédito.
+        </p>
+
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={cuotasHabilitado}
+            onChange={(e) => setCuotasHabilitado(e.target.checked)}
+          />
+          Ofrecer pago en cuotas para pedidos grandes
+        </label>
+
+        <label className="block text-sm font-medium">
+          Monto mínimo del pedido para ofrecer cuotas (CLP)
+          <input
+            type="number"
+            min={0}
+            step="1000"
+            disabled={!cuotasHabilitado}
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30 disabled:opacity-60"
+            value={cuotasMontoMinimo}
+            onChange={(e) => setCuotasMontoMinimo(e.target.value)}
+          />
+        </label>
+
+        <label className="block text-sm font-medium">
+          Cuotas máximas a ofrecer
+          <select
+            disabled={!cuotasHabilitado}
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30 disabled:opacity-60"
+            value={cuotasMaximas}
+            onChange={(e) => setCuotasMaximas(e.target.value)}
+          >
+            <option value="2">2 cuotas</option>
+            <option value="3">3 cuotas</option>
+          </select>
+          <span className="mt-1 block text-xs text-muted-foreground">
+            El cliente puede elegir cualquier número de cuotas entre 2 y este tope.
           </span>
         </label>
       </div>

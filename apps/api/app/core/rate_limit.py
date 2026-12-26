@@ -100,6 +100,10 @@ class LimitadorGeneracionesIA:
 ia_diseno_limiter = LimitadorGeneracionesIA()
 
 # Mismo mecanismo de cupo por IP que ia_diseno_limiter, reutilizado para
+# limitar cuántas veces se puede pedir un link de recuperación de
+# contraseña (evita que alguien spamee de emails a una casilla ajena).
+recuperacion_password_limiter = LimitadorGeneracionesIA(max_generaciones=5, ventana=timedelta(hours=1))
+
 # limitar cuántas veces un cliente puede pedir que se reenvíe el email de
 # verificación (evita spamear su propia casilla si hace clic muchas veces).
 reenvio_verificacion_limiter = LimitadorGeneracionesIA(max_generaciones=3, ventana=timedelta(hours=1))

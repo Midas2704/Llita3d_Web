@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { obtenerSesionCliente } from "@/lib/session";
 import { listarPedidosDeCliente } from "@/lib/pedidos";
-import { obtenerMisReferidos } from "@/lib/clientes";
+import { buscarClientePorEmail, obtenerMisReferidos } from "@/lib/clientes";
 import EstadoBadge from "@/components/EstadoBadge";
 import RevealGrid from "@/components/RevealGrid";
 import CodigoReferido from "@/components/mi-cuenta/CodigoReferido";
@@ -12,6 +12,7 @@ export const metadata = { title: "Mi cuenta — Llita.3D" };
 export default async function MiCuentaPage() {
   const sesion = await obtenerSesionCliente();
   const pedidos = sesion ? await listarPedidosDeCliente(sesion.email) : [];
+  const cliente = sesion ? await buscarClientePorEmail(sesion.email) : undefined;
   const activos = pedidos.filter((p) => !["ENTREGADO", "CANCELADO"].includes(p.estado));
   const misReferidos = sesion ? await obtenerMisReferidos() : undefined;
 
@@ -23,6 +24,13 @@ export default async function MiCuentaPage() {
           ? "Todavía no tienes pedidos registrados."
           : `Tienes ${activos.length} pedido(s) en curso de un total de ${pedidos.length}.`}
       </p>
+
+      {!!cliente?.descuentoEfectivoPct && cliente.descuentoEfectivoPct > 0 && (
+        <p className="mt-3 inline-block rounded-lg bg-primary/10 px-4 py-2 text-sm font-medium text-primary">
+          {cliente.tier ? `Eres cliente ${cliente.tier.nombre}: ` : "Tienes un descuento especial: "}
+          {cliente.descuentoEfectivoPct}% de descuento en la tienda.
+        </p>
+      )}
 
       {pedidos.length === 0 ? (
         <Link
