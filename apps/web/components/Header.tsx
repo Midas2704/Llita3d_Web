@@ -27,6 +27,7 @@ const links: NavItem[] = [
     label: "Nosotros",
     children: [
       { href: "/nosotros", label: "Sobre nosotros" },
+      { href: "/eventos", label: "Eventos" },
       { href: "/contacto", label: "Contacto" },
     ],
   },

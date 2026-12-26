@@ -25,6 +25,7 @@ const EMPRESA = [
   { href: "/impresion-3d", label: "Impresión 3D" },
   { href: "/envios", label: "Cobertura de envíos" },
   { href: "/nosotros", label: "Nosotros" },
+  { href: "/eventos", label: "Eventos" },
   { href: "/contacto", label: "Contacto" },
   { href: "/#faq", label: "Preguntas frecuentes" },
   { href: "/condiciones-de-pago", label: "Condiciones de pago" },
