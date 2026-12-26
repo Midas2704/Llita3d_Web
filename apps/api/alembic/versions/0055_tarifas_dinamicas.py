@@ -6,8 +6,8 @@ ya tiene mucha carga agendada (cantidad de piezas, considerando que trofeos
 pesan más que medallas), o si la entrega cae en una fecha festiva (Navidad,
 Fiestas Patrias, Día de la Madre).
 
-Revision ID: 0035
-Revises: 0034
+Revision ID: 0055
+Revises: 0042
 Create Date: 2026-12-23
 
 """
@@ -20,8 +20,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0039"
-down_revision: Union[str, None] = "0038"
+revision: str = "0055"
+down_revision: Union[str, None] = "0042"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
