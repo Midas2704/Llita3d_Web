@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import Principal, get_current_cliente, get_current_principal, require_roles
 from app.api.v1.configuracion import obtener_configuracion_pagos
+from app.api.v1.puntos import acreditar_puntos_pedido, canjear_puntos
 from app.core.audit import registrar_auditoria
 from app.core.config import settings
 from app.core.push import enviar_push_cliente
@@ -57,6 +58,7 @@ from app.services.email import (
     enviar_pedido_listo,
     notificar_equipo_pago_confirmado,
 )
+from app.services.fidelizacion import acreditar_sello_pedido
 from app.services.mercadopago import MercadoPagoError, crear_preferencia
 from app.services.whatsapp import (
     enviar_whatsapp_cotizacion_lista,
@@ -254,6 +256,8 @@ def comprar_directo(
     antemano, así que el pedido nace directo en estado COTIZADO, listo para
     pagar (ver POST /pedidos/{id}/pago)."""
     _requerir_email_verificado(cliente)
+    if payload.puntosACanjear > cliente.puntos_saldo:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No tienes suficientes puntos disponibles.")
     referencia = _generar_referencia_pedido()
     total_bruto = round(payload.precioUnitario * payload.cantidad, 2)
     total, nota_descuento = _aplicar_descuento_cliente(cliente, total_bruto)
@@ -279,7 +283,17 @@ def comprar_directo(
             pedido_id=pedido.id, estado=EstadoPedido.SOLICITADO, nota="Compra inmediata desde /tienda."
         )
     )
-    nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".") + nota_descuento
+    if payload.puntosACanjear > 0:
+        descuento_puntos = canjear_puntos(db, cliente, pedido, payload.puntosACanjear)
+        pedido.total = max(0.0, round(pedido.total - descuento_puntos, 2))
+        db.add(
+            EventoHistorialPedido(
+                pedido_id=pedido.id,
+                estado=EstadoPedido.COTIZADO,
+                nota=f"Canje de {payload.puntosACanjear} puntos: -${descuento_puntos:,.0f}".replace(",", "."),
+            )
+        )
+    nota_cotizado = f"Precio fijo de tienda: ${pedido.total:,.0f}".replace(",", ".") + nota_descuento
     if descuento_aplicado:
         nota_cotizado += " (incluye 5% de descuento por referido)"
     db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
@@ -299,6 +313,8 @@ def comprar_carrito(
     del pedido quedan como resumen agregado para no romper las vistas que
     asumen un solo producto por pedido."""
     _requerir_email_verificado(cliente)
+    if payload.puntosACanjear > cliente.puntos_saldo:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No tienes suficientes puntos disponibles.")
     items = payload.items
     cantidad_total = sum(item.cantidad for item in items)
     if len(items) == 1:
@@ -351,7 +367,17 @@ def comprar_carrito(
             nota="Compra inmediata desde el carrito de /tienda.",
         )
     )
-    nota_cotizado = f"Precio fijo de tienda: ${total:,.0f}".replace(",", ".") + nota_descuento
+    if payload.puntosACanjear > 0:
+        descuento_puntos = canjear_puntos(db, cliente, pedido, payload.puntosACanjear)
+        pedido.total = max(0.0, round(pedido.total - descuento_puntos, 2))
+        db.add(
+            EventoHistorialPedido(
+                pedido_id=pedido.id,
+                estado=EstadoPedido.COTIZADO,
+                nota=f"Canje de {payload.puntosACanjear} puntos: -${descuento_puntos:,.0f}".replace(",", "."),
+            )
+        )
+    nota_cotizado = f"Precio fijo de tienda: ${pedido.total:,.0f}".replace(",", ".") + nota_descuento
     if descuento_aplicado:
         nota_cotizado += " (incluye 5% de descuento por referido)"
     db.add(EventoHistorialPedido(pedido_id=pedido.id, estado=EstadoPedido.COTIZADO, nota=nota_cotizado))
@@ -958,6 +984,7 @@ async def confirmar_pago(
     pago.nota_confirmacion = nota
     pago.comprobante_url = await _guardar_comprobante(comprobante)
     pedido.estado = _recalcular_estado_pago(pedido)
+    acreditar_puntos_pedido(db, pedido)
     evento = EventoHistorialPedido(pedido_id=pedido.id, estado=pedido.estado, nota=nota or "Pago confirmado.")
     db.add(evento)
     db.add(pedido)
@@ -1034,6 +1061,7 @@ async def registrar_pago_manual(
     pedido.pagos.append(pago)
     db.flush()
     pedido.estado = _recalcular_estado_pago(pedido)
+    acreditar_puntos_pedido(db, pedido)
     evento = EventoHistorialPedido(
         pedido_id=pedido.id,
         estado=pedido.estado,
@@ -1079,6 +1107,7 @@ def marcar_recibido(
     )
     db.add(pedido)
     db.commit()
+    acreditar_sello_pedido(db, pedido)
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 

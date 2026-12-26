@@ -307,8 +307,18 @@ export const comprarCarritoSchema = z.object({
       }),
     )
     .min(1, "El carrito está vacío."),
+  // Puntos del programa de fidelización (/mi-cuenta/puntos) a canjear como
+  // descuento en esta compra. Ver app.api.v1.puntos en apps/api.
+  puntosACanjear: z.coerce.number().int().min(0).optional(),
 });
 export type ComprarCarritoInput = z.infer<typeof comprarCarritoSchema>;
+
+export const actualizarConfiguracionPuntosSchema = z.object({
+  clpPorPunto: z.coerce.number({ message: "Ingresa un valor válido." }).positive(),
+  valorPuntoClp: z.coerce.number({ message: "Ingresa un valor válido." }).positive(),
+  activo: z.boolean(),
+});
+export type ActualizarConfiguracionPuntosInput = z.infer<typeof actualizarConfiguracionPuntosSchema>;
 
 // Gestión de productos de /admin/tienda.
 export const productoTiendaSchema = z.object({
@@ -473,6 +483,35 @@ export const actualizarMensajeBannerSchema = z.object({
   activo: z.boolean().optional(),
 });
 export type ActualizarMensajeBannerInput = z.infer<typeof actualizarMensajeBannerSchema>;
+
+// Tarjeta de fidelización (/admin/fidelizacion): config del programa de sellos.
+export const TIPOS_RECOMPENSA_FIDELIZACION = [
+  "DESCUENTO_10PCT",
+  "DESCUENTO_20PCT",
+  "ENVIO_GRATIS",
+  "MATERIAL_PREMIUM",
+  "PERSONALIZADO",
+] as const;
+
+export const configFidelizacionSchema = z.object({
+  activa: z.boolean(),
+  sellosParaRecompensa: z.coerce.number().int().min(1).max(100),
+  tipoRecompensa: z.enum(TIPOS_RECOMPENSA_FIDELIZACION),
+  descripcionRecompensa: z.string().trim().min(1, "Describe la recompensa.").max(500),
+  mostrarProgresoPublico: z.boolean(),
+});
+export type ConfigFidelizacionInput = z.infer<typeof configFidelizacionSchema>;
+
+export const ajustarSellosFidelizacionSchema = z.object({
+  delta: z.coerce.number().int().min(-1000).max(1000),
+  nota: z.string().trim().min(1, "Explica el motivo del ajuste.").max(300),
+});
+export type AjustarSellosFidelizacionInput = z.infer<typeof ajustarSellosFidelizacionSchema>;
+
+export const canjearRecompensaFidelizacionSchema = z.object({
+  numeroRecompensa: z.coerce.number().int().min(1),
+});
+export type CanjearRecompensaFidelizacionInput = z.infer<typeof canjearRecompensaFidelizacionSchema>;
 
 // Q&A de productos (/producto/[slug]): cualquiera pregunta sin login.
 export const crearPreguntaProductoSchema = z.object({
