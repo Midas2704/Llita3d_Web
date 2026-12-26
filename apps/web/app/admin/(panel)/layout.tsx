@@ -12,6 +12,7 @@ import AdminNav from "@/components/admin/AdminNav";
 const ROLES_PERMITIDOS = [
   "SUPERADMIN",
   "COMERCIAL",
+  "ATENCION_CLIENTE",
   "CRM",
   "PRODUCCION",
   "INVENTARIO",

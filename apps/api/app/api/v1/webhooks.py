@@ -80,7 +80,9 @@ async def webhook_mercadopago(request: Request, db: Session = Depends(get_db)) -
     db.commit()
 
     cliente = pago.pedido.cliente
-    enviar_pago_confirmado(cliente.email, cliente.nombre, pago.pedido.referencia)
+    enviar_pago_confirmado(
+        cliente.email, cliente.nombre, pago.pedido.referencia, str(pago.pedido.token_tracking)
+    )
     notificar_equipo_pago_confirmado(pago.pedido.referencia, cliente.nombre, pago.pedido.total)
 
     return {"recibido": True}

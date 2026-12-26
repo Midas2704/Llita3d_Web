@@ -2,8 +2,8 @@
 `misiones` (definición, creada por Jefa desde /admin/misiones) y
 `misiones_completadas` (misiones reclamadas/completadas por cada cliente).
 
-Revision ID: 0035
-Revises: 0034
+Revision ID: 0056
+Revises: 0045
 Create Date: 2026-12-23
 
 """
@@ -15,7 +15,7 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision: str = "0056"
-down_revision: Union[str, None] = "0042"
+down_revision: Union[str, None] = "0045"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

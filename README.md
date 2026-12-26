@@ -338,6 +338,36 @@ el script aunque la variable esté puesta. También se puede ver un resumen
 y el link directo a Google Analytics desde `/admin/reportes` (sección
 "Analítica web").
 
+### Notificaciones push del navegador (PWA, opcional)
+
+El cliente puede recibir un aviso del navegador cuando su pedido cambia de
+estado (cotización lista, en producción, listo, pago confirmado, etc.) sin
+depender de email ni WhatsApp. Apagado por defecto: sin las llaves VAPID, el
+botón "Activar notificaciones" de `/mi-cuenta/perfil` no aparece y
+`enviar_push_cliente()` (`apps/api/app/core/push.py`) solo loguea en consola.
+
+Para activarlo:
+
+1. Generar el par de llaves VAPID con `npx web-push generate-vapid-keys`
+   (no requiere cuenta ni credenciales externas).
+2. Pegar la llave privada en `VAPID_PRIVATE_KEY` (backend, nunca se envía al
+   navegador) y la pública en `VAPID_PUBLIC_KEY` y
+   `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (esta última se inyecta en el bundle del
+   navegador en build time, igual que `NEXT_PUBLIC_GA_MEASUREMENT_ID`: hace
+   falta reconstruir el contenedor `web`, no basta con cambiar el `.env` en
+   caliente).
+3. Ajustar `VAPID_CLAIMS_SUB` si se quiere otro contacto de abuso (por
+   defecto `mailto:contacto@llita3d.cl`).
+
+Piezas: `apps/web/app/manifest.ts` (manifest de la PWA) y
+`apps/web/public/sw.js` (service worker mínimo, solo recibe el push y abre
+`/mi-cuenta` al hacer clic; no cachea nada, así que no cambia el
+comportamiento normal del sitio sin conexión). La suscripción del navegador
+se guarda en la tabla `push_subscriptions` (`POST`/`DELETE
+/api/v1/clientes/push-subscription`); si el navegador reporta que una
+suscripción ya no es válida (410 Gone), queda marcada `activo=False` en vez
+de reintentarse.
+
 ### Docker de producción
 
 - `apps/api/Dockerfile.prod` y `apps/web/Dockerfile.prod` (build multi-stage,

@@ -11,6 +11,7 @@ from app.api.deps import Principal, get_current_cliente, get_current_principal, 
 from app.api.v1.configuracion import obtener_configuracion_pagos
 from app.core.audit import registrar_auditoria
 from app.core.config import settings
+from app.core.push import enviar_push_cliente
 from app.core.rate_limit import client_ip
 from app.db.base import get_db
 from app.models.comercial import (
@@ -30,7 +31,7 @@ from app.models.comercial import (
     ReferidoDescuento,
     TipoPago,
 )
-from app.models.logistica import TarifaEnvio
+from app.models.logistica import Envio, TarifaEnvio
 from app.models.rbac import RoleName, User
 from app.schemas.comercial import (
     ActualizarEnvioPedidoRequest,
@@ -47,6 +48,7 @@ from app.schemas.comercial import (
     OpcionesPagoResponse,
     OpcionPagoResponse,
     PedidoResponse,
+    PedidoTrackingResponse,
 )
 from app.services.email import (
     enviar_cotizacion_lista,
@@ -73,6 +75,29 @@ ROLES_GESTION_PEDIDOS = (
 )
 
 ROLES_ETIQUETAS_PEDIDOS = (RoleName.SUPERADMIN, RoleName.COMERCIAL, RoleName.CRM)
+
+
+# Texto de la notificación push por cada estado "informativo" para el
+# cliente (los que no tienen ya un mensaje más específico más abajo, como
+# el pago confirmado). Estados sin entrada acá no disparan push.
+TITULOS_PUSH_ESTADO: dict[EstadoPedido, str] = {
+    EstadoPedido.EN_COTIZACION: "Estamos cotizando tu pedido",
+    EstadoPedido.COTIZADO: "Tu cotización está lista",
+    EstadoPedido.RECHAZADO: "Tu solicitud fue rechazada",
+    EstadoPedido.EN_PRODUCCION: "Tu pedido entró en producción",
+    EstadoPedido.LISTO: "Tu pedido está listo",
+    EstadoPedido.ENTREGADO: "Tu pedido fue entregado",
+    EstadoPedido.CANCELADO: "Tu pedido fue cancelado",
+}
+
+
+def _notificar_cambio_estado_push(db: Session, pedido: Pedido) -> None:
+    titulo = TITULOS_PUSH_ESTADO.get(pedido.estado)
+    if titulo is None:
+        return
+    enviar_push_cliente(
+        db, pedido.cliente_id, titulo, f"Pedido {pedido.referencia}: {titulo.lower()}."
+    )
 
 
 def _query_base(db: Session):
@@ -325,6 +350,21 @@ def mias(
     return [PedidoResponse.from_model(p) for p in pedidos]
 
 
+@router.get("/track/{token}", response_model=PedidoTrackingResponse)
+def rastrear(token: str, db: Session = Depends(get_db)) -> PedidoTrackingResponse:
+    """Público, sin login: para el link que el cliente recibe por WhatsApp
+    o email. Solo expone estado/historial/envío, nunca email ni montos."""
+    try:
+        token_uuid = uuid.UUID(token)
+    except ValueError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+    pedido = db.scalar(_query_base(db).where(Pedido.token_tracking == token_uuid))
+    if pedido is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado.")
+    envio = db.scalar(select(Envio).where(Envio.pedido_id == pedido.id))
+    return PedidoTrackingResponse.from_model(pedido, envio)
+
+
 def _obtener_o_404(db: Session, pedido_id: str) -> Pedido:
     try:
         pid = uuid.UUID(pedido_id)
@@ -380,7 +420,11 @@ def actualizar_estado(
 
     if payload.estado == EstadoPedido.COTIZADO and pedido.total is not None:
         enviar_cotizacion_lista(
-            pedido.cliente.email, pedido.cliente.nombre, pedido.referencia, float(pedido.total)
+            pedido.cliente.email,
+            pedido.cliente.nombre,
+            pedido.referencia,
+            float(pedido.total),
+            str(pedido.token_tracking),
         )
         enviar_whatsapp_cotizacion_lista(
             pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia, float(pedido.total)
@@ -388,8 +432,11 @@ def actualizar_estado(
     elif payload.estado == EstadoPedido.EN_PRODUCCION:
         enviar_whatsapp_en_produccion(pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia)
     elif payload.estado == EstadoPedido.LISTO:
-        enviar_pedido_listo(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
+        enviar_pedido_listo(
+            pedido.cliente.email, pedido.cliente.nombre, pedido.referencia, str(pedido.token_tracking)
+        )
         enviar_whatsapp_pedido_listo(pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia)
+    _notificar_cambio_estado_push(db, pedido)
 
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
@@ -903,9 +950,14 @@ async def confirmar_pago(
         verificar_misiones_actividad(db, pedido.cliente_id)
     db.commit()
 
-    enviar_pago_confirmado(pedido.cliente.email, pedido.cliente.nombre, pedido.referencia)
+    enviar_pago_confirmado(
+        pedido.cliente.email, pedido.cliente.nombre, pedido.referencia, str(pedido.token_tracking)
+    )
     enviar_whatsapp_pago_confirmado(pedido.cliente.telefono, pedido.cliente.nombre, pedido.referencia)
     notificar_equipo_pago_confirmado(pedido.referencia, pedido.cliente.nombre, pedido.total)
+    enviar_push_cliente(
+        db, pedido.cliente_id, "Pago confirmado", f"Pedido {pedido.referencia}: recibimos tu pago."
+    )
 
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
@@ -979,6 +1031,9 @@ async def registrar_pago_manual(
     if pedido.estado in (EstadoPedido.PAGADO, EstadoPedido.PAGADO_COMPLETO):
         verificar_misiones_actividad(db, pedido.cliente_id)
     db.commit()
+    enviar_push_cliente(
+        db, pedido.cliente_id, "Pago registrado", f"Pedido {pedido.referencia}: registramos tu pago."
+    )
     return PedidoResponse.from_model(_obtener_o_404(db, pedido_id))
 
 
