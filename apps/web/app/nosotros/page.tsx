@@ -1,4 +1,5 @@
-import { Heart, Sparkles, Target, Users } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Heart, Images, Sparkles, Target, Users } from "lucide-react";
 import RevealGrid from "@/components/RevealGrid";
 import { obtenerNosotrosPublico, urlFotoMiembro } from "@/lib/nosotros";
 
@@ -108,6 +109,21 @@ export default async function NosotrosPage() {
           </RevealGrid>
         </section>
       )}
+
+      <section className="mt-16 rounded-2xl border border-primary/25 bg-primary/5 p-8 text-center">
+        <Images size={28} className="mx-auto text-primary" aria-hidden />
+        <h2 className="mt-3 text-xl font-bold">Conoce cómo lucen nuestras piezas en la vida real</h2>
+        <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
+          Nuestros propios clientes comparten fotos de sus piezas en contexto en nuestra galería.
+        </p>
+        <Link
+          href="/galeria"
+          className="group mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 hover:bg-primary-hover"
+        >
+          Ver galería de clientes
+          <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </Link>
+      </section>
     </div>
   );
 }

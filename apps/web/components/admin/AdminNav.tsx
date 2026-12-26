@@ -27,6 +27,7 @@ import {
   Tag,
   Radio,
   Info,
+  Images,
   MessageCircleQuestion,
   Crown,
   Palette,
@@ -81,6 +82,12 @@ const links = [
     href: "/admin/portafolio",
     label: "Portafolio",
     icon: Image,
+    roles: ["SUPERADMIN", "COMERCIAL", "MARKETING"],
+  },
+  {
+    href: "/admin/ugc",
+    label: "Galería de clientes",
+    icon: Images,
     roles: ["SUPERADMIN", "COMERCIAL", "MARKETING"],
   },
   {

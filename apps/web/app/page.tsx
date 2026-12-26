@@ -4,6 +4,7 @@ import { listarProductosPublico } from "@/lib/catalogo";
 import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
+import { listarFotosGaleria } from "@/lib/ugc";
 import { listarFaqPublico } from "@/lib/faq";
 import ProductoFoto from "@/components/ProductoFoto";
 import ProductoBadges from "@/components/ProductoBadges";
@@ -12,6 +13,7 @@ import Hero from "@/components/Hero";
 import Faq from "@/components/Faq";
 import PorQueElegirnos from "@/components/PorQueElegirnos";
 import Resenas from "@/components/Resenas";
+import GaleriaClientesStrip from "@/components/GaleriaClientesStrip";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { SITE_URL } from "@/lib/seo";
 
@@ -28,6 +30,7 @@ export default async function Home() {
   const recientes = portafolio.slice(0, 6);
   const calificaciones = await obtenerResumenCalificaciones();
   const resenas = await obtenerCalificacionesRecientes();
+  const fotosGaleria = await listarFotosGaleria();
   const marca = await obtenerConfiguracionMarca().catch(() => undefined);
   const categorias = await listarCategoriasPublicas();
   const preguntasFaq = await listarFaqPublico();
@@ -200,6 +203,8 @@ export default async function Home() {
       <PorQueElegirnos />
 
       <Resenas resenas={resenas} resumen={calificaciones} />
+
+      <GaleriaClientesStrip fotos={fotosGaleria} />
 
       <Faq preguntas={preguntasFaq} />
 

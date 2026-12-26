@@ -444,6 +444,28 @@ class CalificacionPedido(Base):
     pedido: Mapped[Pedido] = relationship(back_populates="calificacion")
 
 
+class FotoCliente(Base):
+    """Foto subida por un cliente desde /mi-cuenta mostrando su pieza en
+    contexto (galería UGC, /galeria). Requiere aprobación de Jefa
+    (`visible=False` por defecto) antes de aparecer en la web pública."""
+
+    __tablename__ = "fotos_clientes"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    cliente_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=False, index=True
+    )
+    pedido_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("pedidos.id"), nullable=True
+    )
+    foto_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    descripcion: Mapped[str] = mapped_column(String(280), default="")
+    visible: Mapped[bool] = mapped_column(default=False, nullable=False)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    cliente: Mapped[Cliente] = relationship()
+
+
 class ReferidoDescuento(Base):
     """Un registro por cada vez que se aplica el 5% de descuento por
     referido (ver DESCUENTO_REFERIDO_PCT): qué cliente lo ganó (referido_id),

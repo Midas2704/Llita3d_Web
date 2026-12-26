@@ -26,6 +26,7 @@ from app.api.v1 import (
     taller,
     tarifas,
     tiers,
+    ugc,
     webhooks,
 )
 from app.core.config import settings
@@ -45,6 +46,9 @@ app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads"
 
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(admin.router, prefix="/api/v1")
+# ugc.router declara rutas exactas bajo /clientes/mis-fotos; debe registrarse
+# antes que clientes.router para que no la capture GET/{cliente_id}.
+app.include_router(ugc.router, prefix="/api/v1")
 app.include_router(clientes.router, prefix="/api/v1")
 app.include_router(pedidos.router, prefix="/api/v1")
 app.include_router(submissions.router, prefix="/api/v1")
