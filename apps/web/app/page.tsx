@@ -5,8 +5,11 @@ import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { listarEventosPublicos } from "@/lib/eventos";
 import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
+import { obtenerConfigFidelizacionPublica, obtenerMiTarjeta } from "@/lib/fidelizacion";
+import { obtenerSesionCliente } from "@/lib/session";
 import { listarFaqPublico } from "@/lib/faq";
 import ProductoFoto from "@/components/ProductoFoto";
+import WidgetTarjetaFidelizacion from "@/components/WidgetTarjetaFidelizacion";
 import ProductoBadges from "@/components/ProductoBadges";
 import RevealGrid from "@/components/RevealGrid";
 import Hero from "@/components/Hero";
@@ -34,6 +37,10 @@ export default async function Home() {
   const eventos = await listarEventosPublicos();
   const proximoEvento = eventos.find((e) => e.tipo === "PROXIMO");
   const preguntasFaq = await listarFaqPublico();
+
+  const sesionCliente = await obtenerSesionCliente();
+  const configFidelizacion = sesionCliente ? await obtenerConfigFidelizacionPublica() : undefined;
+  const miTarjeta = configFidelizacion?.activa ? await obtenerMiTarjeta() : undefined;
 
   const nombreNegocio = marca?.nombreNegocio ?? "Llita.3D";
   const jsonLdLocalBusiness = {
@@ -86,6 +93,13 @@ export default async function Home() {
               }
         }
       />
+
+      {miTarjeta?.tieneTarjeta && (
+        <WidgetTarjetaFidelizacion
+          sellosActuales={miTarjeta.sellosActuales}
+          sellosParaRecompensa={miTarjeta.sellosParaRecompensa}
+        />
+      )}
 
       {proximoEvento && (
         <Link

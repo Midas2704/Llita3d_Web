@@ -66,6 +66,12 @@ const links = [
   { href: "/admin/bundles", label: "Packs", icon: Gift, roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/pedidos", label: "Pedidos", icon: ClipboardList, roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/clientes", label: "Clientes", icon: Users, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
+  {
+    href: "/admin/fidelizacion",
+    label: "Fidelización",
+    icon: Gift,
+    roles: ["SUPERADMIN", "COMERCIAL"],
+  },
   { href: "/admin/oportunidades", label: "Oportunidades", icon: Target, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
   { href: "/admin/puntos", label: "Puntos", icon: Award, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
   { href: "/admin/taller", label: "Taller", icon: Wrench, roles: ["SUPERADMIN", "PRODUCCION"] },
