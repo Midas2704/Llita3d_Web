@@ -15,6 +15,7 @@ const SERVICIOS = [
   { href: "/catalogo", label: "Catálogo" },
   { href: "/tienda", label: "Tienda" },
   { href: "/bundles", label: "Packs" },
+  { href: "/ofertas", label: "Ofertas" },
   { href: "/cotizar", label: "Cotizar" },
   { href: "/tarifas", label: "Tarifario" },
 ];
@@ -22,6 +23,7 @@ const SERVICIOS = [
 const EMPRESA = [
   { href: "/portafolio", label: "Portafolio" },
   { href: "/impresion-3d", label: "Impresión 3D" },
+  { href: "/envios", label: "Cobertura de envíos" },
   { href: "/nosotros", label: "Nosotros" },
   { href: "/contacto", label: "Contacto" },
   { href: "/#faq", label: "Preguntas frecuentes" },

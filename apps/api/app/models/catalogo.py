@@ -33,6 +33,10 @@ class ProductoCatalogo(Base):
     descuento_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
     descuento_volumen: Mapped[str] = mapped_column(String(300), nullable=False, default="")
     plazo_estimado: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    # Peso de referencia (impreso al 100% de escala) usado por el configurador
+    # en vivo de /producto/[slug] para estimar precio según escala elegida.
+    # Nullable: sin este dato el configurador no puede estimar y se usa precio_desde tal cual.
+    peso_base_gramos: Mapped[int | None] = mapped_column(Integer, nullable=True)
     imagenes: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, default=list)
     # Elegido a mano desde /admin/catalogo para la sección "Productos destacados" del home.
     destacado: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

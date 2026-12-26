@@ -14,6 +14,7 @@ const links: NavItem[] = [
   { href: "/catalogo", label: "Catálogo" },
   { href: "/tienda", label: "Tienda" },
   { href: "/bundles", label: "Packs" },
+  { href: "/ofertas", label: "Ofertas" },
   { href: "/portafolio", label: "Portafolio" },
   {
     label: "Servicios",
