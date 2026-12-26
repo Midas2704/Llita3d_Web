@@ -107,3 +107,7 @@ recuperacion_password_limiter = LimitadorGeneracionesIA(max_generaciones=5, vent
 # limitar cuántas veces un cliente puede pedir que se reenvíe el email de
 # verificación (evita spamear su propia casilla si hace clic muchas veces).
 reenvio_verificacion_limiter = LimitadorGeneracionesIA(max_generaciones=3, ventana=timedelta(hours=1))
+
+# Mismo mecanismo de cupo por IP, reutilizado para limitar cuántas preguntas
+# puede dejar una IP en /producto/[slug] (público, sin login) por día.
+preguntas_producto_limiter = LimitadorGeneracionesIA(max_generaciones=3, ventana=timedelta(days=1))

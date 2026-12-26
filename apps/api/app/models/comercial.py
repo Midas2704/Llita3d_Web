@@ -291,6 +291,11 @@ class Pedido(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
     referencia: Mapped[str] = mapped_column(String(40), unique=True, nullable=False, index=True)
+    # Token público para /pedido/[token]: separado del id para no depender
+    # de que el id (usado también en rutas de staff) sea el único secreto.
+    token_tracking: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), unique=True, nullable=False, default=_uuid, index=True
+    )
     cliente_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=False
     )
