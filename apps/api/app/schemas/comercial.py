@@ -287,6 +287,7 @@ class PedidoResponse(BaseModel):
     fechaEntregaDeseada: str | None = None
     recargoDinamicoPct: float | None = None
     recargoDinamicoDetalle: str | None = None
+    prioridad: int = 0
     etiquetas: list[str] = []
     creadoEn: datetime
     historial: list[EventoHistorialResponse]
@@ -346,6 +347,7 @@ class PedidoResponse(BaseModel):
                 float(pedido.recargo_dinamico_pct) if pedido.recargo_dinamico_pct is not None else None
             ),
             recargoDinamicoDetalle=pedido.recargo_dinamico_detalle,
+            prioridad=pedido.prioridad,
             etiquetas=list(pedido.etiquetas or []),
             creadoEn=pedido.created_at,
             historial=[EventoHistorialResponse.from_model(e) for e in pedido.historial],
@@ -414,6 +416,11 @@ class ActualizarEstadoPedidoRequest(BaseModel):
     total: float | None = Field(default=None, ge=0)
 
 
+class ActualizarPrioridadPedidoRequest(BaseModel):
+    # 0=normal, 1=urgente, 2=crítico.
+    prioridad: int = Field(ge=0, le=2)
+
+
 class ActualizarEtiquetasPedidoRequest(BaseModel):
     etiquetas: list[str] = Field(default_factory=list, max_length=20)
 
@@ -456,6 +463,9 @@ class CompraDirectaRequest(BaseModel):
     # Tarifas dinámicas (ver app.api.v1.tarifas_dinamicas): la tienda es
     # compra inmediata, así que no hay fecha de entrega que elegir; solo se
     # evalúa el recargo por fecha festiva, usando la fecha de hoy.
+    # Puntos del programa de fidelización que el cliente quiere canjear como
+    # descuento en esta compra (ver app.api.v1.puntos.canjear_puntos).
+    puntosACanjear: int = Field(default=0, ge=0)
     # Código de referido (opcional, ver programa de referidos). Si no se
     # envía pero el cliente ya tiene un referidor asignado desde el registro
     # y todavía no ha usado su descuento, se aplica igual.
@@ -471,6 +481,7 @@ class ItemCarritoRequest(BaseModel):
 
 class CompraCarritoRequest(BaseModel):
     items: list[ItemCarritoRequest] = Field(min_length=1)
+    puntosACanjear: int = Field(default=0, ge=0)
     codigoReferido: str | None = Field(default=None, max_length=20)
 
 

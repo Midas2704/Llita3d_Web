@@ -1,6 +1,10 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
+
+REDES_SOCIALES_PERMITIDAS = ("INSTAGRAM", "FACEBOOK", "TIKTOK", "TODAS")
+ESTADOS_POST_RRSS_PERMITIDOS = ("BORRADOR", "PROGRAMADO", "PUBLICADO", "OMITIDO")
 
 
 class TrabajoPortafolioResponse(BaseModel):
@@ -123,3 +127,48 @@ class ActualizarCampanaRequest(BaseModel):
     clientesAlcanzados: int | None = Field(default=None, ge=0)
     conversiones: int | None = Field(default=None, ge=0)
     notas: str | None = None
+
+
+class CaptionPortafolioResponse(BaseModel):
+    caption: str
+    generadoConIA: bool
+
+
+class PostRRSSResponse(BaseModel):
+    id: str
+    fechaProgramada: datetime
+    redSocial: str
+    texto: str
+    fotoUrl: str | None
+    estado: str
+    creadoEn: datetime
+    actualizadoEn: datetime
+
+    @classmethod
+    def from_model(cls, post) -> "PostRRSSResponse":
+        return cls(
+            id=str(post.id),
+            fechaProgramada=post.fecha_programada,
+            redSocial=post.red_social,
+            texto=post.texto,
+            fotoUrl=post.foto_url,
+            estado=post.estado,
+            creadoEn=post.created_at,
+            actualizadoEn=post.updated_at,
+        )
+
+
+class CrearPostRRSSRequest(BaseModel):
+    fechaProgramada: datetime
+    redSocial: Literal["INSTAGRAM", "FACEBOOK", "TIKTOK", "TODAS"] = "TODAS"
+    texto: str = Field(min_length=2, max_length=2000)
+    fotoUrl: str | None = Field(default=None, max_length=500)
+    estado: Literal["BORRADOR", "PROGRAMADO", "PUBLICADO", "OMITIDO"] = "BORRADOR"
+
+
+class ActualizarPostRRSSRequest(BaseModel):
+    fechaProgramada: datetime | None = None
+    redSocial: Literal["INSTAGRAM", "FACEBOOK", "TIKTOK", "TODAS"] | None = None
+    texto: str | None = Field(default=None, min_length=2, max_length=2000)
+    fotoUrl: str | None = None
+    estado: Literal["BORRADOR", "PROGRAMADO", "PUBLICADO", "OMITIDO"] | None = None

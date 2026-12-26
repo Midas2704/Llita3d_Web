@@ -170,6 +170,7 @@ export type Pedido = {
   fechaEntregaDeseada?: string | null;
   recargoDinamicoPct?: number | null;
   recargoDinamicoDetalle?: string | null;
+  prioridad: number;
   etiquetas?: string[];
   creadoEn: string;
   historial: EventoHistorial[];
