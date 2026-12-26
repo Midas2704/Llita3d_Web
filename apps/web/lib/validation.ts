@@ -62,6 +62,17 @@ export const registroClienteSchema = z.object({
 });
 export type RegistroClienteInput = z.infer<typeof registroClienteSchema>;
 
+export const recuperarPasswordSchema = z.object({
+  email: z.string().trim().email("Ingresa un correo válido."),
+});
+export type RecuperarPasswordInput = z.infer<typeof recuperarPasswordSchema>;
+
+export const nuevaPasswordSchema = z.object({
+  token: z.string().min(1, "Falta el token de recuperación."),
+  password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres.").max(100),
+});
+export type NuevaPasswordInput = z.infer<typeof nuevaPasswordSchema>;
+
 export const perfilClienteSchema = z.object({
   nombre: z.string().trim().min(2, "Ingresa tu nombre completo.").max(120),
   telefono: z.string().trim().min(6, "Ingresa un teléfono de contacto válido.").max(30),

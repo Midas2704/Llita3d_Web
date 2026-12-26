@@ -92,6 +92,25 @@ export async function loginCliente(email: string, password: string): Promise<Cli
   return cliente;
 }
 
+// Siempre responde con el mismo mensaje exista o no el correo (evita revelar
+// qué correos tienen cuenta). `token` solo viene presente cuando el backend
+// no tiene un proveedor de email configurado (desarrollo/pruebas).
+export async function solicitarRecuperacionPassword(
+  email: string,
+): Promise<{ mensaje: string; token?: string }> {
+  return apiFetch<{ mensaje: string; token?: string }>("/clientes/recuperar-contrasena", {
+    method: "POST",
+    body: { email },
+  });
+}
+
+export async function restablecerPassword(token: string, password: string): Promise<void> {
+  await apiFetch<void>("/clientes/nueva-contrasena", {
+    method: "POST",
+    body: { token, password },
+  });
+}
+
 // `email` se ignora: siempre actualiza el perfil del dueño del token de sesión.
 export async function actualizarPerfilCliente(
   _email: string,

@@ -21,6 +21,23 @@ class LoginClienteRequest(BaseModel):
     password: str = Field(min_length=1)
 
 
+class RecuperarPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class RecuperarPasswordResponse(BaseModel):
+    mensaje: str
+    # Solo presente cuando no hay proveedor de email configurado (desarrollo
+    #/pruebas): en producción, con SMTP configurado, siempre es None y el
+    # link llega por correo.
+    token: str | None = None
+
+
+class NuevaPasswordRequest(BaseModel):
+    token: str = Field(min_length=1)
+    password: str = Field(min_length=6, max_length=100)
+
+
 class ActualizarPerfilClienteRequest(BaseModel):
     nombre: str = Field(min_length=2, max_length=120)
     telefono: str = Field(min_length=6, max_length=30)

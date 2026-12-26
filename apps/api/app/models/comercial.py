@@ -164,6 +164,23 @@ class Cliente(Base):
     pedidos: Mapped[list["Pedido"]] = relationship(back_populates="cliente")
 
 
+class TokenRecuperacionPassword(Base):
+    """Token de un solo uso para el flujo "olvidé mi contraseña" de clientes.
+    Se guarda el hash SHA-256 del token (app.core.security.hash_token),
+    nunca el valor en texto plano que recibe el cliente por email."""
+
+    __tablename__ = "tokens_recuperacion_password"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    cliente_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    expira_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    usado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class Pedido(Base):
     __tablename__ = "pedidos"
 

@@ -67,6 +67,11 @@ export default function LoginForm() {
           onChange={(password) => setForm({ ...form, password })}
         />
       </label>
+      <p className="text-right text-sm">
+        <Link href="/mi-cuenta/recuperar-contrasena" className="font-semibold text-primary hover:underline">
+          ¿Olvidaste tu contraseña?
+        </Link>
+      </p>
       <button
         type="submit"
         disabled={enviando}
