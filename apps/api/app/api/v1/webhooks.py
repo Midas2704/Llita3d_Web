@@ -11,6 +11,7 @@ from app.models.audit import AuditLog
 from app.models.comercial import EstadoPedido, EventoHistorialPedido, PagoPedido
 from app.services.email import enviar_pago_confirmado, notificar_equipo_pago_confirmado
 from app.services.mercadopago import MercadoPagoError, obtener_pago, verificar_firma_webhook
+from app.services.misiones import verificar_misiones_actividad
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
@@ -74,6 +75,8 @@ async def webhook_mercadopago(request: Request, db: Session = Depends(get_db)) -
             ip=client_ip(request),
         )
     )
+    if pago.pedido.estado in (EstadoPedido.PAGADO, EstadoPedido.PAGADO_COMPLETO):
+        verificar_misiones_actividad(db, pago.pedido.cliente_id)
     db.commit()
 
     cliente = pago.pedido.cliente

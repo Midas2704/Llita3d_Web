@@ -19,6 +19,7 @@ from app.api.v1 import (
     logistica,
     marca,
     marketing,
+    misiones,
     nosotros,
     pedidos,
     portafolio,
@@ -45,6 +46,10 @@ app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads"
 
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(admin.router, prefix="/api/v1")
+# misiones.router define rutas literales bajo /clientes/misiones/...: debe
+# registrarse antes que clientes.router, que tiene rutas dinámicas como
+# GET /clientes/{cliente_id} que de otro modo las capturarían primero.
+app.include_router(misiones.router, prefix="/api/v1")
 app.include_router(clientes.router, prefix="/api/v1")
 app.include_router(pedidos.router, prefix="/api/v1")
 app.include_router(submissions.router, prefix="/api/v1")
