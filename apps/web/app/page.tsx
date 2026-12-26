@@ -4,6 +4,9 @@ import { listarProductosPublico } from "@/lib/catalogo";
 import { listarPortafolioPublico, urlImagenPortafolio } from "@/lib/portafolio";
 import { obtenerCalificacionesRecientes, obtenerResumenCalificaciones } from "@/lib/calificaciones";
 import { obtenerConfiguracionMarca } from "@/lib/marca";
+import { obtenerDropActivo } from "@/lib/drops";
+import { obtenerSesionCliente } from "@/lib/session";
+import DropSemanal from "@/components/DropSemanal";
 import { listarFaqPublico } from "@/lib/faq";
 import ProductoFoto from "@/components/ProductoFoto";
 import ProductoBadges from "@/components/ProductoBadges";
@@ -30,6 +33,8 @@ export default async function Home() {
   const resenas = await obtenerCalificacionesRecientes();
   const marca = await obtenerConfiguracionMarca().catch(() => undefined);
   const categorias = await listarCategoriasPublicas();
+  const dropActivo = await obtenerDropActivo().catch(() => undefined);
+  const sesionCliente = dropActivo ? await obtenerSesionCliente() : null;
   const preguntasFaq = await listarFaqPublico();
 
   const nombreNegocio = marca?.nombreNegocio ?? "Llita.3D";
@@ -83,6 +88,10 @@ export default async function Home() {
               }
         }
       />
+
+      {/* Drop semanal de edición limitada: solo se muestra si Jefa activó
+          uno desde /admin/drops (desactivado por defecto). */}
+      {dropActivo && <DropSemanal drop={dropActivo} sesionActiva={Boolean(sesionCliente)} />}
 
       {hayOfertas && (
         <section className="mx-auto max-w-6xl px-4 pt-12">
