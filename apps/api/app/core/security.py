@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 from datetime import datetime, timedelta, timezone
 
 from argon2 import PasswordHasher
@@ -7,6 +9,19 @@ from jose import JWTError, jwt
 from app.core.config import settings
 
 _hasher = PasswordHasher()
+
+
+def generar_token_recuperacion() -> str:
+    """Token de un solo uso enviado al cliente (URL de recuperación)."""
+    return secrets.token_urlsafe(32)
+
+
+def hash_token(token: str) -> str:
+    """Hash determinístico (no reversible) para guardar en la base de datos
+    en vez del token en texto plano. No usa argon2 porque el token ya es
+    aleatorio de alta entropía: no hace falta un hash costoso para evitar
+    fuerza bruta, solo evitar que una fuga de la tabla exponga el token."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def hash_password(raw_password: str) -> str:

@@ -10,6 +10,11 @@ export type ConfiguracionPagos = {
   adelantoPedidoPersonalizadoPct: number;
   textoCondicionesPago: string;
   pagoAlRecibirHabilitado: boolean;
+  // Pago en cuotas para pedidos grandes: el cliente puede elegir pagar en
+  // 2-cuotasMaximas cuotas en el checkout si el total supera el mínimo.
+  cuotasHabilitado: boolean;
+  cuotasMontoMinimo: number;
+  cuotasMaximas: number;
 };
 
 export async function obtenerConfiguracionPagos(): Promise<ConfiguracionPagos | undefined> {

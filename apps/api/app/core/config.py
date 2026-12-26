@@ -66,5 +66,9 @@ class Settings(BaseSettings):
     def ia_diseno_habilitada(self) -> bool:
         return bool(self.openai_api_key)
 
+    @property
+    def email_habilitado(self) -> bool:
+        return bool(self.resend_api_key)
+
 
 settings = Settings()

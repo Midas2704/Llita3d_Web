@@ -19,6 +19,7 @@ import {
   BarChart3,
   ShieldCheck,
   Store,
+  Gift,
   LogOut,
   Image,
   Settings,
@@ -26,6 +27,9 @@ import {
   Radio,
   Info,
   Trophy,
+  Crown,
+  Palette,
+  FileText,
 } from "lucide-react";
 
 // E03 CRM: "Clientes" y "Oportunidades" son visibles para SUPERADMIN, COMERCIAL y CRM.
@@ -50,6 +54,7 @@ const links = [
   { href: "/admin/catalogo", label: "Catálogo", icon: Package, roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/tarifas", label: "Tarifario", icon: Tag, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
   { href: "/admin/tienda", label: "Tienda", icon: Store, roles: ["SUPERADMIN", "COMERCIAL"] },
+  { href: "/admin/bundles", label: "Packs", icon: Gift, roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/pedidos", label: "Pedidos", icon: ClipboardList, roles: ["SUPERADMIN", "COMERCIAL"] },
   { href: "/admin/clientes", label: "Clientes", icon: Users, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
   { href: "/admin/oportunidades", label: "Oportunidades", icon: Target, roles: ["SUPERADMIN", "COMERCIAL", "CRM"] },
@@ -89,6 +94,24 @@ const links = [
     href: "/admin/configuracion",
     label: "Configuración",
     icon: Settings,
+    roles: ["SUPERADMIN"],
+  },
+  {
+    href: "/admin/configuracion/marca",
+    label: "Marca",
+    icon: Palette,
+    roles: ["SUPERADMIN"],
+  },
+  {
+    href: "/admin/configuracion/terminos",
+    label: "Términos y condiciones",
+    icon: FileText,
+    roles: ["SUPERADMIN"],
+  },
+  {
+    href: "/admin/configuracion/tiers",
+    label: "Tiers de clientes",
+    icon: Crown,
     roles: ["SUPERADMIN"],
   },
 ];
