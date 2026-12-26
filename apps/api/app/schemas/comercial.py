@@ -222,6 +222,21 @@ class CalificacionResponse(BaseModel):
         )
 
 
+class CuotaResponse(BaseModel):
+    numero: int
+    monto: float
+    vencimiento: datetime
+    # Calculado (no es una columna, ver CuotaPedido): True si lo ya pagado
+    # del pedido cubre el acumulado de cuotas hasta esta.
+    pagada: bool
+
+    @classmethod
+    def from_model(cls, cuota, pagada: bool) -> "CuotaResponse":
+        return cls(
+            numero=cuota.numero, monto=float(cuota.monto), vencimiento=cuota.vencimiento, pagada=pagada
+        )
+
+
 class ItemPedidoResponse(BaseModel):
     productoSlug: str
     productoNombre: str
@@ -268,6 +283,9 @@ class PedidoResponse(BaseModel):
     saldoPendiente: float | None = None
     calificacion: CalificacionResponse | None = None
     items: list[ItemPedidoResponse] = []
+    # Plan de pago en cuotas (ver CuotaPedido), vacío si el cliente no eligió
+    # pagar en cuotas.
+    cuotas: list[CuotaResponse] = []
 
     @classmethod
     def from_model(cls, pedido) -> "PedidoResponse":
@@ -281,6 +299,13 @@ class PedidoResponse(BaseModel):
         total_con_envio = (
             float(pedido.total) + float(pedido.costo_envio or 0) if pedido.total is not None else None
         )
+        cuotas_respuesta: list[CuotaResponse] = []
+        acumulado_cuotas = 0.0
+        for cuota in sorted(pedido.cuotas, key=lambda c: c.numero):
+            acumulado_cuotas = round(acumulado_cuotas + float(cuota.monto), 2)
+            cuotas_respuesta.append(
+                CuotaResponse.from_model(cuota, pagada=acumulado_cuotas <= total_pagado + 0.01)
+            )
         return cls(
             id=str(pedido.id),
             referencia=pedido.referencia,
@@ -306,6 +331,7 @@ class PedidoResponse(BaseModel):
                 CalificacionResponse.from_model(pedido.calificacion) if pedido.calificacion else None
             ),
             items=[ItemPedidoResponse.from_model(i) for i in pedido.items],
+            cuotas=cuotas_respuesta,
         )
 
 
@@ -387,15 +413,32 @@ class OpcionPagoResponse(BaseModel):
 
 class OpcionesPagoResponse(BaseModel):
     # Etapa que se está pagando ahora: ADELANTO/SALDO (pedido personalizado,
-    # ver OrigenPedido) o COMPLETO (tienda, o pedido personalizado antiguo
-    # de 1 sola etapa). totalBase es el monto de ESTA etapa (ya viene con el
-    # envío incluido cuando corresponde); totalPedido es el total completo
-    # del pedido, para mostrar "adelanto de $X sobre $Y".
+    # ver OrigenPedido), CUOTA (plan de cuotas, ver CuotaPedido) o COMPLETO
+    # (tienda, o pedido sin plan de cuotas). totalBase es el monto de ESTA
+    # etapa (ya viene con el envío incluido cuando corresponde); totalPedido
+    # es el total completo del pedido, para mostrar "adelanto de $X sobre $Y".
     etapa: TipoPago
     totalBase: float
     totalPedido: float
     descuentoTransferenciaPct: float
     opciones: list[OpcionPagoResponse]
+    # Solo si etapa == CUOTA: qué cuota del plan es esta y cuántas hay en total.
+    cuotaNumero: int | None = None
+    cuotasTotal: int | None = None
+
+
+class ElegibilidadCuotasResponse(BaseModel):
+    """Si este pedido puede ofrecer pago en cuotas en el checkout (total con
+    envío ya conocido y por encima del mínimo configurado) y qué opciones
+    de número de cuotas mostrar."""
+
+    elegible: bool
+    cuotasMinimas: int = 2
+    cuotasMaximas: int
+
+
+class CrearPlanCuotasRequest(BaseModel):
+    numeroCuotas: int = Field(ge=2, le=12)
 
 
 class MercadoPagoPreferenceResponse(BaseModel):

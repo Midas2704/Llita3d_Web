@@ -328,8 +328,17 @@ export const configuracionPagosSchema = z.object({
   adelantoPedidoPersonalizadoPct: z.coerce.number().min(0).max(1),
   textoCondicionesPago: z.string().trim().min(1, "Escribe el texto de condiciones de pago.").max(2000),
   pagoAlRecibirHabilitado: z.boolean(),
+  cuotasHabilitado: z.boolean(),
+  cuotasMontoMinimo: z.coerce.number().min(0),
+  cuotasMaximas: z.coerce.number().int().min(2).max(12),
 });
 export type ConfiguracionPagosInput = z.infer<typeof configuracionPagosSchema>;
+
+// Elegir plan de pago en cuotas (checkout, pedidos grandes).
+export const crearPlanCuotasSchema = z.object({
+  numeroCuotas: z.coerce.number().int().min(2).max(12),
+});
+export type CrearPlanCuotasInput = z.infer<typeof crearPlanCuotasSchema>;
 
 // Términos y condiciones (/admin/configuracion/terminos).
 export const terminosCondicionesSchema = z.object({
