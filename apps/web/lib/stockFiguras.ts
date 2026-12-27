@@ -16,7 +16,11 @@ export type { MovimientoStockFigura, StockFigura, TipoMovimientoStockFigura };
 export async function listarStockFiguras(): Promise<StockFigura[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<StockFigura[]>("/stock-figuras", { token });
+  try {
+    return await apiFetch<StockFigura[]>("/stock-figuras", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function listarAlertasStockFiguras(): Promise<StockFigura[]> {

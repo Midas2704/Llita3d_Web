@@ -8,7 +8,11 @@ export type { PostRRSS };
 export async function listarPostsRrss(): Promise<PostRRSS[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<PostRRSS[]>("/marketing/posts-rrss", { token });
+  try {
+    return await apiFetch<PostRRSS[]>("/marketing/posts-rrss", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function listarPostsRrssPendientesHoy(): Promise<PostRRSS[]> {

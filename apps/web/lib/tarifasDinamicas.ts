@@ -16,7 +16,11 @@ export type { NuevaTarifaDinamica, RecargoCalculado, TarifaDinamica };
 export async function listarTarifasDinamicasAdmin(): Promise<TarifaDinamica[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<TarifaDinamica[]>("/tarifas-dinamicas", { token });
+  try {
+    return await apiFetch<TarifaDinamica[]>("/tarifas-dinamicas", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function listarTarifasDinamicasVigentes(): Promise<TarifaDinamica[]> {

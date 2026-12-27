@@ -15,11 +15,19 @@ export type TarifaEnvio = {
 export async function listarTarifasEnvio(): Promise<TarifaEnvio[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<TarifaEnvio[]>("/envios/tarifas", { token });
+  try {
+    return await apiFetch<TarifaEnvio[]>("/envios/tarifas", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function listarTarifasEnvioActivas(): Promise<TarifaEnvio[]> {
-  return apiFetch<TarifaEnvio[]>("/envios/tarifas-activas");
+  try {
+    return await apiFetch<TarifaEnvio[]>("/envios/tarifas-activas");
+  } catch {
+    return [];
+  }
 }
 
 export async function crearTarifaEnvio(datos: {

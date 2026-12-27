@@ -32,10 +32,14 @@ export async function listarPedidos(
 ): Promise<Pedido[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<Pedido[]>("/pedidos", {
-    token,
-    params: { etiqueta: etiqueta || undefined, orden_por: ordenPor },
-  });
+  try {
+    return await apiFetch<Pedido[]>("/pedidos", {
+      token,
+      params: { etiqueta: etiqueta || undefined, orden_por: ordenPor },
+    });
+  } catch {
+    return [];
+  }
 }
 
 // Se usa tanto desde el panel admin (viendo los pedidos de un cliente
@@ -43,14 +47,18 @@ export async function listarPedidos(
 // propios, con sesión de cliente): se intenta con la sesión que haya activa.
 export async function listarPedidosDeCliente(email: string): Promise<Pedido[]> {
   const staffToken = await obtenerTokenStaff();
-  if (staffToken) {
-    return apiFetch<Pedido[]>("/pedidos", { token: staffToken, params: { cliente_email: email } });
+  try {
+    if (staffToken) {
+      return await apiFetch<Pedido[]>("/pedidos", { token: staffToken, params: { cliente_email: email } });
+    }
+    const clienteToken = await obtenerTokenCliente();
+    if (clienteToken) {
+      return await apiFetch<Pedido[]>("/pedidos/mias", { token: clienteToken });
+    }
+    return [];
+  } catch {
+    return [];
   }
-  const clienteToken = await obtenerTokenCliente();
-  if (clienteToken) {
-    return apiFetch<Pedido[]>("/pedidos/mias", { token: clienteToken });
-  }
-  return [];
 }
 
 export async function obtenerPedido(id: string): Promise<Pedido | undefined> {

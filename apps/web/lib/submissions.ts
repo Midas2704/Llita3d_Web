@@ -38,7 +38,11 @@ export async function crearMensajeContacto(datos: Record<string, unknown>): Prom
 export async function listarSubmissions(): Promise<Submission[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<Submission[]>("/submissions", { token });
+  try {
+    return await apiFetch<Submission[]>("/submissions", { token });
+  } catch {
+    return [];
+  }
 }
 
 // El staff sube un mockup/preview del diseño (desde /admin/solicitudes) para

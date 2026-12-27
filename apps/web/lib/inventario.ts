@@ -12,7 +12,11 @@ export type { ItemInventario, MaterialFilamento };
 export async function listarInventario(): Promise<ItemInventario[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<ItemInventario[]>("/inventario", { token });
+  try {
+    return await apiFetch<ItemInventario[]>("/inventario", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function obtenerItemInventario(id: string): Promise<ItemInventario | undefined> {

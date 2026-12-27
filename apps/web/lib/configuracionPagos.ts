@@ -20,7 +20,11 @@ export type ConfiguracionPagos = {
 export async function obtenerConfiguracionPagos(): Promise<ConfiguracionPagos | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;
-  return apiFetch<ConfiguracionPagos>("/configuracion/pagos", { token });
+  try {
+    return await apiFetch<ConfiguracionPagos>("/configuracion/pagos", { token });
+  } catch {
+    return undefined;
+  }
 }
 
 export async function actualizarConfiguracionPagos(

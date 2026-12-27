@@ -22,7 +22,11 @@ export async function obtenerDropActivo(): Promise<Drop | undefined> {
 export async function listarDropsAdmin(): Promise<Drop[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<Drop[]>("/admin/drops", { token });
+  try {
+    return await apiFetch<Drop[]>("/admin/drops", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function crearDrop(datos: {

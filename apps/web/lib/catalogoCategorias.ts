@@ -10,13 +10,21 @@ export type { CategoriaCatalogo, NuevaCategoriaCatalogo };
 // editar, reordenar o eliminar (ver apps/api/app/api/v1/catalogo.py).
 
 export async function listarCategoriasPublicas(): Promise<CategoriaCatalogo[]> {
-  return apiFetch<CategoriaCatalogo[]>("/catalogo/categorias");
+  try {
+    return await apiFetch<CategoriaCatalogo[]>("/catalogo/categorias");
+  } catch {
+    return [];
+  }
 }
 
 export async function listarCategoriasAdmin(): Promise<CategoriaCatalogo[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<CategoriaCatalogo[]>("/catalogo/categorias/admin", { token });
+  try {
+    return await apiFetch<CategoriaCatalogo[]>("/catalogo/categorias/admin", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function crearCategoria(

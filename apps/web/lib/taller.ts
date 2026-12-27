@@ -25,7 +25,11 @@ export type { EstadoOrdenTaller, EventoOrdenTaller, Impresora, OrdenTaller };
 export async function listarOrdenesTaller(): Promise<OrdenTaller[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<OrdenTaller[]>("/taller", { token });
+  try {
+    return await apiFetch<OrdenTaller[]>("/taller", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function obtenerOrdenTaller(id: string): Promise<OrdenTaller | undefined> {
@@ -42,10 +46,14 @@ export async function obtenerOrdenTaller(id: string): Promise<OrdenTaller | unde
 export async function obtenerOrdenTallerDePedido(pedidoId: string): Promise<OrdenTaller | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;
-  const orden = await apiFetch<OrdenTaller | null>(`/taller/pedido/${encodeURIComponent(pedidoId)}`, {
-    token,
-  });
-  return orden ?? undefined;
+  try {
+    const orden = await apiFetch<OrdenTaller | null>(`/taller/pedido/${encodeURIComponent(pedidoId)}`, {
+      token,
+    });
+    return orden ?? undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 // Cola por máquina (EN_COLA/IMPRIMIENDO de esa impresora, ordenadas según

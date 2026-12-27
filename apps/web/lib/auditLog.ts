@@ -24,8 +24,12 @@ export type AuditLogPagina = {
 export async function listarAuditLog(page: number = 1): Promise<AuditLogPagina> {
   const token = await obtenerTokenStaff();
   if (!token) return { total: 0, page, pageSize: 20, items: [] };
-  return apiFetch<AuditLogPagina>("/admin/audit-log", {
-    token,
-    params: { page: String(page), page_size: "20" },
-  });
+  try {
+    return await apiFetch<AuditLogPagina>("/admin/audit-log", {
+      token,
+      params: { page: String(page), page_size: "20" },
+    });
+  } catch {
+    return { total: 0, page, pageSize: 20, items: [] };
+  }
 }

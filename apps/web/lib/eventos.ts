@@ -12,7 +12,11 @@ export { urlEmbedVideo, urlImagenEvento };
 export type { Evento, FotoGaleria, TipoEvento };
 
 export async function listarEventosPublicos(): Promise<Evento[]> {
-  return apiFetch<Evento[]>("/eventos/publicos");
+  try {
+    return await apiFetch<Evento[]>("/eventos/publicos");
+  } catch {
+    return [];
+  }
 }
 
 export async function obtenerEventoPublico(id: string): Promise<Evento | undefined> {
@@ -26,7 +30,11 @@ export async function obtenerEventoPublico(id: string): Promise<Evento | undefin
 export async function listarEventosAdmin(): Promise<Evento[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<Evento[]>("/eventos/admin", { token });
+  try {
+    return await apiFetch<Evento[]>("/eventos/admin", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function crearEvento(datos: {

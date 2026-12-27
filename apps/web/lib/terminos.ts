@@ -10,9 +10,21 @@ export type TerminosCondiciones = {
   politicaDevoluciones: string;
 };
 
+const TERMINOS_VACIOS: TerminosCondiciones = {
+  condicionesGenerales: "",
+  plazosEntrega: "",
+  condicionesPago: "",
+  cancelaciones: "",
+  politicaDevoluciones: "",
+};
+
 // Pública: la consumen tanto la página /terminos como el panel admin para precargar el formulario.
 export async function obtenerTerminosCondiciones(): Promise<TerminosCondiciones> {
-  return apiFetch<TerminosCondiciones>("/configuracion/terminos");
+  try {
+    return await apiFetch<TerminosCondiciones>("/configuracion/terminos");
+  } catch {
+    return TERMINOS_VACIOS;
+  }
 }
 
 export async function actualizarTerminosCondiciones(

@@ -15,7 +15,11 @@ export { ESTADOS_BUNDLE, ETIQUETAS_ESTADO_BUNDLE };
 export type { Bundle, BundleItemInput, EstadoBundle };
 
 export async function listarBundles(): Promise<Bundle[]> {
-  return apiFetch<Bundle[]>("/bundles");
+  try {
+    return await apiFetch<Bundle[]>("/bundles");
+  } catch {
+    return [];
+  }
 }
 
 // Para la web pública (/tienda, /bundles): oculta los packs que el admin

@@ -46,7 +46,11 @@ export type PrecioEstimadoConfigurador = {
 };
 
 export async function listarProductos(): Promise<Producto[]> {
-  return apiFetch<Producto[]>("/catalogo");
+  try {
+    return await apiFetch<Producto[]>("/catalogo");
+  } catch {
+    return [];
+  }
 }
 
 // Para la web pública (/catalogo, home, cotizador): oculta los productos que

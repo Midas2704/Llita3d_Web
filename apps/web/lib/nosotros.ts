@@ -14,7 +14,11 @@ export async function obtenerNosotrosPublico(): Promise<NosotrosPayload> {
 export async function obtenerNosotrosAdmin(): Promise<NosotrosPayload | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;
-  return apiFetch<NosotrosPayload>("/nosotros", { token });
+  try {
+    return await apiFetch<NosotrosPayload>("/nosotros", { token });
+  } catch {
+    return undefined;
+  }
 }
 
 export async function actualizarPaginaNosotros(

@@ -43,10 +43,14 @@ export async function crearPreguntaProducto(
 export async function listarPreguntasAdmin(pendiente?: boolean): Promise<PreguntaProductoAdmin[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<PreguntaProductoAdmin[]>("/admin/preguntas", {
-    token,
-    params: { pendiente: pendiente === undefined ? undefined : String(pendiente) },
-  });
+  try {
+    return await apiFetch<PreguntaProductoAdmin[]>("/admin/preguntas", {
+      token,
+      params: { pendiente: pendiente === undefined ? undefined : String(pendiente) },
+    });
+  } catch {
+    return [];
+  }
 }
 
 export async function contarPreguntasPendientes(): Promise<number> {
