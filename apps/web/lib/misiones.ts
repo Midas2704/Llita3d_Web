@@ -101,7 +101,11 @@ export async function eliminarMision(id: string): Promise<void> {
 export async function listarMisionesPendientes(): Promise<MisionCompletada[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<MisionCompletada[]>("/admin/misiones/pendientes", { token });
+  try {
+    return await apiFetch<MisionCompletada[]>("/admin/misiones/pendientes", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function revisarMisionCompletada(
@@ -121,7 +125,11 @@ export async function revisarMisionCompletada(
 export async function listarMisionesCliente(): Promise<MisionDisponible[]> {
   const token = await obtenerTokenCliente();
   if (!token) return [];
-  return apiFetch<MisionDisponible[]>("/clientes/misiones", { token });
+  try {
+    return await apiFetch<MisionDisponible[]>("/clientes/misiones", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function reclamarMision(

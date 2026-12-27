@@ -14,7 +14,11 @@ export { ESTADOS_PRODUCTO_TIENDA, ETIQUETAS_ESTADO_TIENDA };
 export type { EstadoProductoTienda, ProductoTienda };
 
 export async function listarProductosTienda(): Promise<ProductoTienda[]> {
-  return apiFetch<ProductoTienda[]>("/tienda");
+  try {
+    return await apiFetch<ProductoTienda[]>("/tienda");
+  } catch {
+    return [];
+  }
 }
 
 // Para la web pública (/tienda): oculta los productos que el admin marcó

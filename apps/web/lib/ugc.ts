@@ -8,7 +8,11 @@ export type { FotoCliente };
 export async function listarMisFotos(): Promise<FotoCliente[]> {
   const token = await obtenerTokenCliente();
   if (!token) return [];
-  return apiFetch<FotoCliente[]>("/clientes/mis-fotos", { token });
+  try {
+    return await apiFetch<FotoCliente[]>("/clientes/mis-fotos", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function subirMiFoto(formData: FormData): Promise<FotoCliente | undefined> {
@@ -25,13 +29,21 @@ export async function eliminarMiFoto(id: string): Promise<boolean> {
 }
 
 export async function listarFotosGaleria(): Promise<FotoCliente[]> {
-  return apiFetch<FotoCliente[]>("/ugc/fotos");
+  try {
+    return await apiFetch<FotoCliente[]>("/ugc/fotos");
+  } catch {
+    return [];
+  }
 }
 
 export async function listarFotosAdmin(): Promise<FotoCliente[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<FotoCliente[]>("/admin/ugc", { token });
+  try {
+    return await apiFetch<FotoCliente[]>("/admin/ugc", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function actualizarFotoAdmin(

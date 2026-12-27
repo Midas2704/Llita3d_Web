@@ -79,7 +79,11 @@ export async function obtenerMiTarjeta(): Promise<MiTarjeta | undefined> {
 export async function obtenerConfigFidelizacionAdmin(): Promise<ConfigFidelizacion | undefined> {
   const token = await obtenerTokenStaff();
   if (!token) return undefined;
-  return apiFetch<ConfigFidelizacion>("/admin/fidelizacion/config", { token });
+  try {
+    return await apiFetch<ConfigFidelizacion>("/admin/fidelizacion/config", { token });
+  } catch {
+    return undefined;
+  }
 }
 
 export async function actualizarConfigFidelizacion(
@@ -93,10 +97,14 @@ export async function actualizarConfigFidelizacion(
 export async function listarTarjetasAdmin(soloConPendientes = false): Promise<TarjetaAdmin[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<TarjetaAdmin[]>("/admin/fidelizacion/tarjetas", {
-    token,
-    params: { con_recompensas_pendientes: soloConPendientes ? "true" : undefined },
-  });
+  try {
+    return await apiFetch<TarjetaAdmin[]>("/admin/fidelizacion/tarjetas", {
+      token,
+      params: { con_recompensas_pendientes: soloConPendientes ? "true" : undefined },
+    });
+  } catch {
+    return [];
+  }
 }
 
 export async function canjearRecompensa(

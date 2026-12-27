@@ -19,7 +19,11 @@ export type { EtapaOportunidad, EventoEtapa, Oportunidad };
 export async function listarOportunidades(): Promise<Oportunidad[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<Oportunidad[]>("/crm/oportunidades", { token });
+  try {
+    return await apiFetch<Oportunidad[]>("/crm/oportunidades", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function obtenerOportunidad(id: string): Promise<Oportunidad | undefined> {

@@ -12,9 +12,13 @@ export async function listarPortafolioAdmin(): Promise<TrabajoPortafolio[]> {
 }
 
 export async function listarPortafolioPublico(categoria?: string): Promise<TrabajoPortafolio[]> {
-  return apiFetch<TrabajoPortafolio[]>("/portafolio/publico", {
-    params: { categoria },
-  });
+  try {
+    return await apiFetch<TrabajoPortafolio[]>("/portafolio/publico", {
+      params: { categoria },
+    });
+  } catch {
+    return [];
+  }
 }
 
 export async function obtenerTrabajoPublico(id: string): Promise<TrabajoPortafolio | undefined> {

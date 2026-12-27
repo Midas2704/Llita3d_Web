@@ -25,7 +25,11 @@ export async function listarFaqPublico(): Promise<PreguntaFrecuente[]> {
 export async function listarFaqAdmin(): Promise<PreguntaFrecuente[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<PreguntaFrecuente[]>("/configuracion/faq", { token });
+  try {
+    return await apiFetch<PreguntaFrecuente[]>("/configuracion/faq", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function crearPreguntaFaq(datos: {

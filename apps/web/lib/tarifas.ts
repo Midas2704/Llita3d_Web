@@ -12,11 +12,19 @@ export type { NuevaTarifaBase, TarifaBase };
 export async function listarTarifasAdmin(): Promise<TarifaBase[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<TarifaBase[]>("/tarifas", { token });
+  try {
+    return await apiFetch<TarifaBase[]>("/tarifas", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function listarTarifasPublicas(categoria?: string): Promise<TarifaBase[]> {
-  return apiFetch<TarifaBase[]>("/tarifas/publicas", { params: { categoria } });
+  try {
+    return await apiFetch<TarifaBase[]>("/tarifas/publicas", { params: { categoria } });
+  } catch {
+    return [];
+  }
 }
 
 export async function crearTarifaBase(datos: NuevaTarifaBase): Promise<TarifaBase | undefined> {

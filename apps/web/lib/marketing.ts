@@ -26,7 +26,11 @@ export async function listarMensajesBannerPublico(): Promise<MensajeBanner[]> {
 export async function listarMensajesBannerAdmin(): Promise<MensajeBanner[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<MensajeBanner[]>("/marketing/banner", { token });
+  try {
+    return await apiFetch<MensajeBanner[]>("/marketing/banner", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function crearMensajeBanner(datos: {
@@ -78,7 +82,11 @@ export async function eliminarMensajeBanner(id: string): Promise<boolean> {
 export async function listarCampanas(): Promise<Campana[]> {
   const token = await obtenerTokenStaff();
   if (!token) return [];
-  return apiFetch<Campana[]>("/marketing/campanas", { token });
+  try {
+    return await apiFetch<Campana[]>("/marketing/campanas", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function obtenerCampana(id: string): Promise<Campana | undefined> {

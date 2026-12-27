@@ -7,7 +7,11 @@ export type { Favorito, ItemFavoritoTipo } from "./favoritosCliente";
 export async function listarFavoritos(): Promise<Favorito[]> {
   const token = await obtenerTokenCliente();
   if (!token) return [];
-  return apiFetch<Favorito[]>("/favoritos", { token });
+  try {
+    return await apiFetch<Favorito[]>("/favoritos", { token });
+  } catch {
+    return [];
+  }
 }
 
 export async function agregarFavorito(itemTipo: ItemFavoritoTipo, itemId: string): Promise<Favorito> {
