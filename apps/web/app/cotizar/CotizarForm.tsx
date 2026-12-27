@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Producto } from "@/data/productos";
+import PhoneInput from "@/components/PhoneInput";
 
 type Errores = Record<string, string[] | undefined>;
 
@@ -611,14 +612,7 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
 
             <label className="mt-4 block text-sm font-medium">
               Teléfono (obligatorio)
-              <input
-                type="tel"
-                required
-                minLength={6}
-                className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
-                value={form.telefono}
-                onChange={(e) => actualizar("telefono", e.target.value)}
-              />
+              <PhoneInput required value={form.telefono} onChange={(telefono) => actualizar("telefono", telefono)} />
               <span className="mt-1 block text-xs text-muted-foreground">
                 Te escribiremos por WhatsApp a este número con tu cotización y los datos para pagar por
                 transferencia.

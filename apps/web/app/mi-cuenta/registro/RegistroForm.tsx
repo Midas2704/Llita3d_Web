@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import PasswordInput from "@/components/PasswordInput";
+import PhoneInput from "@/components/PhoneInput";
 
 type Errores = Record<string, string[] | undefined>;
 
@@ -86,11 +87,7 @@ export default function RegistroForm() {
       </label>
       <label className="block text-sm font-medium">
         Teléfono
-        <input
-          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
-          value={form.telefono}
-          onChange={(e) => setForm({ ...form, telefono: e.target.value })}
-        />
+        <PhoneInput value={form.telefono} onChange={(telefono) => setForm({ ...form, telefono })} />
         {campoError("telefono") && <p className="mt-1 text-sm text-destructive">{campoError("telefono")}</p>}
       </label>
       <label className="block text-sm font-medium">
