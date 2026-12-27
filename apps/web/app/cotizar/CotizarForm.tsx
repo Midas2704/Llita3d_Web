@@ -71,8 +71,27 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
     telefono: "",
     analisisIA: "",
     imagenIA: "",
+    fotoReferencia: "",
     codigoReferido: "",
   });
+
+  const [errorFoto, setErrorFoto] = useState<string | null>(null);
+
+  const productoSeleccionado = productos.find((p) => p.slug === form.producto);
+
+  async function adjuntarFotoReferencia(archivo: File) {
+    setErrorFoto(null);
+    if (archivo.size > 5 * 1024 * 1024) {
+      setErrorFoto("La foto es muy pesada (máximo 5 MB).");
+      return;
+    }
+    try {
+      const dataUrl = await leerArchivoComoDataUrl(archivo);
+      actualizar("fotoReferencia", dataUrl);
+    } catch {
+      setErrorFoto("No pudimos leer la foto. Intenta con otro archivo.");
+    }
+  }
 
   // Tarifas dinámicas: aviso en tiempo real de si la fecha/cantidad
   // elegidas implican un recargo por último minuto o por carga alta de la
@@ -321,6 +340,16 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
                 <option value="otro">Otro / no estoy seguro</option>
               </select>
               {campoError("producto") && <p className="mt-1 text-sm text-destructive">{campoError("producto")}</p>}
+              {productoSeleccionado && (
+                <p className="mt-2 rounded-lg bg-surface-elevated p-2 text-xs text-muted-foreground">
+                  {productoSeleccionado.descripcion}
+                </p>
+              )}
+              {form.producto === "otro" && (
+                <p className="mt-2 rounded-lg bg-surface-elevated p-2 text-xs text-muted-foreground">
+                  Sin problema, cuéntanos qué necesitas en observaciones y adjunta una foto si tienes.
+                </p>
+              )}
             </label>
 
             <label className="mt-4 block text-sm font-medium">
@@ -383,18 +412,40 @@ export default function CotizarForm({ productos }: { productos: Producto[] }) {
             <legend className="text-lg font-semibold">2. Detalles y referencias</legend>
 
             <label className="mt-4 block text-sm font-medium">
-              Logo o imagen de referencia (opcional)
+              Foto o imagen de referencia (opcional)
               <input
                 type="file"
-                accept="image/*,.pdf"
+                accept="image/png,image/jpeg,image/webp"
                 className="mt-1 block w-full text-sm"
-                onChange={() => {
-                  /* La carga de archivos se habilitará junto con el almacenamiento definitivo (E01). */
+                onChange={(e) => {
+                  const archivo = e.target.files?.[0];
+                  if (archivo) void adjuntarFotoReferencia(archivo);
                 }}
               />
               <span className="mt-1 block text-xs text-muted-foreground">
-                Por ahora puedes describir tu logo/imagen en observaciones; pronto podrás adjuntarlo aquí.
+                Sube una foto de lo que quieres (un diseño, un objeto parecido, tu logo, etc). Máximo 5 MB.
               </span>
+              {errorFoto && <p className="mt-1 text-sm text-destructive">{errorFoto}</p>}
+              {form.fotoReferencia && (
+                <div className="mt-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={form.fotoReferencia}
+                    alt="Foto de referencia adjunta"
+                    className="max-h-40 rounded-lg border border-border"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      actualizar("fotoReferencia", "");
+                      setErrorFoto(null);
+                    }}
+                    className="mt-1 text-xs font-semibold text-destructive hover:underline"
+                  >
+                    Quitar foto
+                  </button>
+                </div>
+              )}
             </label>
 
             {iaDisponible && (

@@ -28,6 +28,9 @@ export const cotizacionSchema = z.object({
   // (caminos "crear desde cero" / "ya tengo imagen"), solo si Jefa configuró
   // OPENAI_API_KEY y el cliente generó un diseño antes de enviar.
   imagenIA: z.string().trim().max(3_000_000).optional().or(z.literal("")),
+  // Foto de referencia (data URL base64) que el cliente adjunta en el
+  // formulario para mostrar qué quiere (diseño, objeto parecido, logo).
+  fotoReferencia: z.string().trim().max(7_000_000).optional().or(z.literal("")),
   // Código de referido de otro cliente (opcional, informativo: el staff lo
   // ve en /admin/solicitudes y aplica el descuento manualmente al cotizar,
   // ya que este formulario no calcula precio instantáneo).
