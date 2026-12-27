@@ -39,6 +39,7 @@ export default async function SolicitudesAdminPage() {
           const telefono = typeof s.telefono === "string" ? s.telefono : "";
           const analisisIA = typeof s.analisisIA === "string" ? s.analisisIA : "";
           const imagenIA = typeof s.imagenIA === "string" ? s.imagenIA : "";
+          const fotoReferencia = typeof s.fotoReferencia === "string" ? s.fotoReferencia : "";
           return (
             <div key={s.referencia} className="rounded-xl border border-border bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -127,6 +128,18 @@ export default async function SolicitudesAdminPage() {
                 <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
                   <p className="text-xs font-semibold text-primary">Análisis de IA (sugerencia, no definitivo)</p>
                   <p className="mt-1 text-foreground/90">{analisisIA}</p>
+                </div>
+              )}
+
+              {fotoReferencia && (
+                <div className="mt-3 rounded-lg border border-border bg-surface-elevated p-3 text-sm">
+                  <p className="text-xs font-semibold text-muted-foreground">Foto de referencia del cliente</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={fotoReferencia}
+                    alt="Foto de referencia adjuntada por el cliente"
+                    className="mt-2 max-h-64 rounded-lg border border-border"
+                  />
                 </div>
               )}
 
